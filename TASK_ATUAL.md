@@ -1,34 +1,24 @@
-# Task atual: T01 — Scaffold
+# Task atual: T02 — Motor de combate
 
-**Status:** pronta para começar.
-**Branch:** `task/01-scaffold`
-**Referência:** `GEMINI.md` (fluxo e regras), `docs/GDD.md` seções 7 e 12.
+**Status:** Aguardando merge do PR da T01.
+**Branch:** `task/02-motor-combate`
+**Referência:** `GEMINI.md` (fluxo e regras), `docs/GDD.md` seções 5.1 e 7.
 
 ## Objetivo
-Deixar o projeto rodando com a estrutura de três camadas, os dados iniciais tipados e o CI verde, para as próximas tarefas só adicionarem código.
+Implementar a lógica pura de combate por turnos em `src/engine/`, totalmente testada e reproduzível via RNG com seed, lendo todos os números de balanceamento dos JSON em `src/data/`.
 
 ## Fazer
-1. Projeto Vite + TypeScript (`strict: true`) + Vitest. Scripts: `dev`, `build`, `preview`, `test`, `typecheck`.
-2. Estrutura:
-   ```
-   src/
-     engine/   (lógica pura; por enquanto só rng.ts e types.ts)
-     data/     (JSONs já existem: config, cards, enemies, items)
-     ui/       (main.ts que mostra "Carregando..." e depois a lista de cartas carregadas)
-   public/models/  (vazio, com .gitkeep)
-   ```
-3. `src/engine/types.ts`: tipos de `Card`, `Effect`, `Enemy`, `Intent`, `Item`, `Config`, seguindo os JSON de `src/data/` e o GDD seção 7.
-4. `src/engine/rng.ts`: RNG com seed (por exemplo mulberry32), com `next()`, `int(min, max)`, `pick(array)`, `shuffle(array)`. Testes provando que a mesma seed gera a mesma sequência.
-5. `src/data/index.ts`: importa os JSON e exporta tipado. Um teste que valida que todo `cardId` de item existe em `cards.json` e todo id do `startingDeck` existe.
-6. `index.html` com o SDK da VibeJam no `<head>`, com o ID provisório:
-   `<script src="https://vibejam.dev/sdk/v1/vibejam.js" data-game="SEU_ID" defer></script>`
-7. GitHub Actions (`.github/workflows/ci.yml`) rodando `npm ci`, `npm run typecheck`, `npm run test` e `npm run build` em push e PR.
-8. `.gitignore` (node_modules, dist) e `CREDITS.md` listando Vite, TypeScript e Vitest.
+1. Estado imutável/serializável do combate em `src/engine/combat.ts` (HP, bloqueio, energia, pilhas de compra/mão/descarte, status do jogador e inimigos, turno atual, resultado `ongoing` | `victory` | `defeat` e recompensa de ouro).
+2. Início de combate e fluxo de turno: embaralhar baralho inicial com `Rng`, comprar `config.player.handSize` cartas, reciclar descarte quando a pilha de compra acabar, resetar energia para `config.player.energyPerTurn` e zerar bloqueio do jogador no início do turno.
+3. Jogar carta: validar energia e alvo, descontar energia, aplicar efeitos (`damage`, `block`, `draw`, `poison`, `burn`, `weak`, `strength`) respeitando `Força` (+dano), `Fraqueza` (`config.status.weak.damageMultiplier`) e bloqueio antes do HP; mover carta para o descarte.
+4. Fim de turno e turno dos inimigos: descartar mão restante, resolver status de dano por turno (`poison` e `burn` com decaimento de `config.status`), executar intenções dos inimigos (`attack`, `block`, `buff`, `debuff`) e avançar próxima intenção conforme `pattern` (`cycle` ou `random` via `Rng`).
+5. Condições de vitória (todos os inimigos com HP ≤ 0, calculando ouro no intervalo `[min, max]` via `Rng`) e derrota (jogador com HP ≤ 0).
+6. Testes unitários em `src/engine/combat.test.ts` cobrindo cada regra do GDD 5.1, inclusive determinismo com a mesma seed.
 
 ## Pronto quando
 - `npm run test`, `npm run typecheck` e `npm run build` passam localmente e no CI.
-- `npm run dev` mostra a lista das 5 cartas lidas do JSON.
-- `LOG.md`, `ROADMAP.md` e `TASK_ATUAL.md` (agora com a T02 detalhada) atualizados no mesmo PR.
+- Toda lógica de combate está em `src/engine/` sem importar DOM nem Three.js e sem números mágicos fora dos JSON.
+- `LOG.md`, `ROADMAP.md` e `TASK_ATUAL.md` (agora com a T03 detalhada) atualizados no mesmo PR.
 
 ## Fora do escopo
-Combate, telas do jogo, Three.js, deploy.
+UI de combate (T03), mapa da dungeon, mochila, loja, Three.js.
