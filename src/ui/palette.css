@@ -1,0 +1,65 @@
+/* Tokens de cor e fonte do jogo. Gerado por art/gen_palette.py, ver docs/ARTE.md. Não edite à mão.
+   O theme.css importa este arquivo. Componentes usam só estas variáveis, nunca hex solto. */
+
+:root {
+  /* Dungeon, combate e menus (DOM 2D) */
+  --c-fundo: #15121c;
+  --c-painel: #231d2b;
+  --c-painel-2: #342a3d;
+  --c-texto: #efe6d8;
+  --c-texto-suave: #a99fae;
+  --c-brasa: #e0a050;
+  --c-dano: #c8463d;
+  --c-bloqueio: #6fa3c7;
+  --c-veneno: #8fbf4a;
+  --c-queimadura: #e8743a;
+  --c-magia: #a879d6;
+  --c-cura: #7fd09a;
+  --c-ouro: #e0a84a;
+
+  /* Raridade: cor da borda da carta e do nome do item */
+  --rarity-common: #b9ae9f;
+  --rarity-uncommon: #7fb069;
+  --rarity-rare: #5f9fd6;
+  --rarity-legendary: #e0a84a;
+
+  /* Tipo de carta: cor do rótulo e da arte */
+  --type-attack: #c8463d;
+  --type-defense: #6fa3c7;
+  --type-skill: #a879d6;
+
+  /* Cidade e loja (painéis DOM por cima do 3D) */
+  --town-reboco: #e8d9bc;
+  --town-reboco-sombra: #b9a27e;
+  --town-telha: #cf6a48;
+  --town-telha-sombra: #9c4532;
+  --town-madeira: #8a5a3c;
+  --town-madeira-escura: #5a3a2a;
+  --town-pedra: #948a7e;
+  --town-pedra-sombra: #6b6259;
+  --town-folha: #a8b86a;
+  --town-musgo: #6f8f4e;
+  --town-musgo-escuro: #3f5a3a;
+  --town-terra: #7a5a40;
+  --town-agua: #8fb8c8;
+  --town-pele: #e4b48c;
+  --town-pele-sombra: #b9845f;
+  --town-cabelo: #4a3428;
+  --town-tecido-vinho: #7d2f3f;
+  --town-tecido-azul: #3e5c7a;
+  --town-tecido-verde: #4f6e3a;
+  --town-tecido-creme: #d8c8a0;
+  --town-ouro: #e0a84a;
+  --town-lampiao: #ffd27a;
+  --town-magia: #a879d6;
+  --town-cristal: #7fd0dc;
+  --town-ferro: #2e2a33;
+  --town-ferro-claro: #5a5560;
+  --town-osso: #e6dcc6;
+  --town-sangue: #c8463d;
+
+  /* Fontes (Google Fonts, carregadas no index.html) */
+  --font-display: "Grenze Gotisch", "Palatino Linotype", Georgia, serif;
+  --font-body: "Alegreya Sans", "Segoe UI", system-ui, sans-serif;
+  --font-caps: "Alegreya Sans SC", "Alegreya Sans", system-ui, sans-serif;
+}
