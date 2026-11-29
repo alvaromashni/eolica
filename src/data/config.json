@@ -1,0 +1,11 @@
+{
+  "player": { "maxHp": 60, "energyPerTurn": 3, "handSize": 5 },
+  "startingDeck": ["golpe", "golpe", "golpe", "golpe", "golpe", "defesa", "defesa", "defesa", "defesa", "investida"],
+  "backpack": { "startSlots": 6 },
+  "rarities": ["common", "uncommon", "rare", "legendary"],
+  "status": {
+    "weak": { "damageMultiplier": 0.75 },
+    "poison": { "decayPerTurn": 1 },
+    "burn": { "decayPerTurn": 1 }
+  }
+}

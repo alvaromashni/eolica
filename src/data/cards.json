@@ -1,0 +1,17 @@
+[
+  { "id": "golpe", "name": "Golpe", "type": "attack", "cost": 1, "rarity": "common",
+    "target": "enemy", "effects": [{ "kind": "damage", "value": 6 }], "source": "starter",
+    "description": "Causa 6 de dano." },
+  { "id": "defesa", "name": "Defesa", "type": "defense", "cost": 1, "rarity": "common",
+    "target": "self", "effects": [{ "kind": "block", "value": 5 }], "source": "starter",
+    "description": "Ganha 5 de bloqueio." },
+  { "id": "investida", "name": "Investida", "type": "attack", "cost": 2, "rarity": "common",
+    "target": "enemy", "effects": [{ "kind": "damage", "value": 9 }, { "kind": "weak", "value": 1 }], "source": "starter",
+    "description": "Causa 9 de dano e aplica 1 de Fraqueza." },
+  { "id": "foco", "name": "Foco", "type": "skill", "cost": 0, "rarity": "uncommon",
+    "target": "self", "effects": [{ "kind": "draw", "value": 2 }], "source": "shop",
+    "description": "Compra 2 cartas." },
+  { "id": "espada_flamejante", "name": "Espada Flamejante", "type": "attack", "cost": 2, "rarity": "rare",
+    "target": "enemy", "effects": [{ "kind": "damage", "value": 12 }, { "kind": "burn", "value": 3 }], "source": "item",
+    "description": "Causa 12 de dano e aplica 3 de Queimadura." }
+]

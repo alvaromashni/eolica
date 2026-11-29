@@ -1,0 +1,10 @@
+[
+  { "id": "esqueleto", "name": "Esqueleto", "hp": 22, "dungeon": "cripta", "tier": "normal",
+    "pattern": "cycle",
+    "intents": [{ "kind": "attack", "value": 6 }, { "kind": "block", "value": 5 }, { "kind": "attack", "value": 8 }],
+    "gold": { "min": 8, "max": 14 } },
+  { "id": "rato_gigante", "name": "Rato Gigante", "hp": 14, "dungeon": "cripta", "tier": "normal",
+    "pattern": "random",
+    "intents": [{ "kind": "attack", "value": 4 }, { "kind": "debuff", "status": "poison", "value": 2 }],
+    "gold": { "min": 5, "max": 9 } }
+]

@@ -1,0 +1,11 @@
+[
+  { "id": "espada_flamejante_item", "name": "Espada Flamejante", "rarity": "rare", "baseValue": 500,
+    "tags": ["arma", "fogo", "magico"], "set": null, "cardId": "espada_flamejante",
+    "description": "Uma lâmina que nunca esfria." },
+  { "id": "pocao_menor", "name": "Poção Menor", "rarity": "common", "baseValue": 25,
+    "tags": ["consumivel", "magico"], "set": null, "cardId": null,
+    "description": "Cheira a hortelã e enxofre." },
+  { "id": "amuleto_de_osso", "name": "Amuleto de Osso", "rarity": "uncommon", "baseValue": 90,
+    "tags": ["joia"], "set": "reliquias_da_cripta", "cardId": null,
+    "description": "Peça de um conjunto. O Colecionador paga bônus pelo conjunto completo." }
+]
