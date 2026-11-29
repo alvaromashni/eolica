@@ -3,7 +3,7 @@
 Uma linha = uma tarefa = um PR. Faça em ordem. Detalhes da tarefa em andamento ficam no `TASK_ATUAL.md`. Referência de design: `docs/GDD.md`.
 
 ## Fase 1 — Protótipo jogável e publicado
-- [ ] **T01 — Scaffold.** Vite + TS estrito + Vitest, pastas engine/data/ui, tipos dos JSON, carregamento dos dados, CI no GitHub Actions rodando test e build.
+- [x] **T01 — Scaffold.** Vite + TS estrito + Vitest, pastas engine/data/ui, tipos dos JSON, carregamento dos dados, CI no GitHub Actions rodando test e build.
 - [ ] **T02 — Motor de combate.** RNG com seed, turnos, energia, compra/descarte, dano, bloqueio, status, intenção dos inimigos, vitória e derrota. Com testes.
 - [ ] **T03 — UI de combate mínima.** Tela DOM: mão, energia, HP, bloqueio, intenção dos inimigos, botão de fim de turno. Feia é ok.
 - [ ] **T04 — Deploy + SDK + carregamento.** Cloudflare Pages, SDK da VibeJam no `<head>`, tela de carregamento. **Precisa do Alvinho:** conta Cloudflare e ID do jogo.
