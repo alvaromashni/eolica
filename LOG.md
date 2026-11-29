@@ -6,6 +6,8 @@ Entradas mais recentes no topo. Modelo de entrada no `GEMINI.md`.
 - ⏳ Item equipado vira carta ou relíquia? Usando **carta** até decisão do Alvinho.
 - ⏳ Datas e tema da temporada da VibeJam: conferir em vibejam.dev.
 - ⏳ Nome do jogo.
+- A recompensa "escolher 1 entre 3 cartas" do GDD (5.1) não está em nenhuma task. Entra na T05.
+- `npm audit` aponta vulnerabilidades no vitest 3 (só dev, não vai para o jogo). Atualizar o vitest numa task futura.
 
 ---
 

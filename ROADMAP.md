@@ -9,7 +9,7 @@ Uma linha = uma tarefa = um PR. Faça em ordem. Detalhes da tarefa em andamento 
 - [ ] **T04 — Deploy + SDK + carregamento.** Cloudflare Pages, SDK da VibeJam no `<head>`, tela de carregamento. **Precisa do Alvinho:** conta Cloudflare e ID do jogo.
 
 ## Fase 2 — Loop completo em 2D
-- [ ] **T05 — Mapa da dungeon.** Geração do mapa de nós (motor + testes) e tela DOM. Nós: combate, elite, baú, evento, fogueira, chefe.
+- [ ] **T05 — Mapa da dungeon.** Geração do mapa de nós (motor + testes) e tela DOM. Nós: combate, elite, baú, evento, fogueira, chefe. Recompensa pós-combate: escolher 1 entre 3 cartas.
 - [ ] **T06 — Mochila e vender/equipar.** Limite de espaços, descarte, morte perde a mochila, conversão item → carta num ponto único do motor.
 - [ ] **T07 — Loja (economia + UI DOM).** Vitrine, preços, 4 perfis de cliente (Nobre, Aventureiro, Mago, Colecionador), reações ao preço, eventos de demanda. Com testes da regra de preço.
 - [ ] **T08 — Cidade (menus DOM) e save.** Ferreiro, torre do mago, melhorias da loja, remover carta, save/load em `localStorage`.
