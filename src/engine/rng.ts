@@ -3,6 +3,7 @@ export interface Rng {
   int(min: number, max: number): number;
   pick<T>(array: readonly T[]): T;
   shuffle<T>(array: readonly T[]): T[];
+  getState(): number;
 }
 
 export function createRng(seed: number): Rng {
@@ -44,5 +45,13 @@ export function createRng(seed: number): Rng {
     return result;
   }
 
-  return { next, int, pick, shuffle };
+  function getState(): number {
+    return state;
+  }
+
+  return { next, int, pick, shuffle, getState };
+}
+
+export function restoreRng(state: number): Rng {
+  return createRng(state);
 }

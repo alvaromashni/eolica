@@ -11,13 +11,13 @@ Leia antes de qualquer coisa:
 ## Fluxo de trabalho (uma tarefa = um PR)
 
 1. Atualize o `main` (`git checkout main && git pull`).
-2. Leia o `TASK_ATUAL.md`. Se ele disser que a tarefa anterior ainda espera merge, **pare e avise o Alvinho**.
+2. Confira se ainda existe PR de task aberto (`gh pr list --state open`). Se existir, **pare e avise o Alvinho**: a tarefa anterior ainda não foi mergeada. Se não existir, leia o `TASK_ATUAL.md` e comece.
 3. Crie uma branch `task/<NN>-<slug>`, por exemplo `task/02-motor-combate`.
 4. Implemente **só** o escopo da tarefa. Se achar algo fora do escopo, anote em "Ideias e pendências" no `LOG.md` em vez de fazer.
 5. Rode `npm run test` e `npm run build`. Os dois precisam passar.
 6. **No mesmo PR**, atualize:
    - `LOG.md`: adicione uma entrada no topo (modelo abaixo).
-   - `TASK_ATUAL.md`: troque pelo conteúdo da próxima tarefa do `ROADMAP.md`, detalhada no mesmo formato, com o status "Aguardando merge do PR da Txx".
+   - `TASK_ATUAL.md`: troque pelo conteúdo da próxima tarefa do `ROADMAP.md`, detalhada no mesmo formato, com o status "Começa depois do merge do PR da Txx".
    - `ROADMAP.md`: marque a tarefa como `[x]`.
 7. Abra o PR para o `main` com `gh pr create`. Título: `Txx: <nome da tarefa>`. Na descrição: o que foi feito, como testar e o que ficou de fora.
 8. **Não faça merge.** Espere o Alvinho revisar e mergear antes de começar a próxima tarefa.

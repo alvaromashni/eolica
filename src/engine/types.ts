@@ -67,6 +67,7 @@ export interface Config {
     maxHp: number;
     energyPerTurn: number;
     handSize: number;
+    maxHandSize: number;
   };
   startingDeck: string[];
   backpack: {
@@ -74,8 +75,14 @@ export interface Config {
   };
   rarities: Rarity[];
   status: {
-    weak: { damageMultiplier: number };
+    weak: { damageMultiplier: number; decayPerTurn: number };
     poison: { decayPerTurn: number };
     burn: { decayPerTurn: number };
   };
+}
+
+export interface GameData {
+  config: Config;
+  cardsById: ReadonlyMap<string, Card>;
+  enemiesById: ReadonlyMap<string, Enemy>;
 }
