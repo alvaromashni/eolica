@@ -6,7 +6,7 @@ Uma linha = uma tarefa = um PR. Faça em ordem. Detalhes da tarefa em andamento 
 - [x] **T01 — Scaffold.** Vite + TS estrito + Vitest, pastas engine/data/ui, tipos dos JSON, carregamento dos dados, CI no GitHub Actions rodando test e build.
 - [x] **T02 — Motor de combate.** RNG com seed, turnos, energia, compra/descarte, dano, bloqueio, status, intenção dos inimigos, vitória e derrota. Com testes.
 - [x] **T03 — UI de combate mínima.** Tela DOM: mão, energia, HP, bloqueio, intenção dos inimigos, botão de fim de turno. Feia é ok.
-- [ ] **T04 — Deploy + SDK + carregamento.** Cloudflare Pages, SDK da VibeJam no `<head>`, tela de carregamento. **Precisa do Alvinho:** conta Cloudflare e ID do jogo.
+- [x] **T04 — Deploy + SDK + carregamento.** Cloudflare Pages, SDK da VibeJam no `<head>`, tela de carregamento. **Precisa do Alvinho:** conta Cloudflare e ID do jogo.
 
 ## Fase 2 — Loop completo em 2D
 - [ ] **T05 — Mapa da dungeon.** Geração do mapa de nós (motor + testes) e tela DOM. Nós: combate, elite, baú, evento, fogueira, chefe. Recompensa pós-combate: escolher 1 entre 3 cartas.
