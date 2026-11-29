@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { endTurn, playCard, startCombat } from './combat';
-import type { CombatState } from './combat';
+import { endTurn, playCard, previewEnemyAttack, startCombat } from './combat';
+import type { CombatState, StartCombatInput } from './combat';
 import type { Card, Config, Enemy, GameData } from './types';
+
+function startState(input: StartCombatInput): CombatState {
+  return startCombat(input).state;
+}
 
 function createFixtureData(overrides?: {
   config?: Partial<Config>;
@@ -222,7 +226,7 @@ describe('motor de combate', () => {
     const deck = ['strike', 'strike', 'defend', 'defend', 'cleave', 'draw2'];
 
     const runSequence = () => {
-      let state = startCombat({
+      let state = startState({
         seed: 42,
         deck,
         enemyIds: ['dummy', 'random_foe'],
@@ -245,7 +249,7 @@ describe('motor de combate', () => {
 
   it('compra cartas, embaralha o descarte (reshuffle) quando a pilha acaba e para se ambas estiverem vazias', () => {
     const data = createFixtureData({ player: { handSize: 3 } });
-    let state = startCombat({
+    let state = startState({
       seed: 10,
       deck: ['draw2', 'strike', 'defend', 'strike'],
       enemyIds: ['blocker'],
@@ -268,7 +272,7 @@ describe('motor de combate', () => {
     expect(r1.state.discardPile).toHaveLength(0);
 
     // Baralho menor que handSize: para de comprar sem erro quando compra e descarte acabam.
-    const tiny = startCombat({
+    const tiny = startState({
       seed: 1,
       deck: ['strike', 'defend'],
       enemyIds: ['blocker'],
@@ -282,7 +286,7 @@ describe('motor de combate', () => {
 
   it('respeita o limite de mão (maxHandSize) enviando excedente para o descarte', () => {
     const data = createFixtureData({ player: { handSize: 4, maxHandSize: 4 } });
-    const state = startCombat({
+    const state = startState({
       seed: 7,
       deck: ['draw2', 'draw2', 'strike', 'strike', 'defend', 'defend'],
       enemyIds: ['blocker'],
@@ -306,7 +310,7 @@ describe('motor de combate', () => {
 
   it('retorna erro quando falta energia ou a carta não está na mão', () => {
     const data = createFixtureData({ player: { energyPerTurn: 2, handSize: 2 } });
-    const state = startCombat({
+    const state = startState({
       seed: 1,
       deck: ['heavy', 'strike'],
       enemyIds: ['dummy'],
@@ -324,7 +328,7 @@ describe('motor de combate', () => {
 
   it('valida alvo para enemy, all_enemies e self', () => {
     const data = createFixtureData({ player: { handSize: 3 } });
-    let state = startCombat({
+    let state = startState({
       seed: 3,
       deck: ['strike', 'cleave', 'defend'],
       enemyIds: ['fragile', 'dummy'],
@@ -366,7 +370,7 @@ describe('motor de combate', () => {
     expect(defendRes.state.player.block).toBe(6);
 
     // Tentar mirar no inimigo 0 morto com outra carta enemy -> invalid_target.
-    const stateWithStrike = startCombat({
+    const stateWithStrike = startState({
       seed: 3,
       deck: ['strike', 'strike'],
       enemyIds: ['fragile', 'dummy'],
@@ -382,7 +386,7 @@ describe('motor de combate', () => {
 
   it('bloqueio absorve dano de ataque e zera no início do turno seguinte', () => {
     const data = createFixtureData({ player: { handSize: 1 } });
-    let state = startCombat({
+    let state = startState({
       seed: 1,
       deck: ['defend'],
       enemyIds: ['dummy'], // 1ª intenção: ataque 10
@@ -405,7 +409,7 @@ describe('motor de combate', () => {
 
   it('aplica Força permanente e Fraqueza na fórmula floor((valor + força) * multiplicador) e decai Fraqueza no fim do turno', () => {
     const data = createFixtureData({ player: { handSize: 3, energyPerTurn: 5 } });
-    let state = startCombat({
+    let state = startState({
       seed: 2,
       deck: ['power_up', 'weaken', 'strike'],
       enemyIds: ['dummy'], // ataque 10
@@ -471,7 +475,7 @@ describe('motor de combate', () => {
 
   it('veneno ignora bloqueio, soma ao reaplicar e decai decayPerTurn', () => {
     const data = createFixtureData({ player: { handSize: 2 } });
-    let state = startCombat({
+    let state = startState({
       seed: 4,
       deck: ['venom', 'venom'],
       enemyIds: ['blocker'], // sempre ganha 10 de bloqueio
@@ -505,7 +509,7 @@ describe('motor de combate', () => {
 
   it('queimadura é absorvida pelo bloqueio e decai decayPerTurn', () => {
     const data = createFixtureData({ player: { handSize: 1 } });
-    let state = startCombat({
+    let state = startState({
       seed: 5,
       deck: ['ignite'],
       enemyIds: ['blocker'], // ganha 10 de bloqueio
@@ -533,7 +537,7 @@ describe('motor de combate', () => {
     expect(turn.state.enemies[0]!.statuses.burn).toBe(3);
 
     // Também funciona para o jogador: defesa (6) absorve queimadura (4) aplicada pelo inimigo.
-    let pState = startCombat({
+    let pState = startState({
       seed: 5,
       deck: ['defend'],
       enemyIds: ['burner'],
@@ -555,7 +559,7 @@ describe('motor de combate', () => {
 
   it('segue o padrão cycle de intenções (attack, block, buff, debuff) em ordem', () => {
     const data = createFixtureData({ player: { handSize: 1 } });
-    let state = startCombat({
+    let state = startState({
       seed: 1,
       deck: ['defend'],
       enemyIds: ['dummy'],
@@ -599,7 +603,7 @@ describe('motor de combate', () => {
     const data = createFixtureData({ player: { handSize: 1 } });
 
     const collectIntents = (seed: number) => {
-      let state = startCombat({
+      let state = startState({
         seed,
         deck: ['defend'],
         enemyIds: ['random_foe'],
@@ -622,7 +626,7 @@ describe('motor de combate', () => {
 
   it('inimigo morto não age (morto por ataque ou por veneno no início do turno)', () => {
     const data = createFixtureData({ player: { handSize: 2 } });
-    let state = startCombat({
+    let state = startState({
       seed: 1,
       deck: ['strike', 'defend'],
       enemyIds: ['fragile', 'blocker'], // fragile atacaria por 15
@@ -644,7 +648,7 @@ describe('motor de combate', () => {
 
     // Morte por veneno no início do turno do inimigo: também não ataca.
     const poisonState: CombatState = {
-      ...startCombat({
+      ...startState({
         seed: 1,
         deck: ['defend'],
         enemyIds: ['fragile', 'blocker'],
@@ -665,7 +669,7 @@ describe('motor de combate', () => {
 
   it('encerra em vitória com ouro no intervalo esperado e bloqueia ações posteriores', () => {
     const data = createFixtureData({ player: { handSize: 2 } });
-    const state = startCombat({
+    const state = startState({
       seed: 12,
       deck: ['cleave', 'strike'],
       enemyIds: ['fragile', 'fragile'], // 10 HP cada, gold { min: 8, max: 8 }
@@ -680,7 +684,7 @@ describe('motor de combate', () => {
     expect(r1.state.outcome).toBe('ongoing');
 
     // Mata inimigo 1 com cleave + outro golpe (ou direto em novo combate com 1 fragile).
-    const single = startCombat({
+    const single = startState({
       seed: 12,
       deck: ['strike'],
       enemyIds: ['fragile'],
@@ -696,7 +700,7 @@ describe('motor de combate', () => {
     expect(win.events).toContainEqual({ kind: 'victory', goldReward: 8 });
 
     // Ouro em intervalo [min, max] somado entre múltiplos inimigos (dummy: 10..20, fragile: 8..8 => 18..28).
-    const multi = startCombat({
+    const multi = startState({
       seed: 12,
       deck: ['strike', 'strike'],
       enemyIds: ['dummy', 'fragile'],
@@ -729,7 +733,7 @@ describe('motor de combate', () => {
 
   it('encerra em derrota quando o jogador chega a 0 HP e bloqueia ações posteriores', () => {
     const data = createFixtureData({ player: { handSize: 1 } });
-    const state = startCombat({
+    const state = startState({
       seed: 1,
       deck: ['strike'],
       enemyIds: ['fragile'], // ataque 15
@@ -759,7 +763,7 @@ describe('motor de combate', () => {
 
   it('não muta o estado original em playCard nem em endTurn', () => {
     const data = createFixtureData({ player: { handSize: 2 } });
-    const initial = startCombat({
+    const initial = startState({
       seed: 99,
       deck: ['strike', 'defend', 'cleave'],
       enemyIds: ['dummy'],
@@ -781,7 +785,7 @@ describe('motor de combate', () => {
 
   it('permite serializar e restaurar com JSON.parse(JSON.stringify(state)) mantendo jogabilidade e determinismo', () => {
     const data = createFixtureData({ player: { handSize: 3 } });
-    const initial = startCombat({
+    const initial = startState({
       seed: 2026,
       deck: ['strike', 'defend', 'cleave', 'draw2', 'venom'],
       enemyIds: ['dummy', 'random_foe'],
@@ -801,5 +805,70 @@ describe('motor de combate', () => {
     const directEnd = endTurn(directPlay.state, data);
     const restoredEnd = endTurn(restoredPlay.state, data);
     expect(restoredEnd).toEqual(directEnd);
+  });
+
+  it('startCombat retorna os eventos da compra inicial', () => {
+    const data = createFixtureData({ player: { handSize: 3 } });
+    const { state, events } = startCombat({
+      seed: 15,
+      deck: ['strike', 'defend', 'cleave', 'draw2'],
+      enemyIds: ['dummy'],
+      playerHp: 50,
+      data,
+    });
+
+    expect(state.hand).toHaveLength(3);
+    const drawEvents = events.filter((e) => e.kind === 'card_drawn');
+    expect(drawEvents).toHaveLength(3);
+    expect(drawEvents.map((e) => e.cardUid)).toEqual(state.hand.map((c) => c.uid));
+  });
+
+  it('previewEnemyAttack calcula o ataque com e sem Força e Fraqueza e retorna null para intenções que não atacam', () => {
+    const data = createFixtureData({ player: { handSize: 1 } });
+    const base = startState({
+      seed: 1,
+      deck: ['defend'],
+      enemyIds: ['dummy', 'blocker'],
+      playerHp: 50,
+      data,
+    });
+
+    // dummy começa atacando por 10; blocker começa bloqueando.
+    expect(previewEnemyAttack(base, 0, data)).toBe(10);
+    expect(previewEnemyAttack(base, 1, data)).toBeNull();
+    expect(previewEnemyAttack(base, 99, data)).toBeNull();
+
+    // Com Força +3 -> 10 + 3 = 13.
+    const strong: CombatState = {
+      ...base,
+      enemies: [
+        { ...base.enemies[0]!, statuses: { ...base.enemies[0]!.statuses, strength: 3 } },
+        base.enemies[1]!,
+      ],
+    };
+    expect(previewEnemyAttack(strong, 0, data)).toBe(13);
+
+    // Com Fraqueza -> floor(10 * 0.75) = 7.
+    const weak: CombatState = {
+      ...base,
+      enemies: [
+        { ...base.enemies[0]!, statuses: { ...base.enemies[0]!.statuses, weak: 2 } },
+        base.enemies[1]!,
+      ],
+    };
+    expect(previewEnemyAttack(weak, 0, data)).toBe(7);
+
+    // Com Força +3 e Fraqueza -> floor((10 + 3) * 0.75) = floor(9.75) = 9.
+    const strongAndWeak: CombatState = {
+      ...base,
+      enemies: [
+        {
+          ...base.enemies[0]!,
+          statuses: { ...base.enemies[0]!.statuses, strength: 3, weak: 1 },
+        },
+        base.enemies[1]!,
+      ],
+    };
+    expect(previewEnemyAttack(strongAndWeak, 0, data)).toBe(9);
   });
 });
