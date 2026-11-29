@@ -10,7 +10,7 @@ Lógica pura de combate por turnos em `src/engine/`, testada, reproduzível com 
 ## API esperada (funções puras, sem classes com estado escondido)
 
 ```ts
-startCombat(input: { seed: number; deck: string[]; enemyIds: string[]; data: GameData }): CombatState
+startCombat(input: { seed: number; deck: string[]; enemyIds: string[]; playerHp: number; data: GameData }): CombatState
 playCard(state: CombatState, cardUid: string, targetIndex: number | null, data: GameData): ActionResult
 endTurn(state: CombatState, data: GameData): ActionResult
 
@@ -20,6 +20,7 @@ type ActionResult =
 ```
 
 - `GameData` = `{ config, cardsById, enemiesById }`, **recebido por parâmetro**. Os testes usam dados de fixture próprios (cartas e inimigos fake com números redondos), não os JSON reais. Assim, balancear o JSON nunca quebra teste.
+- `playerHp` entra como parâmetro porque o HP continua de um combate para o outro na dungeon. O máximo vem de `config.player.maxHp`.
 - Nunca mutar o estado recebido: sempre devolver um novo.
 
 ## Regras de modelagem
@@ -36,8 +37,8 @@ type ActionResult =
 - **Compra:** se a pilha de compra acabar, embaralha o descarte nela (evento `reshuffle`). Se as duas estiverem vazias, para de comprar. A mão tem no máximo `config.player.maxHandSize` cartas; o excedente vai direto para o descarte.
 - **Dano de ataque:** `floor((valor + força) × multiplicadorFraqueza)`, onde o multiplicador só vale se o **atacante** tiver Fraqueza. O bloqueio absorve primeiro e o resto vai para o HP. Vale para jogador e inimigos.
 - **Alvos:** `enemy` exige `targetIndex` de um inimigo vivo; `all_enemies` acerta todos os vivos; `self` ignora o alvo.
-- **Veneno e queimadura:** causam dano igual ao acúmulo **ignorando bloqueio**, no início do turno de quem tem o status, e depois caem `decayPerTurn` (do `config.status`). Somam se aplicados de novo.
-- **Fraqueza:** dura N turnos e cai 1 no fim do turno de quem a tem.
+- **Veneno e queimadura:** causam dano igual ao acúmulo no início do turno de quem tem o status e depois caem `decayPerTurn` (do `config.status`). Somam se aplicados de novo. A diferença entre os dois: **veneno ignora o bloqueio, queimadura é absorvida pelo bloqueio.**
+- **Fraqueza:** dura N turnos e cai `config.status.weak.decayPerTurn` no fim do turno de quem a tem.
 - **Força:** permanente até o fim do combate.
 - **Fim do turno do jogador:** descarta a mão. Depois, para cada inimigo vivo, em ordem: zera o bloqueio dele, aplica os status de dano, executa `nextIntent` (`attack`, `block`, `buff` nele mesmo, `debuff` no jogador) e sorteia/avança a próxima intenção. Depois começa o novo turno do jogador.
 - **Morte no meio:** inimigo com HP ≤ 0 morre na hora (evento `enemy_died`) e não age. Se o jogador chegar a HP ≤ 0 em qualquer momento, o resultado vira `defeat` e nada mais acontece.
@@ -45,10 +46,10 @@ type ActionResult =
 - Qualquer ação com o combate encerrado devolve `ok: false, reason: 'combat_over'`.
 
 ## Dados
-- Adicione `"maxHandSize": 10` em `config.player` (JSON e tipo `Config`).
+- Adicione `"maxHandSize": 10` em `config.player` e `"decayPerTurn": 1` em `config.status.weak` (JSON e tipo `Config`).
 
 ## Testes mínimos (`src/engine/combat.test.ts`)
-Determinismo (mesma seed e mesmas ações = mesmo estado); compra e reshuffle; limite de mão; energia insuficiente; alvo inválido; bloqueio absorvendo dano; força e fraqueza na fórmula; veneno ignorando bloqueio e decaindo; ciclo de intenções `cycle`; `random` reproduzível; inimigo morto não age; vitória com ouro no intervalo; derrota; ação após o fim; estado original não mutado; `JSON.parse(JSON.stringify(state))` dá um estado igual e jogável.
+Determinismo (mesma seed e mesmas ações = mesmo estado); compra e reshuffle; limite de mão; energia insuficiente; alvo inválido; bloqueio absorvendo dano; força e fraqueza na fórmula; veneno ignorando bloqueio e decaindo; queimadura absorvida pelo bloqueio; ciclo de intenções `cycle`; `random` reproduzível; inimigo morto não age; vitória com ouro no intervalo; derrota; ação após o fim; estado original não mutado; `JSON.parse(JSON.stringify(state))` dá um estado igual e jogável.
 
 ## Pronto quando
 - `npm run test`, `npm run typecheck` e `npm run build` passam local e no CI.
