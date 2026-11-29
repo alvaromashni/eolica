@@ -34,9 +34,25 @@ Se a tarefa precisar de algo que só o Alvinho pode fazer (conta no Cloudflare, 
 **Pendências:** o que ficou para depois ou precisa do Alvinho.
 ```
 
+## Divisão do trabalho: lógica com você, visual com o Claude
+
+Decisão do Alvinho: **o visual do jogo não é tarefa sua.** Você cuida da lógica e da estrutura. A direção de arte (Claude) desenha e implementa o visual.
+
+**Seus arquivos:**
+- `src/engine/**`, `src/data/**` e todos os testes.
+- `src/ui/**/screen.ts`: controladores. Guardam o estado, chamam o motor, trocam de tela e repassam eventos.
+- Telas **novas** que uma task pedir, em versão **wireframe**: HTML semântico, textos certos, botões funcionando, `data-*` para tudo o que o visual precisa achar (`data-uid`, `data-node-id`, `data-card-id`, `data-phase`, `data-intent`...). Sem estilo próprio.
+
+**Arquivos da arte (não edite, só leia):**
+- Qualquer `*.css` (`theme.css`, `palette.css`...), `src/ui/palette.ts`, `art/**`, `public/models/**`, ícones e ilustrações.
+- Os `render.ts` que a arte já estilizou. Se você precisar de um dado novo na tela, exponha no estado ou num `data-*` e anote no PR em **"Para a arte:"**. Não reescreva o markup visual.
+- Animação, juice, transições, câmera e cena 3D.
+
+Se uma task parecer pedir visual (cores, ícones, layout bonito, animação), faça só a parte funcional e liste o resto em **"Para a arte:"** na descrição do PR.
+
 ## Regras do código
 
-- **TypeScript estrito**, Vite, Vitest. Sem framework de UI (nada de React/Vue). DOM e CSS para cartas e menus. Three.js só para a cidade e a loja 3D.
+- **TypeScript estrito**, Vite, Vitest. Sem framework de UI (nada de React/Vue). DOM para cartas e menus. Three.js só para a cidade e a loja 3D (a cena é da arte).
 - **Três camadas, sem misturar:**
   - `src/engine/`: lógica pura. Não importa DOM nem Three.js. Toda função testável. Toda aleatoriedade passa pelo RNG com seed (`src/engine/rng.ts`).
   - `src/data/`: JSON. **Nenhum número de balanceamento no código.** Dano, HP, preços, multiplicadores: tudo vem do JSON.

@@ -59,21 +59,24 @@ Adicione exatamente isto. São números de partida, o Alvinho balanceia depois.
 - `run.test.ts`: HP e baralho continuam entre combates; recompensa com cartas distintas e só `shop`; pular recompensa; fogueira sem passar do máximo; baú; os dois eventos; derrota encerra a run; vitória no chefe; `JSON.parse(JSON.stringify(run))` continua jogável.
 - Teste de dados: todo id de inimigo e de carta citado em `dungeons.json` e `events.json` existe.
 
-## 5. UI (`src/ui/map/` e `src/ui/run/`)
-- `run/screen.ts` vira o novo dono do estado (no lugar do combate solto): troca de tela conforme `phase`.
-- **Mapa:** andares de baixo para cima, chefe no topo. Ícone de texto por tipo (⚔ combate, ☠ elite, ◆ baú, ? evento, 🔥 fogueira, 👑 chefe). Linhas entre nós (SVG). Nós acessíveis pulsam, os concluídos ficam apagados e o atual tem destaque. Em 390 px, o mapa rola na vertical.
-- **Topo fixo** em todas as telas da run: HP, ouro e "Baralho (N)", que abre a lista das cartas.
-- **Combate:** reaproveite a tela da T03. No fim, o botão leva a `finishCombat`.
-- **Recompensa:** 3 cartas lado a lado + "Pular".
-- **Fogueira, baú e evento:** painel simples com texto e botões.
-- **Fim da run:** "A Cripta foi purificada!" ou "Você caiu na Cripta", com andares vencidos, ouro e "Nova run".
+## 5. UI funcional em wireframe (`src/ui/run/` e `src/ui/map/`)
+O visual destas telas é da direção de arte (ver "Divisão do trabalho" no `GEMINI.md`). Aqui você entrega só o funcionamento.
+- `run/screen.ts` vira o dono do estado (no lugar do combate solto) e troca de tela conforme `phase`. Ponha `data-phase` no container.
+- **Mapa:** lista dos andares de baixo para cima, chefe no topo, cada nó como `<button data-node-id data-node-type data-floor data-state="available|done|current|locked">`, com o tipo em texto e as conexões em `data-links="id1 id2"`. Só os nós acessíveis ficam clicáveis. **Não desenhe linhas, ícones ou animação.**
+- **Barra da run:** HP, ouro e "Baralho (N)" (abre a lista das cartas), com `data-hud`.
+- **Combate:** reaproveite a tela da T03 como está. No fim do combate, o botão chama `finishCombat`. Não mude o `render.ts` nem o CSS do combate.
+- **Recompensa:** 3 cartas com `data-card-id` + botão "Pular".
+- **Fogueira, baú e evento:** título, texto e botões.
+- **Fim da run:** "A Cripta foi purificada!" ou "Você caiu na Cripta", andares vencidos, ouro e "Nova run".
 - `?seed=` na URL continua valendo, agora para a run.
+- Não crie nem edite CSS. Se a tela ficar sem estilo, tudo bem.
+- No PR, liste em **"Para a arte:"** as telas novas e os `data-*` disponíveis.
 
 ## Pronto quando
 - `npm run test`, `npm run typecheck` e `npm run build` passam local e no CI.
-- Dá para jogar uma run inteira até o chefe no preview do Cloudflare, em 1280 px e 390 px.
+- Dá para jogar uma run inteira até o chefe no preview do Cloudflare (feio é ok).
 - Descrição do PR com a URL de preview e uma seed que chega no chefe.
 - `LOG.md`, `ROADMAP.md` e `TASK_ATUAL.md` (com a T06 detalhada) atualizados no mesmo PR.
 
 ## Fora do escopo
-Itens, mochila e vender/equipar (T06), loja (T07), cidade e save (T08), melhoria de carta na fogueira, animações.
+Itens, mochila e vender/equipar (T06), loja (T07), cidade e save (T08), melhoria de carta na fogueira, **todo o visual** (é da arte).
