@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createRng } from './rng';
+import { createRng, restoreRng } from './rng';
 
 describe('createRng', () => {
   it('gera a mesma sequência de números para a mesma seed', () => {
@@ -81,5 +81,32 @@ describe('createRng', () => {
     expect(original).toEqual(snapshot);
     expect(shuffledA).toEqual(shuffledB);
     expect([...shuffledA].sort((x, y) => x - y)).toEqual(original);
+  });
+
+  it('getState() e restoreRng() continuam exatamente a mesma sequência', () => {
+    const original = createRng(987654);
+    // Avança alguns passos
+    original.next();
+    original.int(1, 100);
+    original.shuffle([1, 2, 3, 4]);
+
+    const savedState = original.getState();
+    const restored = restoreRng(savedState);
+
+    const nextFromOriginal = [
+      original.next(),
+      original.int(0, 50),
+      original.pick(['a', 'b', 'c', 'd']),
+      original.shuffle([10, 20, 30, 40, 50]),
+    ];
+    const nextFromRestored = [
+      restored.next(),
+      restored.int(0, 50),
+      restored.pick(['a', 'b', 'c', 'd']),
+      restored.shuffle([10, 20, 30, 40, 50]),
+    ];
+
+    expect(nextFromRestored).toEqual(nextFromOriginal);
+    expect(restored.getState()).toBe(original.getState());
   });
 });

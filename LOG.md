@@ -11,6 +11,12 @@ Entradas mais recentes no topo. Modelo de entrada no `GEMINI.md`.
 
 ---
 
+## T02 — Motor de combate · 2026-11-29 · PR #3
+**Feito:** Motor puro de combate em `src/engine/combat.ts` (`startCombat`, `playCard`, `endTurn`), RNG serializável em `src/engine/rng.ts` (`getState` e `restoreRng`), `GameData` e novos campos de configuração (`maxHandSize` e `status.weak.decayPerTurn`) em `src/engine/types.ts` e `src/data/config.json`. Todo estado é imutável, serializável em JSON e emite `CombatEvent[]` para a futura UI.
+**Decisões:** Veneno e Queimadura são resolvidos no início do turno do portador antes de zerar o bloqueio do turno anterior, para que o bloqueio absorva Queimadura e seja ignorado por Veneno conforme a regra. A carta jogada entra no descarte após resolver seus efeitos, evitando que cartas de compra (`draw`) recomprem a si mesmas quando a pilha de compra está vazia.
+**Testes:** 28 testes passando no total (16 novos em `src/engine/combat.test.ts` usando fixtures próprias cobrindo determinismo, compra/reshuffle, limite de mão, energia, alvos, bloqueio, Força/Fraqueza, Veneno, Queimadura, padrões `cycle`/`random`, morte no meio, vitória/ouro, derrota, imutabilidade e serialização JSON; +1 teste de `getState`/`restoreRng` em `src/engine/rng.test.ts`).
+**Pendências:** nenhuma para o motor; UI mínima entra na T03.
+
 ## T01 — Scaffold · 2026-11-29 · PR #1
 **Feito:** Projeto configurado com Vite, TypeScript estrito e Vitest, estrutura de três camadas (`src/engine`, `src/data`, `src/ui`), tipos dos JSON em `src/engine/types.ts`, RNG com seed (mulberry32) em `src/engine/rng.ts`, carregamento tipado dos dados em `src/data/index.ts`, tela mínima listando as cartas carregadas em `src/ui/main.ts`, `index.html` com SDK da VibeJam, workflow de CI no GitHub Actions, `.gitignore`, `CREDITS.md` e `public/models/.gitkeep`.
 **Decisões:** `noUncheckedIndexedAccess: true` no `tsconfig.json` para maior segurança; `src/data/index.ts` também exporta mapas por ID (`cardsById`, `enemiesById`, `itemsById`) para facilitar consultas no motor; `npm run test` executa `vitest run` para encerrar limpo no CI.
