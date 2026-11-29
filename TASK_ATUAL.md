@@ -1,42 +1,79 @@
-# Task atual: T04 — Deploy + SDK + carregamento
+# Task atual: T05 — Mapa da dungeon e run
 
-**Status:** começa depois do merge do PR da T03 (#4).
-**Branch:** `task/04-deploy-sdk-carregamento`
-**Referência:** `GEMINI.md` (fluxo e regras), `docs/GDD.md` seções 4 e 12, regras da jam em vibejam.dev/regras.
+**Status:** começa depois do merge do PR da T04 (#6).
+**Branch:** `task/05-mapa-dungeon`
+**Referência:** `GEMINI.md` (fluxo e regras), `docs/GDD.md` seções 5.1, 5.2 e 7.
 
-## Precisa do Alvinho (antes ou durante a task)
-1. ~~**VibeJam:** criar o rascunho do jogo.~~ Feito. **ID do jogo: `vj_15a635860957`**.
-2. **Cloudflare Pages:** em Workers & Pages → Create → Pages → Connect to Git, escolher `alvaromashni/eolica` e configurar:
-   - Framework preset: `None` (ou Vite)
-   - Build command: `npm run build`
-   - Build output directory: `dist`
-   - Variável de ambiente: `NODE_VERSION = 22`
-   Com isso, todo push no `main` publica, e todo PR ganha uma URL de preview.
+## Objetivo
+Uma run completa na Cripta: mapa de nós → encontros → recompensas → chefe. HP, baralho e ouro continuam de um nó para o outro. Ao fim (vitória no chefe ou derrota), uma tela de resumo com "Nova run". A cidade e a loja entram depois, então por enquanto a run recomeça direto.
 
-O Gemini **não** espera por isso para começar: faz os itens abaixo, abre o PR e lista o que falta em "Precisa do Alvinho:".
+## 1. Dados novos (`src/data/`)
+Adicione exatamente isto. São números de partida, o Alvinho balanceia depois.
 
-## Fazer
-1. **ID do SDK por variável:** troque `data-game="SEU_ID"` por `data-game="%VITE_VIBEJAM_GAME_ID%"` (o Vite substitui variáveis `VITE_*` no `index.html`). Crie `.env` com `VITE_VIBEJAM_GAME_ID=vj_15a635860957` e um `.env.example` com `VITE_VIBEJAM_GAME_ID=SEU_ID`. O script continua no `<head>`, com `defer`. Quando o Alvinho passar o ID, basta trocar no `.env`.
-2. **O jogo nunca depende do SDK:** se o script da VibeJam falhar ao carregar (bloqueador, rede, ambiente local), o jogo abre normalmente. Não chame nenhuma função do SDK nesta task. Só a tag basta para a votação.
-3. **Tela de carregamento** em `src/ui/loading.ts`:
-   - `createLoader(root)` com `setProgress(0..1, label)` e `done()`.
-   - `preload(tasks: Array<{ label: string; run: () => Promise<void> }>)` roda as tarefas em ordem e atualiza a barra. Hoje: "Carregando dados" e "Carregando fontes" (`document.fonts.ready`). A T12 vai adicionar os `.glb` aqui.
-   - Fica na tela por no mínimo 400 ms, para não piscar, e sai com fade de 250 ms.
-   - Se uma tarefa falhar, mostre "Não foi possível carregar. Recarregue a página." com um botão "Recarregar". Nunca use `alert()`.
-   - Visual: título do jogo (provisório "Eolica"), barra fina na cor de destaque, fundo escuro da dungeon. Tudo pelas variáveis do `theme.css`.
-4. **`main.ts`:** loader → `preload` → monta a tela de combate.
-5. **Cache dos assets:** `public/_headers` do Cloudflare com `Cache-Control: public, max-age=31536000, immutable` para `/assets/*` e `/models/*`.
-6. **Meta da página:** `<title>` provisório, `<meta name="description">` com a frase curta do GDD, `theme-color` escuro e um favicon SVG simples (um losango na cor de destaque) em `public/favicon.svg`.
-7. **README:** seção "Deploy" com os passos do Cloudflare acima e como trocar o ID da VibeJam.
+**`cards.json`** (+6, `source: "shop"`, entram no sorteio de recompensa):
+| id | nome | tipo | custo | raridade | efeitos | alvo |
+|---|---|---|---|---|---|---|
+| `varredura` | Varredura | attack | 1 | common | damage 4 | all_enemies |
+| `escudo_de_tabuas` | Escudo de Tábuas | defense | 2 | common | block 11 | self |
+| `adaga_envenenada` | Adaga Envenenada | attack | 1 | common | damage 3, poison 3 | enemy |
+| `grito_de_guerra` | Grito de Guerra | skill | 1 | uncommon | strength 2 | self |
+| `tocha` | Tocha | attack | 1 | uncommon | damage 5, burn 2 | enemy |
+| `martelo_de_osso` | Martelo de Osso | attack | 2 | uncommon | damage 14 | enemy |
 
-## Validação
-- `npm run build && npx vite preview`: o loader aparece, some e o combate funciona em 1280 px e 390 px, sem erros no console além da falha do SDK em ambiente local.
-- No PR, cole a **URL de preview do Cloudflare** se já estiver configurado. Se não estiver, escreva em "Precisa do Alvinho:".
+**`enemies.json`** (+2):
+- `cavaleiro_ossudo`, "Cavaleiro Ossudo", hp 48, tier `elite`, cycle: attack 10 → block 8 + (próximo) attack 7 → buff strength 2. Ouro 25–35.
+- `rei_ossudo`, "Rei Ossudo", hp 90, tier `boss`, cycle: buff strength 2 → attack 12 → block 12 → attack 8 → debuff weak 2. Ouro 60–80.
+
+**`dungeons.json`** (novo):
+```json
+[{ "id": "cripta", "name": "Cripta", "floors": { "min": 6, "max": 8 }, "nodesPerFloor": { "min": 2, "max": 3 },
+   "nodeWeights": { "combat": 5, "elite": 1, "chest": 1, "event": 1, "campfire": 1 },
+   "encounters": { "combat": [["esqueleto"], ["rato_gigante", "rato_gigante"], ["esqueleto", "rato_gigante"]],
+                   "elite": [["cavaleiro_ossudo"]], "boss": ["rei_ossudo"] },
+   "chestGold": { "min": 30, "max": 50 }, "campfireHealPercent": 0.3, "cardRewardCount": 3, "unlock": null }]
+```
+
+**`events.json`** (novo, 2 eventos, cada escolha é uma lista de efeitos simples `gold`, `hp`, `maxHp`, `addCard`, `removeRandomCard`):
+- "Altar Rachado": "Doar sangue" (hp -8, addCard `martelo_de_osso`) ou "Seguir em frente" (nada).
+- "Mercador Perdido": "Pagar 40 de ouro" (gold -40, hp +15; desabilitada sem ouro) ou "Roubar a bolsa" (gold +30, hp -6).
+
+## 2. Regras do mapa (`src/engine/map.ts`)
+- O mapa é uma grade de **andares**. Número de andares e de nós por andar vêm do JSON. Depois deles vem um andar final só com o **chefe**.
+- **Conexões:** cada nó liga a 1 ou 2 nós do andar seguinte, só para índices vizinhos (mesma coluna relativa ou ±1), sem caminhos se cruzando. Todo nó tem pelo menos uma entrada (exceto o andar 0) e uma saída.
+- **Tipos:** andar 0 é sempre `combat`. O último andar antes do chefe é sempre `campfire`. `elite` não aparece nos andares 0 e 1. O resto sorteia pelos `nodeWeights`. No máximo um `chest` por andar.
+- Funções puras: `generateDungeonMap(seed, dungeon)`, `availableNodes(map, currentNodeId)`, `moveTo(map, nodeId)` (falha se não for acessível).
+
+## 3. Run (`src/engine/run.ts`)
+- `RunState`: `{ dungeonId, rngState, map, currentNodeId, hp, maxHp, deck: string[], gold, phase, pending }`, serializável (o save da T08 usa).
+- `phase`: `map` | `combat` | `reward` | `campfire` | `event` | `chest` | `victory` | `defeat`.
+- `startRun(seed, dungeonId, data)` usa `config.startingDeck` e `config.player.maxHp`.
+- `enterNode(run, nodeId, data)`: entra no nó. Combate, elite e chefe criam o combate com o `startCombat` da T02 (HP da run, encontro sorteado da lista do JSON). Seed do combate derivada do RNG da run.
+- `finishCombat(run, combatState)`: copia o HP e soma o ouro. Vitória em combat/elite → `reward` com N cartas distintas sorteadas entre as `source: "shop"`. Vitória no chefe → `victory`. Derrota → `defeat`.
+- `chooseReward(run, cardId | null)`: adiciona a carta ao baralho (ou pula) e volta para `map`.
+- `restAtCampfire(run)`: cura `floor(maxHp × campfireHealPercent)`, sem passar do máximo. A melhoria de carta fica para depois.
+- `openChest(run)`: dá ouro no intervalo do JSON. Os itens entram na T06.
+- `chooseEventOption(run, index)`: aplica os efeitos. HP nunca passa do máximo, ouro nunca fica negativo e HP 0 vira `defeat`.
+
+## 4. Testes
+- `map.test.ts`: mesma seed = mesmo mapa; andares e nós dentro dos limites; todo nó leva ao chefe; regras de tipo (andar 0, fogueira antes do chefe, sem elite cedo, um baú por andar); `moveTo` inválido falha.
+- `run.test.ts`: HP e baralho continuam entre combates; recompensa com cartas distintas e só `shop`; pular recompensa; fogueira sem passar do máximo; baú; os dois eventos; derrota encerra a run; vitória no chefe; `JSON.parse(JSON.stringify(run))` continua jogável.
+- Teste de dados: todo id de inimigo e de carta citado em `dungeons.json` e `events.json` existe.
+
+## 5. UI (`src/ui/map/` e `src/ui/run/`)
+- `run/screen.ts` vira o novo dono do estado (no lugar do combate solto): troca de tela conforme `phase`.
+- **Mapa:** andares de baixo para cima, chefe no topo. Ícone de texto por tipo (⚔ combate, ☠ elite, ◆ baú, ? evento, 🔥 fogueira, 👑 chefe). Linhas entre nós (SVG). Nós acessíveis pulsam, os concluídos ficam apagados e o atual tem destaque. Em 390 px, o mapa rola na vertical.
+- **Topo fixo** em todas as telas da run: HP, ouro e "Baralho (N)", que abre a lista das cartas.
+- **Combate:** reaproveite a tela da T03. No fim, o botão leva a `finishCombat`.
+- **Recompensa:** 3 cartas lado a lado + "Pular".
+- **Fogueira, baú e evento:** painel simples com texto e botões.
+- **Fim da run:** "A Cripta foi purificada!" ou "Você caiu na Cripta", com andares vencidos, ouro e "Nova run".
+- `?seed=` na URL continua valendo, agora para a run.
 
 ## Pronto quando
 - `npm run test`, `npm run typecheck` e `npm run build` passam local e no CI.
-- `dist/index.html` contém a tag do SDK no `<head>` com o ID do `.env`.
-- `LOG.md`, `ROADMAP.md` e `TASK_ATUAL.md` (com a T05 detalhada) atualizados no mesmo PR.
+- Dá para jogar uma run inteira até o chefe no preview do Cloudflare, em 1280 px e 390 px.
+- Descrição do PR com a URL de preview e uma seed que chega no chefe.
+- `LOG.md`, `ROADMAP.md` e `TASK_ATUAL.md` (com a T06 detalhada) atualizados no mesmo PR.
 
 ## Fora do escopo
-Mapa (T05), mochila (T06), loja (T07), cidade 3D e `.glb` (T10–T12), paleta oficial na UI (vem do PR de arte, `docs/ARTE.md`).
+Itens, mochila e vender/equipar (T06), loja (T07), cidade e save (T08), melhoria de carta na fogueira, animações.
