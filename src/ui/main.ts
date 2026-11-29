@@ -1,7 +1,9 @@
 import './theme.css';
 import { gameData } from '../data';
-import { createCombatScreen } from './combat/screen';
 import { createLoader, preload } from './loading';
+import { createRunScreen } from './run/screen';
+
+const DEFAULT_DUNGEON_ID = 'cripta';
 
 function parseSeedFromUrl(): number {
   const params = new URLSearchParams(window.location.search);
@@ -27,7 +29,11 @@ async function bootstrap(): Promise<void> {
       {
         label: 'Carregando dados',
         run: async () => {
-          if (gameData.cardsById.size === 0 || gameData.enemiesById.size === 0) {
+          if (
+            gameData.cardsById.size === 0 ||
+            gameData.enemiesById.size === 0 ||
+            gameData.dungeonsById.size === 0
+          ) {
             throw new Error('Dados iniciais não carregados.');
           }
         },
@@ -45,7 +51,7 @@ async function bootstrap(): Promise<void> {
   );
 
   if (ok) {
-    createCombatScreen(root, gameData, parseSeedFromUrl());
+    createRunScreen(root, gameData, DEFAULT_DUNGEON_ID, parseSeedFromUrl());
   }
 }
 

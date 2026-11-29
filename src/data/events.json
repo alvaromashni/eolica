@@ -1,0 +1,41 @@
+[
+  {
+    "id": "altar_rachado",
+    "title": "Altar Rachado",
+    "description": "Um altar de pedra manchado brilha fracamente na penumbra. Um martelo de osso repousa sobre ele.",
+    "options": [
+      {
+        "label": "Doar sangue (-8 HP, recebe Martelo de Osso)",
+        "effects": [
+          { "kind": "hp", "value": -8 },
+          { "kind": "addCard", "cardId": "martelo_de_osso" }
+        ]
+      },
+      {
+        "label": "Seguir em frente",
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "mercador_perdido",
+    "title": "Mercador Perdido",
+    "description": "Um viajante ferido oferece unguentos raros em troca de moedas, enquanto sua bolsa descansa ao alcance.",
+    "options": [
+      {
+        "label": "Pagar 40 de ouro (-40 ouro, +15 HP)",
+        "effects": [
+          { "kind": "gold", "value": -40 },
+          { "kind": "hp", "value": 15 }
+        ]
+      },
+      {
+        "label": "Roubar a bolsa (+30 ouro, -6 HP)",
+        "effects": [
+          { "kind": "gold", "value": 30 },
+          { "kind": "hp", "value": -6 }
+        ]
+      }
+    ]
+  }
+]

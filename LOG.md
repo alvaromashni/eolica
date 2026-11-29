@@ -11,6 +11,12 @@ Entradas mais recentes no topo. Modelo de entrada no `GEMINI.md`.
 
 ---
 
+## T05 — Mapa da dungeon e run · 2026-11-29 · PR #7
+**Feito:** Novos dados em `src/data/` (+6 cartas `shop`, +2 inimigos `cavaleiro_ossudo` e `rei_ossudo`, `dungeons.json` e `events.json`), gerador determinístico de mapa em `src/engine/map.ts` (andares, conexões sem cruzamento, regras de tipo e navegação), motor da run em `src/engine/run.ts` (`startRun`, `enterNode`, `finishCombat`, `chooseReward`, `restAtCampfire`, `openChest`, `chooseEventOption`) e UI completa em `src/ui/map/render.ts` e `src/ui/run/screen.ts` (mapa SVG de baixo para cima, topo fixo com HP/ouro/modal de baralho, recompensa 1-de-3, fogueira, baú, eventos e resumo de vitória/derrota).
+**Decisões:** `RunData extends GameData` preserva compatibilidade total com `combat.ts` e seus testes de fixture; `createCombatScreen` aceita `initialCombat` e `onFinish` opcionais para reaproveitar a tela da T03 dentro da run; o mapa usa coordenadas percentuais em SVG (`preserveAspectRatio="none"` + `vector-effect="non-scaling-stroke"`) para alinhar linhas em desktop e 390 px sem recalcular layout.
+**Testes:** 50 testes passando (+4 em `src/engine/map.test.ts`, +7 em `src/engine/run.test.ts`, +2 em `src/data/index.test.ts`). Validado no navegador (`vite preview`) sem erros de console: run completa em `?seed=42` até derrotar o chefe `Rei Ossudo` (9 andares, 139 ouro, 13 cartas) e layout em 390×844 sem rolagem lateral.
+**Pendências:** URL de preview do Cloudflare será comentada automaticamente no PR após o push (conferir na aba do PR).
+
 ## T04 — Deploy + SDK + carregamento · 2026-11-29 · PR #6
 **Feito:** SDK da VibeJam parametrizado via `%VITE_VIBEJAM_GAME_ID%` em `index.html` com `.env` (`vj_15a635860957`) e `.env.example`, tela de carregamento (`createLoader` + `preload`) em `src/ui/loading.ts` integrada ao `src/ui/main.ts` (mínimo 400 ms, fade de 250 ms e fallback com botão "Recarregar"), meta tags, `public/favicon.svg`, `public/_headers` (cache imutável para `/assets/*` e `/models/*`) e seção de Deploy no `README.md`.
 **Decisões:** `.env` é versionado com o ID público do jogo na VibeJam para que CI e Cloudflare Pages façam o build direto sem configuração extra; `preload` recebe um `Loader` injetável para ser testável em Vitest sem DOM.

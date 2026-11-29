@@ -10,6 +10,7 @@ export interface CombatViewModel {
   seed: number;
   logLines: readonly string[];
   errorMessage: string | null;
+  finishButtonLabel?: string;
 }
 
 export interface CombatRenderHandlers {
@@ -296,7 +297,7 @@ export function renderCombatScreen(
     const restartBtn = document.createElement('button');
     restartBtn.type = 'button';
     restartBtn.className = 'restart-btn';
-    restartBtn.textContent = 'Jogar novamente';
+    restartBtn.textContent = vm.finishButtonLabel ?? 'Jogar novamente';
     restartBtn.addEventListener('click', handlers.onRestart);
 
     dialog.append(title, seedInfo, restartBtn);
