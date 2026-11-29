@@ -31,7 +31,8 @@ src/ui/theme.css         variáveis de cor e fonte (importado no main.ts)
 7. **Erros:** falha do motor vira mensagem curta em português por 1,5 s ("Energia insuficiente", "Alvo inválido"). Nunca use `alert()`.
 8. **Fim do turno:** botão "Fim do turno" chama `endTurn`. Enquanto o combate não acabou, ele é o único jeito de passar o turno.
 9. **Log:** as últimas 8 linhas de eventos em português ("Esqueleto sofreu 6 de dano (2 bloqueados)", "Embaralhou 7 cartas no monte").
-10. **Fim do combate:** painel por cima com "Vitória! +N de ouro" ou "Derrota", e botão "Jogar novamente" que reinicia com outra seed.
+10. **Celular:** a tela precisa ser jogável em pé, com 390 px de largura (mão rolando na horizontal se não couber, sem rolagem lateral da página).
+11. **Fim do combate:** painel por cima com "Vitória! +N de ouro" ou "Derrota", e botão "Jogar novamente" que reinicia com outra seed.
 
 ## Cores provisórias (`theme.css`)
 Use variáveis CSS para trocar depois pela paleta oficial. Dungeon: fundo `#17131a`, painel `#241e27`, texto `#efe6d8`, destaque quente `#e0a050`, HP `#c0483f`, bloqueio `#5b8fb9`, veneno `#7fae4e`, queimadura `#e07a3a`. Cantos levemente arredondados, sem sombras pesadas.
@@ -39,13 +40,14 @@ Use variáveis CSS para trocar depois pela paleta oficial. Dungeon: fundo `#1713
 ## Testes
 - `src/ui/format.test.ts`: `formatIntent`, `formatEvent` e `formatFailure` para cada tipo.
 - `src/engine/combat.test.ts`: `previewEnemyAttack` com e sem Força e Fraqueza.
+- Ajuste pequeno no motor: `startCombat` passa a devolver `{ state, events }`, com os eventos da compra inicial, para o log não começar vazio. Atualize os testes da T02.
 - A UI em si não precisa de teste automatizado. Teste à mão até a vitória e até a derrota.
 
 ## Pronto quando
 - `npm run test`, `npm run typecheck` e `npm run build` passam local e no CI.
 - `npm run dev` permite jogar até vitória e até derrota, sem erro no console.
 - `src/ui/` não contém nenhum número de balanceamento nem regra de jogo.
-- Descrição do PR com um print da tela de combate.
+- Descrição do PR com um print da tela de combate (desktop e 390 px) e as seeds usadas para chegar à vitória e à derrota.
 - `LOG.md`, `ROADMAP.md` e `TASK_ATUAL.md` (com a T04 detalhada) atualizados no mesmo PR.
 
 ## Fora do escopo
