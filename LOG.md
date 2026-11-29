@@ -11,6 +11,18 @@ Entradas mais recentes no topo. Modelo de entrada no `GEMINI.md`.
 
 ---
 
+## T04 — Deploy + SDK + carregamento · 2026-11-29 · PR #6
+**Feito:** SDK da VibeJam parametrizado via `%VITE_VIBEJAM_GAME_ID%` em `index.html` com `.env` (`vj_15a635860957`) e `.env.example`, tela de carregamento (`createLoader` + `preload`) em `src/ui/loading.ts` integrada ao `src/ui/main.ts` (mínimo 400 ms, fade de 250 ms e fallback com botão "Recarregar"), meta tags, `public/favicon.svg`, `public/_headers` (cache imutável para `/assets/*` e `/models/*`) e seção de Deploy no `README.md`.
+**Decisões:** `.env` é versionado com o ID público do jogo na VibeJam para que CI e Cloudflare Pages façam o build direto sem configuração extra; `preload` recebe um `Loader` injetável para ser testável em Vitest sem DOM.
+**Testes:** 37 testes passando (+2 novos em `src/ui/loading.test.ts` cobrindo ordem de execução, progresso `0..1`, `done()` e erro em `preload`). Validado `npm run build` (`dist/index.html` com `data-game="vj_15a635860957"` e `dist/_headers`) e `npx vite preview` no navegador em 1280×800 e 390×844 sem erros de console.
+**Pendências:** **Precisa do Alvinho:** conectar o repositório no Cloudflare Pages (Workers & Pages → Create → Pages → Connect to Git, build `npm run build`, output `dist`, `NODE_VERSION = 22`) para ativar a URL de produção e previews de PR.
+
+## T03 — UI de combate mínima · 2026-11-29 · PR #4
+**Feito:** Tela DOM/CSS mínima de combate conectada ao motor da T02 (`src/ui/combat/screen.ts`, `src/ui/combat/render.ts`, `src/ui/format.ts`, `src/ui/theme.css`, `src/ui/main.ts`), `gameData` exportado em `src/data/index.ts`, `previewEnemyAttack` adicionado ao motor e `startCombat` retornando `{ state, events }`. Inclui mira por clique com troca automática ao matar alvo, atalhos `1-9` e `E`, log dos últimos 8 eventos, erros não bloqueantes por 1,5 s, layout responsivo em 390 px sem rolagem lateral e painel de fim de combate com reinício por nova seed.
+**Decisões:** `index.html` agora mantém apenas o SDK da VibeJam e `<main id="app">`, com toda a estilização em `src/ui/theme.css` usando variáveis CSS. Cada carta e inimigo expõe `data-uid` e `screen.ts` centraliza eventos em `onEvents(events)` para facilitar animações na T14.
+**Testes:** 35 testes passando (5 novos em `src/ui/format.test.ts` cobrindo `formatCardType`, `formatStatus`, `formatIntent`, `formatEvent` e `formatFailure`; +2 em `src/engine/combat.test.ts` cobrindo eventos iniciais do `startCombat` e `previewEnemyAttack`). Validado manualmente no navegador sem erros de console: desktop 1280px até vitória (`seed=42`, Vitória! +15 de ouro em 3 turnos) e mobile 390px sem overflow lateral até derrota (`seed=99`, Derrota em 7 turnos).
+**Pendências:** Próxima tarefa (T04) precisa do Alvinho: conta/projeto no Cloudflare Pages e ID definitivo do jogo na VibeJam.
+
 ## T02 — Motor de combate · 2026-11-29 · PR #3
 **Feito:** Motor puro de combate em `src/engine/combat.ts` (`startCombat`, `playCard`, `endTurn`), RNG serializável em `src/engine/rng.ts` (`getState` e `restoreRng`), `GameData` e novos campos de configuração (`maxHandSize` e `status.weak.decayPerTurn`) em `src/engine/types.ts` e `src/data/config.json`. Todo estado é imutável, serializável em JSON e emite `CombatEvent[]` para a futura UI.
 **Decisões:** Veneno e Queimadura são resolvidos no início do turno do portador antes de zerar o bloqueio do turno anterior, para que o bloqueio absorva Queimadura e seja ignorado por Veneno conforme a regra. A carta jogada entra no descarte após resolver seus efeitos, evitando que cartas de compra (`draw`) recomprem a si mesmas quando a pilha de compra está vazia.

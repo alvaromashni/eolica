@@ -1,54 +1,79 @@
-# Task atual: T03 — UI de combate mínima
+# Task atual: T05 — Mapa da dungeon e run
 
-**Status:** começa depois do merge do PR da T02 (#3).
-**Branch:** `task/03-ui-combate`
-**Referência:** `GEMINI.md` (fluxo e regras), `docs/GDD.md` seções 4, 5.1 e 8.
+**Status:** começa depois do merge do PR da T04 (#6).
+**Branch:** `task/05-mapa-dungeon`
+**Referência:** `GEMINI.md` (fluxo e regras), `docs/GDD.md` seções 5.1, 5.2 e 7.
 
 ## Objetivo
-Uma tela DOM/CSS que joga um combate inteiro no navegador usando o motor da T02 (`startCombat`, `playCard`, `endTurn`). Feia é ok. O que importa: tudo legível, nenhuma regra de jogo na UI, e uma estrutura que a T14 (juice) consiga animar sem reescrever.
+Uma run completa na Cripta: mapa de nós → encontros → recompensas → chefe. HP, baralho e ouro continuam de um nó para o outro. Ao fim (vitória no chefe ou derrota), uma tela de resumo com "Nova run". A cidade e a loja entram depois, então por enquanto a run recomeça direto.
 
-## Arquitetura
+## 1. Dados novos (`src/data/`)
+Adicione exatamente isto. São números de partida, o Alvinho balanceia depois.
+
+**`cards.json`** (+6, `source: "shop"`, entram no sorteio de recompensa):
+| id | nome | tipo | custo | raridade | efeitos | alvo |
+|---|---|---|---|---|---|---|
+| `varredura` | Varredura | attack | 1 | common | damage 4 | all_enemies |
+| `escudo_de_tabuas` | Escudo de Tábuas | defense | 2 | common | block 11 | self |
+| `adaga_envenenada` | Adaga Envenenada | attack | 1 | common | damage 3, poison 3 | enemy |
+| `grito_de_guerra` | Grito de Guerra | skill | 1 | uncommon | strength 2 | self |
+| `tocha` | Tocha | attack | 1 | uncommon | damage 5, burn 2 | enemy |
+| `martelo_de_osso` | Martelo de Osso | attack | 2 | uncommon | damage 14 | enemy |
+
+**`enemies.json`** (+2):
+- `cavaleiro_ossudo`, "Cavaleiro Ossudo", hp 48, tier `elite`, cycle: attack 10 → block 8 + (próximo) attack 7 → buff strength 2. Ouro 25–35.
+- `rei_ossudo`, "Rei Ossudo", hp 90, tier `boss`, cycle: buff strength 2 → attack 12 → block 12 → attack 8 → debuff weak 2. Ouro 60–80.
+
+**`dungeons.json`** (novo):
+```json
+[{ "id": "cripta", "name": "Cripta", "floors": { "min": 6, "max": 8 }, "nodesPerFloor": { "min": 2, "max": 3 },
+   "nodeWeights": { "combat": 5, "elite": 1, "chest": 1, "event": 1, "campfire": 1 },
+   "encounters": { "combat": [["esqueleto"], ["rato_gigante", "rato_gigante"], ["esqueleto", "rato_gigante"]],
+                   "elite": [["cavaleiro_ossudo"]], "boss": ["rei_ossudo"] },
+   "chestGold": { "min": 30, "max": 50 }, "campfireHealPercent": 0.3, "cardRewardCount": 3, "unlock": null }]
 ```
-src/data/index.ts        + export const gameData: GameData = { config, cardsById, enemiesById }
-src/ui/main.ts           monta a tela de combate (substitui a lista de cartas da T01)
-src/ui/combat/screen.ts  createCombatScreen(root, gameData, seed): controla o estado e redesenha
-src/ui/combat/render.ts  funções que recebem CombatState e devolvem/atualizam elementos DOM
-src/ui/format.ts         textos puros: formatIntent, formatStatus, formatEvent, formatFailure
-src/ui/theme.css         variáveis de cor e fonte (importado no main.ts)
-```
-- **Um único dono do estado:** `screen.ts` guarda o `CombatState` atual, chama o motor e redesenha. Ninguém mais muta nada.
-- **Redesenho simples:** a cada ação, redesenha a tela inteira a partir do estado. Os elementos de carta e inimigo têm `data-uid`, para a T14 achar o elemento certo e animar.
-- **Eventos:** depois de cada ação, passe o `events` para uma função `onEvents(events)` em `screen.ts`. Por enquanto ela só preenche o log. A T14 vai pendurar as animações ali.
-- Mova o CSS que está inline no `index.html` para o `theme.css`. Deixe no `index.html` só o SDK e o `<main id="app">`.
 
-## Fazer
-1. **Início:** combate com `config.startingDeck`, `playerHp = config.player.maxHp`, inimigos `["esqueleto", "rato_gigante"]`, seed vinda de `?seed=123` na URL ou `Date.now()` se não houver. Mostre a seed no canto (ajuda a reproduzir bugs).
-2. **Jogador:** HP `hp/maxHp` com barra, bloqueio, energia `energy/energyPerTurn`, status ativos com valor, contadores de compra e descarte.
-3. **Inimigos:** nome, barra de HP, bloqueio, status e a **intenção** em destaque acima do inimigo, com ícone de texto simples (⚔ Atacar 6, 🛡 Bloquear 5, ↑ Fortalecer, ☠ Veneno 2). O ataque mostra o dano já com Força e Fraqueza do inimigo: para isso, **exporte do motor** uma função pura `previewEnemyAttack(state, enemyIndex, data)`, com teste. A UI não calcula dano.
-4. **Mira:** clique num inimigo vivo seleciona o alvo (borda destacada). Por padrão, o alvo é o primeiro inimigo vivo, e ele troca sozinho quando o alvo morre. Inimigo morto fica esmaecido e não pode ser clicado.
-5. **Mão:** cartas com custo, nome, tipo e descrição. Carta sem energia suficiente fica esmaecida. Clique joga a carta no alvo atual (`target === 'enemy'`) ou sem alvo (`self`, `all_enemies`).
-6. **Atalhos:** teclas `1` a `9` jogam a carta naquela posição, `E` termina o turno.
-7. **Erros:** falha do motor vira mensagem curta em português por 1,5 s ("Energia insuficiente", "Alvo inválido"). Nunca use `alert()`.
-8. **Fim do turno:** botão "Fim do turno" chama `endTurn`. Enquanto o combate não acabou, ele é o único jeito de passar o turno.
-9. **Log:** as últimas 8 linhas de eventos em português ("Esqueleto sofreu 6 de dano (2 bloqueados)", "Embaralhou 7 cartas no monte").
-10. **Celular:** a tela precisa ser jogável em pé, com 390 px de largura (mão rolando na horizontal se não couber, sem rolagem lateral da página).
-11. **Fim do combate:** painel por cima com "Vitória! +N de ouro" ou "Derrota", e botão "Jogar novamente" que reinicia com outra seed.
+**`events.json`** (novo, 2 eventos, cada escolha é uma lista de efeitos simples `gold`, `hp`, `maxHp`, `addCard`, `removeRandomCard`):
+- "Altar Rachado": "Doar sangue" (hp -8, addCard `martelo_de_osso`) ou "Seguir em frente" (nada).
+- "Mercador Perdido": "Pagar 40 de ouro" (gold -40, hp +15; desabilitada sem ouro) ou "Roubar a bolsa" (gold +30, hp -6).
 
-## Cores provisórias (`theme.css`)
-Use variáveis CSS para trocar depois pela paleta oficial. Dungeon: fundo `#17131a`, painel `#241e27`, texto `#efe6d8`, destaque quente `#e0a050`, HP `#c0483f`, bloqueio `#5b8fb9`, veneno `#7fae4e`, queimadura `#e07a3a`. Cantos levemente arredondados, sem sombras pesadas.
+## 2. Regras do mapa (`src/engine/map.ts`)
+- O mapa é uma grade de **andares**. Número de andares e de nós por andar vêm do JSON. Depois deles vem um andar final só com o **chefe**.
+- **Conexões:** cada nó liga a 1 ou 2 nós do andar seguinte, só para índices vizinhos (mesma coluna relativa ou ±1), sem caminhos se cruzando. Todo nó tem pelo menos uma entrada (exceto o andar 0) e uma saída.
+- **Tipos:** andar 0 é sempre `combat`. O último andar antes do chefe é sempre `campfire`. `elite` não aparece nos andares 0 e 1. O resto sorteia pelos `nodeWeights`. No máximo um `chest` por andar.
+- Funções puras: `generateDungeonMap(seed, dungeon)`, `availableNodes(map, currentNodeId)`, `moveTo(map, nodeId)` (falha se não for acessível).
 
-## Testes
-- `src/ui/format.test.ts`: `formatIntent`, `formatEvent` e `formatFailure` para cada tipo.
-- `src/engine/combat.test.ts`: `previewEnemyAttack` com e sem Força e Fraqueza.
-- Ajuste pequeno no motor: `startCombat` passa a devolver `{ state, events }`, com os eventos da compra inicial, para o log não começar vazio. Atualize os testes da T02.
-- A UI em si não precisa de teste automatizado. Teste à mão até a vitória e até a derrota.
+## 3. Run (`src/engine/run.ts`)
+- `RunState`: `{ dungeonId, rngState, map, currentNodeId, hp, maxHp, deck: string[], gold, phase, pending }`, serializável (o save da T08 usa).
+- `phase`: `map` | `combat` | `reward` | `campfire` | `event` | `chest` | `victory` | `defeat`.
+- `startRun(seed, dungeonId, data)` usa `config.startingDeck` e `config.player.maxHp`.
+- `enterNode(run, nodeId, data)`: entra no nó. Combate, elite e chefe criam o combate com o `startCombat` da T02 (HP da run, encontro sorteado da lista do JSON). Seed do combate derivada do RNG da run.
+- `finishCombat(run, combatState)`: copia o HP e soma o ouro. Vitória em combat/elite → `reward` com N cartas distintas sorteadas entre as `source: "shop"`. Vitória no chefe → `victory`. Derrota → `defeat`.
+- `chooseReward(run, cardId | null)`: adiciona a carta ao baralho (ou pula) e volta para `map`.
+- `restAtCampfire(run)`: cura `floor(maxHp × campfireHealPercent)`, sem passar do máximo. A melhoria de carta fica para depois.
+- `openChest(run)`: dá ouro no intervalo do JSON. Os itens entram na T06.
+- `chooseEventOption(run, index)`: aplica os efeitos. HP nunca passa do máximo, ouro nunca fica negativo e HP 0 vira `defeat`.
+
+## 4. Testes
+- `map.test.ts`: mesma seed = mesmo mapa; andares e nós dentro dos limites; todo nó leva ao chefe; regras de tipo (andar 0, fogueira antes do chefe, sem elite cedo, um baú por andar); `moveTo` inválido falha.
+- `run.test.ts`: HP e baralho continuam entre combates; recompensa com cartas distintas e só `shop`; pular recompensa; fogueira sem passar do máximo; baú; os dois eventos; derrota encerra a run; vitória no chefe; `JSON.parse(JSON.stringify(run))` continua jogável.
+- Teste de dados: todo id de inimigo e de carta citado em `dungeons.json` e `events.json` existe.
+
+## 5. UI (`src/ui/map/` e `src/ui/run/`)
+- `run/screen.ts` vira o novo dono do estado (no lugar do combate solto): troca de tela conforme `phase`.
+- **Mapa:** andares de baixo para cima, chefe no topo. Ícone de texto por tipo (⚔ combate, ☠ elite, ◆ baú, ? evento, 🔥 fogueira, 👑 chefe). Linhas entre nós (SVG). Nós acessíveis pulsam, os concluídos ficam apagados e o atual tem destaque. Em 390 px, o mapa rola na vertical.
+- **Topo fixo** em todas as telas da run: HP, ouro e "Baralho (N)", que abre a lista das cartas.
+- **Combate:** reaproveite a tela da T03. No fim, o botão leva a `finishCombat`.
+- **Recompensa:** 3 cartas lado a lado + "Pular".
+- **Fogueira, baú e evento:** painel simples com texto e botões.
+- **Fim da run:** "A Cripta foi purificada!" ou "Você caiu na Cripta", com andares vencidos, ouro e "Nova run".
+- `?seed=` na URL continua valendo, agora para a run.
 
 ## Pronto quando
 - `npm run test`, `npm run typecheck` e `npm run build` passam local e no CI.
-- `npm run dev` permite jogar até vitória e até derrota, sem erro no console.
-- `src/ui/` não contém nenhum número de balanceamento nem regra de jogo.
-- Descrição do PR com um print da tela de combate (desktop e 390 px) e as seeds usadas para chegar à vitória e à derrota.
-- `LOG.md`, `ROADMAP.md` e `TASK_ATUAL.md` (com a T04 detalhada) atualizados no mesmo PR.
+- Dá para jogar uma run inteira até o chefe no preview do Cloudflare, em 1280 px e 390 px.
+- Descrição do PR com a URL de preview e uma seed que chega no chefe.
+- `LOG.md`, `ROADMAP.md` e `TASK_ATUAL.md` (com a T06 detalhada) atualizados no mesmo PR.
 
 ## Fora do escopo
-Animações e juice (T14), áudio (T15), recompensa de cartas e mapa (T05), mochila e loja, Three.js.
+Itens, mochila e vender/equipar (T06), loja (T07), cidade e save (T08), melhoria de carta na fogueira, animações.
