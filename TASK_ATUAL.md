@@ -5,7 +5,7 @@
 **Referência:** `GEMINI.md` (fluxo e regras), `docs/GDD.md` seções 4 e 12, regras da jam em vibejam.dev/regras.
 
 ## Precisa do Alvinho (antes ou durante a task)
-1. **VibeJam:** criar o rascunho do jogo em vibejam.dev e copiar o ID de "Meus jogos".
+1. ~~**VibeJam:** criar o rascunho do jogo.~~ Feito. **ID do jogo: `vj_15a635860957`**.
 2. **Cloudflare Pages:** em Workers & Pages → Create → Pages → Connect to Git, escolher `alvaromashni/eolica` e configurar:
    - Framework preset: `None` (ou Vite)
    - Build command: `npm run build`
@@ -13,10 +13,10 @@
    - Variável de ambiente: `NODE_VERSION = 22`
    Com isso, todo push no `main` publica, e todo PR ganha uma URL de preview.
 
-O Gemini **não** espera por isso para começar: faz os itens abaixo, abre o PR com `SEU_ID` se o ID ainda não existir e lista o que falta em "Precisa do Alvinho:".
+O Gemini **não** espera por isso para começar: faz os itens abaixo, abre o PR e lista o que falta em "Precisa do Alvinho:".
 
 ## Fazer
-1. **ID do SDK por variável:** troque `data-game="SEU_ID"` por `data-game="%VITE_VIBEJAM_GAME_ID%"` (o Vite substitui variáveis `VITE_*` no `index.html`). Crie `.env` com `VITE_VIBEJAM_GAME_ID=SEU_ID` e um `.env.example` igual. O script continua no `<head>`, com `defer`. Quando o Alvinho passar o ID, basta trocar no `.env`.
+1. **ID do SDK por variável:** troque `data-game="SEU_ID"` por `data-game="%VITE_VIBEJAM_GAME_ID%"` (o Vite substitui variáveis `VITE_*` no `index.html`). Crie `.env` com `VITE_VIBEJAM_GAME_ID=vj_15a635860957` e um `.env.example` com `VITE_VIBEJAM_GAME_ID=SEU_ID`. O script continua no `<head>`, com `defer`. Quando o Alvinho passar o ID, basta trocar no `.env`.
 2. **O jogo nunca depende do SDK:** se o script da VibeJam falhar ao carregar (bloqueador, rede, ambiente local), o jogo abre normalmente. Não chame nenhuma função do SDK nesta task. Só a tag basta para a votação.
 3. **Tela de carregamento** em `src/ui/loading.ts`:
    - `createLoader(root)` com `setProgress(0..1, label)` e `done()`.
