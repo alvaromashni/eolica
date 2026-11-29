@@ -88,6 +88,11 @@ export interface StartCombatInput {
   data: GameData;
 }
 
+export interface StartCombatResult {
+  state: CombatState;
+  events: CombatEvent[];
+}
+
 interface CombatActor {
   hp: number;
   block: number;
@@ -279,7 +284,19 @@ function checkAndApplyVictory(
   return true;
 }
 
-export function startCombat(input: StartCombatInput): CombatState {
+export function previewEnemyAttack(
+  state: CombatState,
+  enemyIndex: number,
+  data: GameData,
+): number | null {
+  const enemy = state.enemies[enemyIndex];
+  if (!enemy || enemy.nextIntent.kind !== 'attack') {
+    return null;
+  }
+  return calculateAttackDamage(enemy.nextIntent.value, enemy, data.config);
+}
+
+export function startCombat(input: StartCombatInput): StartCombatResult {
   const { seed, deck, enemyIds, playerHp, data } = input;
   const rng = createRng(seed);
 
@@ -336,7 +353,7 @@ export function startCombat(input: StartCombatInput): CombatState {
   drawCards(state, data.config.player.handSize, data.config, rng, events);
   state.rngState = rng.getState();
 
-  return state;
+  return { state, events };
 }
 
 export function playCard(

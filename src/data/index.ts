@@ -1,4 +1,4 @@
-import type { Card, Config, Enemy, Item } from '../engine/types';
+import type { Card, Config, Enemy, GameData, Item } from '../engine/types';
 import configJson from './config.json';
 import cardsJson from './cards.json';
 import enemiesJson from './enemies.json';
@@ -20,3 +20,9 @@ export const enemiesById: ReadonlyMap<string, Enemy> = new Map(
 export const itemsById: ReadonlyMap<string, Item> = new Map(
   items.map((item) => [item.id, item]),
 );
+
+export const gameData: GameData = {
+  config,
+  cardsById,
+  enemiesById,
+};
