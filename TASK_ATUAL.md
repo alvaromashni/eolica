@@ -1,28 +1,79 @@
-# Task atual: T05 — Mapa da dungeon
+# Task atual: T05 — Mapa da dungeon e run
 
-**Status:** Começa depois do merge do PR da T04 (#6).
+**Status:** começa depois do merge do PR da T04 (#6).
 **Branch:** `task/05-mapa-dungeon`
 **Referência:** `GEMINI.md` (fluxo e regras), `docs/GDD.md` seções 5.1, 5.2 e 7.
 
 ## Objetivo
-Implementar a geração determinística do mapa de nós da dungeon em `src/engine/` (com testes), a tela 2D do mapa em `src/ui/` e a recompensa pós-combate de escolher 1 entre 3 cartas (ou pular), ligando nós de combate, elite, baú, evento, fogueira e chefe.
+Uma run completa na Cripta: mapa de nós → encontros → recompensas → chefe. HP, baralho e ouro continuam de um nó para o outro. Ao fim (vitória no chefe ou derrota), uma tela de resumo com "Nova run". A cidade e a loja entram depois, então por enquanto a run recomeça direto.
 
-## Fazer
-1. **Dados (`src/data/`):** criar `dungeons.json` (com a dungeon `cripta`, seguindo GDD seção 7: 6 a 8 nós, pesos por tipo, pool de inimigos, chefe) e adicionar os tipos correspondentes (`Dungeon`, `MapNode`, `MapNodeType`, `DungeonMapState`) em `src/engine/types.ts` e `src/data/index.ts`.
-2. **Motor do mapa (`src/engine/map.ts`):**
-   - `generateDungeonMap(seed, dungeon, data)` gerando de 6 a 8 camadas/nós com 2 a 3 caminhos ramificados convergindo no **Chefe** no final, usando `Rng` serializável.
-   - Tipos de nó: `combat`, `elite`, `chest`, `event`, `campfire`, `boss`.
-   - Navegação pura: listar nós acessíveis a partir da posição atual, avançar para um nó conectado, marcar nó como concluído.
-   - Recompensa pós-combate no motor: sortear 3 cartas distintas (via `Rng`) para escolha de 1 entre 3 (ou pular), adicionando a carta escolhida ao baralho da run.
-   - Fogueira: curar 30% do HP máximo ou melhorar uma carta (ou estrutura mínima de melhoria).
-   - Evento: texto simples com 2 escolhas com efeito mecânico puro.
-3. **Testes (`src/engine/map.test.ts`):** determinismo por seed, conectividade (todo nó alcançável leva ao chefe), limites de nós/caminhos, navegação válida/inválida, escolha de 1 entre 3 cartas e fogueira.
-4. **UI do mapa (`src/ui/map/`):** tela DOM/CSS 2D mostrando o grafo/camadas de nós com caminhos conectados, destacando nós disponíveis, concluídos e atual; clicar em um nó abre o encontro correspondente (combate, fogueira, baú, evento ou chefe) e retorna ao mapa após concluir.
+## 1. Dados novos (`src/data/`)
+Adicione exatamente isto. São números de partida, o Alvinho balanceia depois.
+
+**`cards.json`** (+6, `source: "shop"`, entram no sorteio de recompensa):
+| id | nome | tipo | custo | raridade | efeitos | alvo |
+|---|---|---|---|---|---|---|
+| `varredura` | Varredura | attack | 1 | common | damage 4 | all_enemies |
+| `escudo_de_tabuas` | Escudo de Tábuas | defense | 2 | common | block 11 | self |
+| `adaga_envenenada` | Adaga Envenenada | attack | 1 | common | damage 3, poison 3 | enemy |
+| `grito_de_guerra` | Grito de Guerra | skill | 1 | uncommon | strength 2 | self |
+| `tocha` | Tocha | attack | 1 | uncommon | damage 5, burn 2 | enemy |
+| `martelo_de_osso` | Martelo de Osso | attack | 2 | uncommon | damage 14 | enemy |
+
+**`enemies.json`** (+2):
+- `cavaleiro_ossudo`, "Cavaleiro Ossudo", hp 48, tier `elite`, cycle: attack 10 → block 8 + (próximo) attack 7 → buff strength 2. Ouro 25–35.
+- `rei_ossudo`, "Rei Ossudo", hp 90, tier `boss`, cycle: buff strength 2 → attack 12 → block 12 → attack 8 → debuff weak 2. Ouro 60–80.
+
+**`dungeons.json`** (novo):
+```json
+[{ "id": "cripta", "name": "Cripta", "floors": { "min": 6, "max": 8 }, "nodesPerFloor": { "min": 2, "max": 3 },
+   "nodeWeights": { "combat": 5, "elite": 1, "chest": 1, "event": 1, "campfire": 1 },
+   "encounters": { "combat": [["esqueleto"], ["rato_gigante", "rato_gigante"], ["esqueleto", "rato_gigante"]],
+                   "elite": [["cavaleiro_ossudo"]], "boss": ["rei_ossudo"] },
+   "chestGold": { "min": 30, "max": 50 }, "campfireHealPercent": 0.3, "cardRewardCount": 3, "unlock": null }]
+```
+
+**`events.json`** (novo, 2 eventos, cada escolha é uma lista de efeitos simples `gold`, `hp`, `maxHp`, `addCard`, `removeRandomCard`):
+- "Altar Rachado": "Doar sangue" (hp -8, addCard `martelo_de_osso`) ou "Seguir em frente" (nada).
+- "Mercador Perdido": "Pagar 40 de ouro" (gold -40, hp +15; desabilitada sem ouro) ou "Roubar a bolsa" (gold +30, hp -6).
+
+## 2. Regras do mapa (`src/engine/map.ts`)
+- O mapa é uma grade de **andares**. Número de andares e de nós por andar vêm do JSON. Depois deles vem um andar final só com o **chefe**.
+- **Conexões:** cada nó liga a 1 ou 2 nós do andar seguinte, só para índices vizinhos (mesma coluna relativa ou ±1), sem caminhos se cruzando. Todo nó tem pelo menos uma entrada (exceto o andar 0) e uma saída.
+- **Tipos:** andar 0 é sempre `combat`. O último andar antes do chefe é sempre `campfire`. `elite` não aparece nos andares 0 e 1. O resto sorteia pelos `nodeWeights`. No máximo um `chest` por andar.
+- Funções puras: `generateDungeonMap(seed, dungeon)`, `availableNodes(map, currentNodeId)`, `moveTo(map, nodeId)` (falha se não for acessível).
+
+## 3. Run (`src/engine/run.ts`)
+- `RunState`: `{ dungeonId, rngState, map, currentNodeId, hp, maxHp, deck: string[], gold, phase, pending }`, serializável (o save da T08 usa).
+- `phase`: `map` | `combat` | `reward` | `campfire` | `event` | `chest` | `victory` | `defeat`.
+- `startRun(seed, dungeonId, data)` usa `config.startingDeck` e `config.player.maxHp`.
+- `enterNode(run, nodeId, data)`: entra no nó. Combate, elite e chefe criam o combate com o `startCombat` da T02 (HP da run, encontro sorteado da lista do JSON). Seed do combate derivada do RNG da run.
+- `finishCombat(run, combatState)`: copia o HP e soma o ouro. Vitória em combat/elite → `reward` com N cartas distintas sorteadas entre as `source: "shop"`. Vitória no chefe → `victory`. Derrota → `defeat`.
+- `chooseReward(run, cardId | null)`: adiciona a carta ao baralho (ou pula) e volta para `map`.
+- `restAtCampfire(run)`: cura `floor(maxHp × campfireHealPercent)`, sem passar do máximo. A melhoria de carta fica para depois.
+- `openChest(run)`: dá ouro no intervalo do JSON. Os itens entram na T06.
+- `chooseEventOption(run, index)`: aplica os efeitos. HP nunca passa do máximo, ouro nunca fica negativo e HP 0 vira `defeat`.
+
+## 4. Testes
+- `map.test.ts`: mesma seed = mesmo mapa; andares e nós dentro dos limites; todo nó leva ao chefe; regras de tipo (andar 0, fogueira antes do chefe, sem elite cedo, um baú por andar); `moveTo` inválido falha.
+- `run.test.ts`: HP e baralho continuam entre combates; recompensa com cartas distintas e só `shop`; pular recompensa; fogueira sem passar do máximo; baú; os dois eventos; derrota encerra a run; vitória no chefe; `JSON.parse(JSON.stringify(run))` continua jogável.
+- Teste de dados: todo id de inimigo e de carta citado em `dungeons.json` e `events.json` existe.
+
+## 5. UI (`src/ui/map/` e `src/ui/run/`)
+- `run/screen.ts` vira o novo dono do estado (no lugar do combate solto): troca de tela conforme `phase`.
+- **Mapa:** andares de baixo para cima, chefe no topo. Ícone de texto por tipo (⚔ combate, ☠ elite, ◆ baú, ? evento, 🔥 fogueira, 👑 chefe). Linhas entre nós (SVG). Nós acessíveis pulsam, os concluídos ficam apagados e o atual tem destaque. Em 390 px, o mapa rola na vertical.
+- **Topo fixo** em todas as telas da run: HP, ouro e "Baralho (N)", que abre a lista das cartas.
+- **Combate:** reaproveite a tela da T03. No fim, o botão leva a `finishCombat`.
+- **Recompensa:** 3 cartas lado a lado + "Pular".
+- **Fogueira, baú e evento:** painel simples com texto e botões.
+- **Fim da run:** "A Cripta foi purificada!" ou "Você caiu na Cripta", com andares vencidos, ouro e "Nova run".
+- `?seed=` na URL continua valendo, agora para a run.
 
 ## Pronto quando
 - `npm run test`, `npm run typecheck` e `npm run build` passam local e no CI.
-- É possível percorrer uma dungeon inteira do primeiro nó até o chefe no navegador, mantendo o HP e o baralho entre combates e escolhendo 1 entre 3 cartas após vencer.
+- Dá para jogar uma run inteira até o chefe no preview do Cloudflare, em 1280 px e 390 px.
+- Descrição do PR com a URL de preview e uma seed que chega no chefe.
 - `LOG.md`, `ROADMAP.md` e `TASK_ATUAL.md` (com a T06 detalhada) atualizados no mesmo PR.
 
 ## Fora do escopo
-Mochila e vender/equipar (T06), loja (T07), cidade e save em `localStorage` (T08), Three.js (T10).
+Itens, mochila e vender/equipar (T06), loja (T07), cidade e save (T08), melhoria de carta na fogueira, animações.
