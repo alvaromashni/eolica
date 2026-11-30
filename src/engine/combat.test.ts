@@ -871,4 +871,18 @@ describe('motor de combate', () => {
     };
     expect(previewEnemyAttack(strongAndWeak, 0, data)).toBe(9);
   });
+
+  it('startCombat respeita playerMaxHp quando fornecido (acima do config.player.maxHp)', () => {
+    const data = createFixtureData({ player: { maxHp: 50 } });
+    const { state } = startCombat({
+      seed: 1,
+      deck: ['strike'],
+      enemyIds: ['dummy'],
+      playerHp: 62,
+      playerMaxHp: 65,
+      data,
+    });
+    expect(state.player.maxHp).toBe(65);
+    expect(state.player.hp).toBe(62);
+  });
 });

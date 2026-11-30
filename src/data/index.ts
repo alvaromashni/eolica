@@ -45,6 +45,7 @@ export const gameData: RunData = {
   config,
   cardsById,
   enemiesById,
+  itemsById,
   dungeonsById,
   events,
 };

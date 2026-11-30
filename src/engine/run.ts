@@ -1,9 +1,16 @@
+import { createBackpack, replaceItem, tryAddItem } from './backpack';
+import type { Backpack } from './backpack';
 import { startCombat } from './combat';
 import type { CombatEvent, CombatState } from './combat';
+import { isEquippable } from './equip';
 import { generateDungeonMap, moveTo } from './map';
 import type { DungeonMap } from './map';
+import type { ProfileState } from './profile';
 import { createRng, restoreRng } from './rng';
-import type { EventOption, RunData } from './types';
+import type { Rng } from './rng';
+import type { Dungeon, EventOption, RunData } from './types';
+
+export type LootDecision = 'sell' | 'equip';
 
 export type RunPhase =
   | 'map'
@@ -12,16 +19,25 @@ export type RunPhase =
   | 'campfire'
   | 'event'
   | 'chest'
+  | 'backpack_full'
+  | 'loot'
   | 'victory'
   | 'defeat';
 
 export type RunPending =
   | null
-  | { kind: 'combat'; combat: CombatState; initialEvents: CombatEvent[]; isBoss: boolean }
-  | { kind: 'reward'; cardIds: string[] }
+  | {
+      kind: 'combat';
+      combat: CombatState;
+      initialEvents: CombatEvent[];
+      nodeType: 'combat' | 'elite' | 'boss';
+    }
+  | { kind: 'reward'; cardIds: string[]; pendingDropItemId: string | null }
   | { kind: 'campfire'; healAmount: number }
   | { kind: 'event'; eventId: string }
-  | { kind: 'chest'; gold: number };
+  | { kind: 'chest'; gold: number; itemId: string | null }
+  | { kind: 'backpack_full'; itemId: string; returnTo: 'map' | 'loot' }
+  | { kind: 'loot' };
 
 export interface RunState {
   seed: number;
@@ -34,6 +50,8 @@ export interface RunState {
   maxHp: number;
   deck: string[];
   gold: number;
+  backpack: Backpack;
+  lootDecisions: LootDecision[];
   phase: RunPhase;
   pending: RunPending;
 }
@@ -55,6 +73,66 @@ function markCompleted(completedNodeIds: readonly string[], nodeId: string | nul
   return [...completedNodeIds, nodeId];
 }
 
+function rollDrop(
+  source: 'combat' | 'elite' | 'chest' | 'boss',
+  dungeon: Dungeon,
+  data: RunData,
+  rng: Rng,
+): string | null {
+  if (source === 'boss') {
+    return dungeon.drops.boss.itemId;
+  }
+
+  const rule = dungeon.drops[source];
+  if (rng.next() >= rule.chance) {
+    return null;
+  }
+
+  const allowedRarities = new Set(rule.rarities);
+  const pool: string[] = [];
+  for (const item of data.itemsById.values()) {
+    if (item.dungeon === dungeon.id && allowedRarities.has(item.rarity)) {
+      pool.push(item.id);
+    }
+  }
+  pool.sort();
+
+  if (pool.length === 0) {
+    return null;
+  }
+  return rng.pick(pool);
+}
+
+function grantItemOrPrompt(
+  run: RunState,
+  itemId: string | null,
+  returnTo: 'map' | 'loot',
+): RunState {
+  if (itemId === null) {
+    return {
+      ...run,
+      phase: returnTo,
+      pending: returnTo === 'loot' ? { kind: 'loot' } : null,
+    };
+  }
+
+  const added = tryAddItem(run.backpack, itemId);
+  if (added.ok) {
+    return {
+      ...run,
+      backpack: added.backpack,
+      phase: returnTo,
+      pending: returnTo === 'loot' ? { kind: 'loot' } : null,
+    };
+  }
+
+  return {
+    ...run,
+    phase: 'backpack_full',
+    pending: { kind: 'backpack_full', itemId, returnTo },
+  };
+}
+
 export function canChooseEventOption(run: RunState, option: EventOption): boolean {
   let projectedGold = run.gold;
   for (const effect of option.effects) {
@@ -68,7 +146,12 @@ export function canChooseEventOption(run: RunState, option: EventOption): boolea
   return true;
 }
 
-export function startRun(seed: number, dungeonId: string, data: RunData): RunState {
+export function startRun(
+  seed: number,
+  dungeonId: string,
+  data: RunData,
+  profile?: ProfileState,
+): RunState {
   const dungeon = data.dungeonsById.get(dungeonId);
   if (!dungeon) {
     throw new Error(`Dungeon desconhecida: "${dungeonId}".`);
@@ -77,6 +160,9 @@ export function startRun(seed: number, dungeonId: string, data: RunData): RunSta
   const rng = createRng(seed);
   const mapSeed = rng.int(1, 0x7fffffff);
   const map = generateDungeonMap(mapSeed, dungeon);
+
+  const deck = profile ? [...profile.deck] : [...data.config.startingDeck];
+  const backpackCapacity = profile ? profile.backpackSlots : data.config.backpack.startSlots;
 
   return {
     seed,
@@ -87,8 +173,10 @@ export function startRun(seed: number, dungeonId: string, data: RunData): RunSta
     completedNodeIds: [],
     hp: data.config.player.maxHp,
     maxHp: data.config.player.maxHp,
-    deck: [...data.config.startingDeck],
+    deck,
     gold: 0,
+    backpack: createBackpack(backpackCapacity),
+    lootDecisions: [],
     phase: 'map',
     pending: null,
   };
@@ -123,6 +211,7 @@ export function enterNode(run: RunState, nodeId: string, data: RunData): RunActi
       deck: [...run.deck],
       enemyIds,
       playerHp: run.hp,
+      playerMaxHp: run.maxHp,
       data,
     });
 
@@ -135,12 +224,14 @@ export function enterNode(run: RunState, nodeId: string, data: RunData): RunActi
         currentNodeId: node.id,
         completedNodeIds: [...run.completedNodeIds],
         deck: [...run.deck],
+        backpack: { capacity: run.backpack.capacity, items: [...run.backpack.items] },
+        lootDecisions: [...run.lootDecisions],
         phase: 'combat',
         pending: {
           kind: 'combat',
           combat: started.state,
           initialEvents: started.events,
-          isBoss: node.type === 'boss',
+          nodeType: node.type,
         },
       },
     };
@@ -157,6 +248,8 @@ export function enterNode(run: RunState, nodeId: string, data: RunData): RunActi
         currentNodeId: node.id,
         completedNodeIds: [...run.completedNodeIds],
         deck: [...run.deck],
+        backpack: { capacity: run.backpack.capacity, items: [...run.backpack.items] },
+        lootDecisions: [...run.lootDecisions],
         phase: 'campfire',
         pending: { kind: 'campfire', healAmount },
       },
@@ -165,6 +258,7 @@ export function enterNode(run: RunState, nodeId: string, data: RunData): RunActi
 
   if (node.type === 'chest') {
     const gold = rng.int(dungeon.chestGold.min, dungeon.chestGold.max);
+    const itemId = rollDrop('chest', dungeon, data, rng);
     return {
       ok: true,
       state: {
@@ -174,8 +268,10 @@ export function enterNode(run: RunState, nodeId: string, data: RunData): RunActi
         currentNodeId: node.id,
         completedNodeIds: [...run.completedNodeIds],
         deck: [...run.deck],
+        backpack: { capacity: run.backpack.capacity, items: [...run.backpack.items] },
+        lootDecisions: [...run.lootDecisions],
         phase: 'chest',
-        pending: { kind: 'chest', gold },
+        pending: { kind: 'chest', gold, itemId },
       },
     };
   }
@@ -194,6 +290,8 @@ export function enterNode(run: RunState, nodeId: string, data: RunData): RunActi
       currentNodeId: node.id,
       completedNodeIds: [...run.completedNodeIds],
       deck: [...run.deck],
+      backpack: { capacity: run.backpack.capacity, items: [...run.backpack.items] },
+      lootDecisions: [...run.lootDecisions],
       phase: 'event',
       pending: { kind: 'event', eventId: chosenEvent.id },
     },
@@ -226,6 +324,8 @@ export function finishCombat(
         gold,
         completedNodeIds: [...run.completedNodeIds],
         deck: [...run.deck],
+        backpack: createBackpack(run.backpack.capacity),
+        lootDecisions: [],
         phase: 'defeat',
         pending: null,
       },
@@ -236,22 +336,29 @@ export function finishCombat(
     return { ok: false, state: run, reason: 'wrong_phase' };
   }
 
-  if (run.pending.isBoss) {
+  const rng = restoreRng(run.rngState);
+
+  if (run.pending.nodeType === 'boss') {
+    const bossItemId = rollDrop('boss', dungeon, data, rng);
+    const updatedRun: RunState = {
+      ...run,
+      rngState: rng.getState(),
+      hp,
+      gold,
+      completedNodeIds: markCompleted(run.completedNodeIds, run.currentNodeId),
+      deck: [...run.deck],
+      backpack: { capacity: run.backpack.capacity, items: [...run.backpack.items] },
+      lootDecisions: [],
+      phase: 'loot',
+      pending: { kind: 'loot' },
+    };
+
     return {
       ok: true,
-      state: {
-        ...run,
-        hp,
-        gold,
-        completedNodeIds: markCompleted(run.completedNodeIds, run.currentNodeId),
-        deck: [...run.deck],
-        phase: 'victory',
-        pending: null,
-      },
+      state: grantItemOrPrompt(updatedRun, bossItemId, 'loot'),
     };
   }
 
-  const rng = restoreRng(run.rngState);
   const shopCardIds: string[] = [];
   for (const card of data.cardsById.values()) {
     if (card.source === 'shop') {
@@ -259,6 +366,7 @@ export function finishCombat(
     }
   }
   const cardIds = rng.shuffle(shopCardIds).slice(0, dungeon.cardRewardCount);
+  const pendingDropItemId = rollDrop(run.pending.nodeType, dungeon, data, rng);
 
   return {
     ok: true,
@@ -269,8 +377,10 @@ export function finishCombat(
       gold,
       completedNodeIds: [...run.completedNodeIds],
       deck: [...run.deck],
+      backpack: { capacity: run.backpack.capacity, items: [...run.backpack.items] },
+      lootDecisions: [...run.lootDecisions],
       phase: 'reward',
-      pending: { kind: 'reward', cardIds },
+      pending: { kind: 'reward', cardIds, pendingDropItemId },
     },
   };
 }
@@ -288,15 +398,19 @@ export function chooseReward(run: RunState, cardId: string | null): RunActionRes
     nextDeck.push(cardId);
   }
 
+  const nextRun: RunState = {
+    ...run,
+    deck: nextDeck,
+    completedNodeIds: markCompleted(run.completedNodeIds, run.currentNodeId),
+    backpack: { capacity: run.backpack.capacity, items: [...run.backpack.items] },
+    lootDecisions: [...run.lootDecisions],
+    phase: 'map',
+    pending: null,
+  };
+
   return {
     ok: true,
-    state: {
-      ...run,
-      deck: nextDeck,
-      completedNodeIds: markCompleted(run.completedNodeIds, run.currentNodeId),
-      phase: 'map',
-      pending: null,
-    },
+    state: grantItemOrPrompt(nextRun, run.pending.pendingDropItemId, 'map'),
   };
 }
 
@@ -314,6 +428,8 @@ export function restAtCampfire(run: RunState): RunActionResult {
       hp,
       completedNodeIds: markCompleted(run.completedNodeIds, run.currentNodeId),
       deck: [...run.deck],
+      backpack: { capacity: run.backpack.capacity, items: [...run.backpack.items] },
+      lootDecisions: [...run.lootDecisions],
       phase: 'map',
       pending: null,
     },
@@ -325,14 +441,96 @@ export function openChest(run: RunState): RunActionResult {
     return { ok: false, state: run, reason: 'wrong_phase' };
   }
 
+  const nextRun: RunState = {
+    ...run,
+    gold: run.gold + run.pending.gold,
+    completedNodeIds: markCompleted(run.completedNodeIds, run.currentNodeId),
+    deck: [...run.deck],
+    backpack: { capacity: run.backpack.capacity, items: [...run.backpack.items] },
+    lootDecisions: [...run.lootDecisions],
+    phase: 'map',
+    pending: null,
+  };
+
+  return {
+    ok: true,
+    state: grantItemOrPrompt(nextRun, run.pending.itemId, 'map'),
+  };
+}
+
+export function resolveBackpackFull(
+  run: RunState,
+  replaceIndex: number | null,
+): RunActionResult {
+  if (run.phase !== 'backpack_full' || run.pending?.kind !== 'backpack_full') {
+    return { ok: false, state: run, reason: 'wrong_phase' };
+  }
+
+  const { itemId, returnTo } = run.pending;
+  let nextBackpack: Backpack = {
+    capacity: run.backpack.capacity,
+    items: [...run.backpack.items],
+  };
+
+  if (replaceIndex !== null) {
+    const replaced = replaceItem(run.backpack, replaceIndex, itemId);
+    if (!replaced.ok) {
+      return { ok: false, state: run, reason: 'invalid_choice' };
+    }
+    nextBackpack = replaced.backpack;
+  }
+
   return {
     ok: true,
     state: {
       ...run,
-      gold: run.gold + run.pending.gold,
-      completedNodeIds: markCompleted(run.completedNodeIds, run.currentNodeId),
+      backpack: nextBackpack,
+      completedNodeIds: [...run.completedNodeIds],
       deck: [...run.deck],
-      phase: 'map',
+      lootDecisions: [...run.lootDecisions],
+      phase: returnTo,
+      pending: returnTo === 'loot' ? { kind: 'loot' } : null,
+    },
+  };
+}
+
+export function confirmLoot(
+  run: RunState,
+  decisions: readonly LootDecision[],
+  data: RunData,
+): RunActionResult {
+  if (run.phase !== 'loot') {
+    return { ok: false, state: run, reason: 'wrong_phase' };
+  }
+
+  if (decisions.length !== run.backpack.items.length) {
+    return { ok: false, state: run, reason: 'invalid_choice' };
+  }
+
+  for (let i = 0; i < run.backpack.items.length; i += 1) {
+    const itemId = run.backpack.items[i]!;
+    const item = data.itemsById.get(itemId);
+    if (!item) {
+      return { ok: false, state: run, reason: 'invalid_choice' };
+    }
+    const decision = decisions[i];
+    if (decision !== 'sell' && decision !== 'equip') {
+      return { ok: false, state: run, reason: 'invalid_choice' };
+    }
+    if (decision === 'equip' && !isEquippable(item)) {
+      return { ok: false, state: run, reason: 'invalid_choice' };
+    }
+  }
+
+  return {
+    ok: true,
+    state: {
+      ...run,
+      completedNodeIds: [...run.completedNodeIds],
+      deck: [...run.deck],
+      backpack: { capacity: run.backpack.capacity, items: [...run.backpack.items] },
+      lootDecisions: [...decisions],
+      phase: 'victory',
       pending: null,
     },
   };
@@ -402,6 +600,8 @@ export function chooseEventOption(
         maxHp,
         gold,
         deck,
+        backpack: createBackpack(run.backpack.capacity),
+        lootDecisions: [],
         completedNodeIds: [...run.completedNodeIds],
         phase: 'defeat',
         pending: null,
@@ -418,6 +618,8 @@ export function chooseEventOption(
       maxHp,
       gold,
       deck,
+      backpack: { capacity: run.backpack.capacity, items: [...run.backpack.items] },
+      lootDecisions: [...run.lootDecisions],
       completedNodeIds: markCompleted(run.completedNodeIds, run.currentNodeId),
       phase: 'map',
       pending: null,

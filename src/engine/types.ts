@@ -54,6 +54,7 @@ export interface Enemy {
 export interface Item {
   id: string;
   name: string;
+  dungeon: string;
   rarity: Rarity;
   baseValue: number;
   tags: string[];
@@ -91,6 +92,18 @@ export type MapNodeType = 'combat' | 'elite' | 'chest' | 'event' | 'campfire' | 
 
 export type RegularMapNodeType = Exclude<MapNodeType, 'boss'>;
 
+export interface DungeonDropPool {
+  chance: number;
+  rarities: Rarity[];
+}
+
+export interface DungeonDrops {
+  combat: DungeonDropPool;
+  elite: DungeonDropPool;
+  chest: DungeonDropPool;
+  boss: { itemId: string };
+}
+
 export interface Dungeon {
   id: string;
   name: string;
@@ -102,6 +115,7 @@ export interface Dungeon {
     elite: string[][];
     boss: string[];
   };
+  drops: DungeonDrops;
   chestGold: { min: number; max: number };
   campfireHealPercent: number;
   cardRewardCount: number;
@@ -128,6 +142,7 @@ export interface DungeonEvent {
 }
 
 export interface RunData extends GameData {
+  itemsById: ReadonlyMap<string, Item>;
   dungeonsById: ReadonlyMap<string, Dungeon>;
   events: readonly DungeonEvent[];
 }

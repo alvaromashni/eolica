@@ -4,14 +4,17 @@ import {
   canChooseEventOption,
   chooseEventOption,
   chooseReward,
+  confirmLoot,
   enterNode,
   finishCombat,
   openChest,
+  resolveBackpackFull,
   restAtCampfire,
   startRun,
 } from './run';
 import type { RunState } from './run';
-import type { Card, Config, Dungeon, DungeonEvent, Enemy, RunData } from './types';
+import { applyRunResult, createProfile } from './profile';
+import type { Card, Config, Dungeon, DungeonEvent, Enemy, Item, RunData } from './types';
 
 function createRunFixture(): RunData {
   const config: Config = {
@@ -150,6 +153,12 @@ function createRunFixture(): RunData {
       elite: [['elite_foe']],
       boss: ['boss_foe'],
     },
+    drops: {
+      combat: { chance: 0.5, rarities: ['common', 'uncommon'] },
+      elite: { chance: 1.0, rarities: ['uncommon', 'rare'] },
+      chest: { chance: 1.0, rarities: ['common', 'uncommon', 'rare'] },
+      boss: { itemId: 'coroa_item' },
+    },
     chestGold: { min: 30, max: 50 },
     campfireHealPercent: 0.3,
     cardRewardCount: 3,
@@ -198,16 +207,80 @@ function createRunFixture(): RunData {
     },
   ];
 
+  const items: Item[] = [
+    {
+      id: 'pocao_item',
+      name: 'Poção',
+      dungeon: 'd1',
+      rarity: 'common',
+      baseValue: 25,
+      tags: ['consumivel'],
+      set: null,
+      cardId: null,
+      description: 'Poção comum.',
+    },
+    {
+      id: 'adaga_item',
+      name: 'Adaga',
+      dungeon: 'd1',
+      rarity: 'uncommon',
+      baseValue: 120,
+      tags: ['arma'],
+      set: null,
+      cardId: 'shop_a',
+      description: 'Adaga convertível.',
+    },
+    {
+      id: 'espada_item',
+      name: 'Espada',
+      dungeon: 'd1',
+      rarity: 'rare',
+      baseValue: 500,
+      tags: ['arma'],
+      set: null,
+      cardId: 'item_blade',
+      description: 'Espada rara.',
+    },
+    {
+      id: 'coroa_item',
+      name: 'Coroa',
+      dungeon: 'd1',
+      rarity: 'legendary',
+      baseValue: 900,
+      tags: ['joia'],
+      set: null,
+      cardId: 'item_blade',
+      description: 'Coroa lendária.',
+    },
+  ];
+
   return {
     config,
     cardsById: new Map(cards.map((c) => [c.id, c])),
     enemiesById: new Map(enemies.map((e) => [e.id, e])),
+    itemsById: new Map(items.map((i) => [i.id, i])),
     dungeonsById: new Map([[dungeon.id, dungeon]]),
     events,
   };
 }
 
 describe('motor da run', () => {
+  it('inicia a run com cópias do baralho e da capacidade da mochila do perfil', () => {
+    const data = createRunFixture();
+    const profile = createProfile(data);
+    profile.deck.push('item_blade');
+    profile.backpackSlots = 2;
+
+    const run = startRun(42, 'd1', data, profile);
+    expect(run.deck).toEqual(profile.deck);
+    expect(run.backpack).toEqual({ capacity: 2, items: [] });
+
+    run.deck.push('starter_def');
+    run.backpack.items.push('pocao_item');
+    expect(profile.deck).toHaveLength(4);
+    expect(profile.backpackSlots).toBe(2);
+  });
+
   it('mantém HP, ouro e baralho entre combates e sorteia recompensas distintas apenas de source shop', () => {
     const data = createRunFixture();
     let run = startRun(42, 'd1', data);
@@ -305,13 +378,14 @@ describe('motor da run', () => {
       ...base,
       gold: 15,
       phase: 'chest',
-      pending: { kind: 'chest', gold: 40 },
+      pending: { kind: 'chest', gold: 40, itemId: 'pocao_item' },
     };
 
     const opened = openChest(chestRun);
     expect(opened.ok).toBe(true);
     if (!opened.ok) return;
     expect(opened.state.gold).toBe(55);
+    expect(opened.state.backpack.items).toEqual(['pocao_item']);
     expect(opened.state.phase).toBe('map');
   });
 
@@ -392,10 +466,11 @@ describe('motor da run', () => {
     if (!lost.ok) return;
     expect(lost.state.phase).toBe('defeat');
 
-    // Vitória no chefe encerra em victory (sem tela de reward).
+    // Vitória no chefe dropa a coroa e vai para a fase loot (vender ou equipar).
     const bossRun: RunState = {
       ...entered.state,
-      pending: { ...entered.state.pending, isBoss: true },
+      backpack: { capacity: 6, items: ['pocao_item'] },
+      pending: { ...entered.state.pending, nodeType: 'boss' },
     };
     const wonBoss = finishCombat(
       bossRun,
@@ -408,8 +483,197 @@ describe('motor da run', () => {
     );
     expect(wonBoss.ok).toBe(true);
     if (!wonBoss.ok) return;
-    expect(wonBoss.state.phase).toBe('victory');
+    expect(wonBoss.state.phase).toBe('loot');
     expect(wonBoss.state.gold).toBe(70);
+    expect(wonBoss.state.backpack.items).toEqual(['pocao_item', 'coroa_item']);
+
+    // Item sem carta não pode ser equipado.
+    expect(confirmLoot(wonBoss.state, ['equip', 'equip'], data)).toEqual({
+      ok: false,
+      state: wonBoss.state,
+      reason: 'invalid_choice',
+    });
+
+    // Confirmar loot (vender poção, equipar coroa) encerra em victory e atualiza perfil.
+    const confirmed = confirmLoot(wonBoss.state, ['sell', 'equip'], data);
+    expect(confirmed.ok).toBe(true);
+    if (!confirmed.ok) return;
+    expect(confirmed.state.phase).toBe('victory');
+
+    const profile = createProfile(data);
+    const applied = applyRunResult(profile, confirmed.state, confirmed.state.lootDecisions, data);
+    expect(applied.profile.stock).toEqual(['pocao_item']);
+    expect(applied.profile.deck).toContain('item_blade');
+    expect(applied.profile.gold).toBe(70);
+  });
+
+  it('lida com mochila cheia (trocar e largar o novo) e derrota limpa a mochila mantendo perfil', () => {
+    const data = createRunFixture();
+    const profile = createProfile(data);
+    const run = startRun(10, 'd1', data, { ...profile, backpackSlots: 2 });
+
+    const fullChest: RunState = {
+      ...run,
+      backpack: { capacity: 2, items: ['pocao_item', 'adaga_item'] },
+      phase: 'chest',
+      pending: { kind: 'chest', gold: 35, itemId: 'espada_item' },
+    };
+
+    const opened = openChest(fullChest);
+    expect(opened.ok).toBe(true);
+    if (!opened.ok) return;
+    expect(opened.state.phase).toBe('backpack_full');
+    expect(opened.state.gold).toBe(35);
+
+    // Largar o novo mantém os itens atuais e volta ao mapa.
+    const dropped = resolveBackpackFull(opened.state, null);
+    expect(dropped.ok).toBe(true);
+    if (!dropped.ok) return;
+    expect(dropped.state.phase).toBe('map');
+    expect(dropped.state.backpack.items).toEqual(['pocao_item', 'adaga_item']);
+
+    // Trocar pelo índice 0 substitui pocao_item por espada_item.
+    const swapped = resolveBackpackFull(opened.state, 0);
+    expect(swapped.ok).toBe(true);
+    if (!swapped.ok) return;
+    expect(swapped.state.phase).toBe('map');
+    expect(swapped.state.backpack.items).toEqual(['espada_item', 'adaga_item']);
+
+    // Derrota limpa a mochila e mantém baralho do perfil (com ouro somado).
+    const firstNode = availableNodes(run.map, null)[0]!;
+    const entered = enterNode(
+      { ...run, backpack: { capacity: 2, items: ['espada_item'] } },
+      firstNode.id,
+      data,
+    );
+    if (!entered.ok || entered.state.pending?.kind !== 'combat') throw new Error('expected combat');
+    const lost = finishCombat(
+      entered.state,
+      {
+        ...entered.state.pending.combat,
+        player: { ...entered.state.pending.combat.player, hp: 0 },
+        outcome: 'defeat',
+        goldReward: 12,
+      },
+      data,
+    );
+    expect(lost.ok).toBe(true);
+    if (!lost.ok) return;
+    expect(lost.state.phase).toBe('defeat');
+    expect(lost.state.backpack.items).toEqual([]);
+    const applied = applyRunResult(profile, lost.state, [], data);
+    expect(applied.profile.deck).toEqual(profile.deck);
+    expect(applied.profile.stock).toEqual([]);
+    expect(applied.profile.gold).toBe(12);
+  });
+
+  it('dropa itens de elite com raridade uncommon/rare de forma determinística por seed', () => {
+    const data = createRunFixture();
+    const run = startRun(77, 'd1', data);
+    const firstNode = availableNodes(run.map, null)[0]!;
+    const entered = enterNode(run, firstNode.id, data);
+    if (!entered.ok || entered.state.pending?.kind !== 'combat') throw new Error('expected combat');
+
+    const eliteRun: RunState = {
+      ...entered.state,
+      pending: { ...entered.state.pending, nodeType: 'elite' },
+    };
+
+    const finA = finishCombat(
+      eliteRun,
+      { ...entered.state.pending.combat, outcome: 'victory', goldReward: 30 },
+      data,
+    );
+    const finB = finishCombat(
+      eliteRun,
+      { ...entered.state.pending.combat, outcome: 'victory', goldReward: 30 },
+      data,
+    );
+    expect(finA).toEqual(finB);
+    if (!finA.ok || finA.state.pending?.kind !== 'reward') return;
+
+    const dropId = finA.state.pending.pendingDropItemId;
+    expect(dropId).not.toBeNull();
+    const droppedItem = data.itemsById.get(dropId!);
+    expect(['uncommon', 'rare']).toContain(droppedItem?.rarity);
+
+    const afterReward = chooseReward(finA.state, null);
+    expect(afterReward.ok).toBe(true);
+    if (!afterReward.ok) return;
+    expect(afterReward.state.backpack.items).toEqual([dropId]);
+  });
+
+  it('sorteia o item de combate e de baú pelo pool configurado da dungeon', () => {
+    const data = createRunFixture();
+    const dungeon = data.dungeonsById.get('d1')!;
+    const combatData: RunData = {
+      ...data,
+      dungeonsById: new Map([
+        [
+          dungeon.id,
+          {
+            ...dungeon,
+            drops: {
+              ...dungeon.drops,
+              combat: { chance: 1, rarities: ['common'] },
+            },
+          },
+        ],
+      ]),
+    };
+
+    const combatRun = startRun(123, 'd1', combatData);
+    const combatNode = availableNodes(combatRun.map, null)[0]!;
+    const enteredCombat = enterNode(combatRun, combatNode.id, combatData);
+    if (!enteredCombat.ok || enteredCombat.state.pending?.kind !== 'combat') {
+      throw new Error('expected combat');
+    }
+    const reward = finishCombat(
+      enteredCombat.state,
+      { ...enteredCombat.state.pending.combat, outcome: 'victory', goldReward: 0 },
+      combatData,
+    );
+    expect(reward.ok).toBe(true);
+    if (!reward.ok || reward.state.pending?.kind !== 'reward') return;
+    expect(reward.state.pending.pendingDropItemId).toBe('pocao_item');
+
+    const chestDungeon: Dungeon = {
+      ...dungeon,
+      floors: { min: 3, max: 3 },
+      nodesPerFloor: { min: 1, max: 1 },
+      nodeWeights: { combat: 0, elite: 0, chest: 1, event: 0, campfire: 0 },
+      drops: {
+        ...dungeon.drops,
+        chest: { chance: 1, rarities: ['common'] },
+      },
+    };
+    const chestData: RunData = {
+      ...data,
+      dungeonsById: new Map([[chestDungeon.id, chestDungeon]]),
+    };
+    const chestRun = startRun(456, 'd1', chestData);
+    const firstNode = availableNodes(chestRun.map, null)[0]!;
+    const firstEntered = enterNode(chestRun, firstNode.id, chestData);
+    if (!firstEntered.ok || firstEntered.state.pending?.kind !== 'combat') {
+      throw new Error('expected first combat');
+    }
+    const afterCombat = finishCombat(
+      firstEntered.state,
+      { ...firstEntered.state.pending.combat, outcome: 'victory', goldReward: 0 },
+      chestData,
+    );
+    if (!afterCombat.ok) throw new Error('expected combat reward');
+    const afterReward = chooseReward(afterCombat.state, null);
+    if (!afterReward.ok) throw new Error('expected map after reward');
+    const chestNode = availableNodes(afterReward.state.map, afterReward.state.currentNodeId).find(
+      (node) => node.type === 'chest',
+    );
+    if (!chestNode) throw new Error('expected chest');
+
+    const enteredChest = enterNode(afterReward.state, chestNode.id, chestData);
+    expect(enteredChest.ok).toBe(true);
+    if (!enteredChest.ok || enteredChest.state.pending?.kind !== 'chest') return;
+    expect(enteredChest.state.pending.itemId).toBe('pocao_item');
   });
 
   it('serializa e restaura com JSON.parse(JSON.stringify(run)) mantendo jogabilidade', () => {

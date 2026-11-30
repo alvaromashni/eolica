@@ -13,6 +13,12 @@ const TEST_DUNGEON: Dungeon = {
     elite: [['cavaleiro_ossudo']],
     boss: ['rei_ossudo'],
   },
+  drops: {
+    combat: { chance: 0.4, rarities: ['common', 'uncommon'] },
+    elite: { chance: 1.0, rarities: ['uncommon', 'rare'] },
+    chest: { chance: 1.0, rarities: ['common', 'uncommon', 'rare'] },
+    boss: { itemId: 'coroa_do_rei_ossudo' },
+  },
   chestGold: { min: 30, max: 50 },
   campfireHealPercent: 0.3,
   cardRewardCount: 3,
