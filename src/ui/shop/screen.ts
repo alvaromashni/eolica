@@ -10,6 +10,9 @@ import {
 } from '../../engine/shop';
 import type { ShopResult, ShopState } from '../../engine/shop';
 import type { Customer, Item, ShopData } from '../../engine/types';
+import { ensureArtDefs } from '../art/icons';
+import { createItemFace } from '../art/itemFace';
+import { useEl } from '../art/svg';
 
 export interface ShopScreenHandle {
   destroy(): void;
@@ -21,17 +24,13 @@ function createItemRow(
   action: 'stock' | 'showcase',
   onAction: (action: 'place' | 'remove' | 'increase' | 'decrease' | 'select') => void,
 ): HTMLElement {
-  const row = document.createElement(action === 'showcase' ? 'article' : 'li');
-  row.className = 'deck-list-item item-face';
-  row.dataset.itemId = item.id;
-  row.dataset.rarity = item.rarity;
+  const row = createItemFace(item, {
+    price,
+    compact: true,
+    extraClass: action === 'showcase' ? 'showcase-item' : 'stock-item',
+  });
+  row.classList.add('deck-list-item');
   row.dataset.location = action;
-
-  const name = document.createElement('strong');
-  name.textContent = item.name;
-
-  const meta = document.createElement('p');
-  meta.textContent = `Raridade: ${item.rarity} · Valor base: ${item.baseValue} ouro · Preço atual: ${price} ouro`;
 
   const actions = document.createElement('div');
   actions.dataset.role = 'item-actions';
@@ -76,7 +75,7 @@ function createItemRow(
     actions.append(select, increase, decrease, remove);
   }
 
-  row.append(name, meta, actions);
+  row.append(actions);
   return row;
 }
 
@@ -152,6 +151,7 @@ export function createShopScreen(
   }
 
   function render(): void {
+    ensureArtDefs();
     const panel = document.createElement('main');
     panel.className = 'encounter-panel shop-screen';
     panel.dataset.phase = 'shop';
@@ -284,7 +284,7 @@ export function createShopScreen(
 
     const gold = document.createElement('p');
     gold.dataset.role = 'gold-earned';
-    gold.textContent = `Ouro ganho na loja: ${state.goldEarned}`;
+    gold.append(useEl('i-coin'), document.createTextNode(`Ouro ganho na loja: ${state.goldEarned}`));
     panel.append(gold);
 
     if (errorMessage) {
