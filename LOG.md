@@ -2,7 +2,7 @@
 
 Entradas mais recentes no topo. Modelo de entrada no `GEMINI.md`.
 
-## T07 — Loja: economia + UI wireframe · 2026-11-29 · PR #?
+## T07 — Loja: economia + UI wireframe · 2026-11-29 · PR #10
 **Feito:** Economia determinística da loja em `src/engine/shop.ts`, com estoque/vitrine imutáveis, preços configuráveis, fila de 4 a 6 clientes, quatro perfis, eventos de demanda, reações, pechincha e resultado serializável. A vitória agora passa por loot → loja → resumo; `Encerrar loja` aplica ouro e remove itens vendidos do perfil em `applyShopResult`, enquanto a derrota continua indo direto ao resumo.
 **Decisões:** A variação do teto é sorteada quando o cliente é atendido e fica reproduzível pelo `rngState`; o bônus do Colecionador vale quando o conjunto completo está entre estoque e vitrine; todo cliente pechincha entre 100% e 120% do teto (GDD 5.5), e preço exatamente no teto conta como compra satisfeita; o teto é arredondado para baixo (ouro inteiro); a UI não mostra o teto antes da venda (adivinhar o preço é o jogo), só depois, como aprendizado; cópias repetidas do mesmo item são movidas uma a uma e o estoque que sobra na loja vira o estoque do perfil; o passo e os limites de preço ficam no `shop.json`. A nova tela é wireframe sem CSS próprio.
 **Testes:** 81 testes passando; novos fixtures cobrem os quatro perfis, filtros, IDs e números dos dados, fila no intervalo do JSON, determinismo, round-trip de `ShopState`, cópias/limite/preços, fórmula com variação e evento, limites exatos 0.7/1.0/1.2, mensagens, pechincha aceitar/recusar, venda única e atualização do perfil.
