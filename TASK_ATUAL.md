@@ -75,6 +75,8 @@ Escreva uma `description` curta e com humor para cada item novo.
 - Tela `loot-screen`: um bloco por item (`data-item-id`, `data-rarity`) com nome, valor, a carta resultante quando houver, e botões "Vender (N ouro)" e "Equipar". Botão "Confirmar" no fim.
 - O resumo de fim de run mostra cartas equipadas, itens para a loja e ouro.
 - O perfil fica só na memória por enquanto: "Nova run" usa o perfil atualizado. O save é da T08.
+- **Carta na tela:** toda carta mostrada (a carta resultante no `loot-screen`, a lista do baralho) usa `createCardFace(cardDef, 'classe-extra')` de `src/ui/combat/render.ts`, que vem do PR de arte. Se ela ainda não existir no `main`, mostre só o nome com `data-card-id` e anote em "Para a arte:".
+- **Item na tela:** só um elemento com `data-item-id` e `data-rarity` e o nome do item. A arte cria o visual (`createItemFace`).
 - No PR, liste em **"Para a arte:"** as telas novas e os `data-*`.
 
 ## Pronto quando
