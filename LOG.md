@@ -2,7 +2,7 @@
 
 Entradas mais recentes no topo. Modelo de entrada no `GEMINI.md`.
 
-## T06 — Mochila e vender/equipar · 2026-11-29 · PR #?
+## T06 — Mochila e vender/equipar · 2026-11-29 · PR #9
 **Feito:** Mochila serializável com limite, troca e descarte; drops seeded de combate, elite, baú e chefe; itens da Cripta e carta `decreto_real` nos JSON. A run agora leva o perfil, perde mochila/cartas temporárias ao morrer, e encerra vitória com tela de vender ou equipar.
 **Decisões:** A conversão item → carta continua centralizada em `equip.ts`; a UI começa cada item como `sell` até o jogador escolher outra opção; pools de drop são ordenados por ID antes do sorteio para manter o seed estável mesmo se a ordem do JSON mudar. O perfil continua em memória, como previsto para a T08.
 **Testes:** 64 testes passando, cobrindo mochila, perfil, cópia do deck, drops por tipo, chefe garantido, troca/largar item, derrota, vitória, integridade dos dados, serialização e `playerMaxHp` no combate.
