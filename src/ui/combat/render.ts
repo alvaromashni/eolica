@@ -92,11 +92,13 @@ function cardText(description: string): HTMLElement {
   return span;
 }
 
-function createCard(def: Card, uid: string, idx: number): HTMLButtonElement {
-  const btn = el('button', `hand-card ${TYPE_CLASS[def.type]} r-${def.rarity}`);
+/** Face de carta no estilo nanquim. Reaproveitada na mão, na recompensa e em outras telas. */
+export function createCardFace(def: Card, extraClass = ''): HTMLButtonElement {
+  ensureArtDefs();
+  const btn = el('button', `card-face ${TYPE_CLASS[def.type]} r-${def.rarity} ${extraClass}`.trim());
   btn.type = 'button';
-  btn.dataset.uid = uid;
   btn.dataset.cardId = def.id;
+  btn.dataset.rarity = def.rarity;
 
   const cost = el('div', 'card-cost');
   cost.append(svgEl('0 0 40 46', '<use href="#i-flamecost"/>'), el('b', '', String(def.cost)));
@@ -114,8 +116,14 @@ function createCard(def: Card, uid: string, idx: number): HTMLButtonElement {
     coin.title = 'Veio de um item: podia ter sido vendido';
     btn.append(coin);
   }
-  if (idx < 9) btn.append(el('span', 'card-hotkey', String(idx + 1)));
   btn.setAttribute('aria-label', `${def.name}, custo ${def.cost}. ${def.description}`);
+  return btn;
+}
+
+function createCard(def: Card, uid: string, idx: number): HTMLButtonElement {
+  const btn = createCardFace(def, 'hand-card');
+  btn.dataset.uid = uid;
+  if (idx < 9) btn.append(el('span', 'card-hotkey', String(idx + 1)));
   return btn;
 }
 
@@ -136,7 +144,7 @@ export function renderCombatScreen(
   const topbar = el('header', 'combat-topbar');
   const turnTag = el('div', 'tag tag-floor');
   turnTag.append(el('span', 'tag-pin'), document.createTextNode(`Cripta · turno ${state.turn}`));
-  const hpTag = el('div', 'tag');
+  const hpTag = el('div', 'tag tag-hp');
   hpTag.append(useEl('i-heart'), document.createTextNode(`${state.player.hp}/${state.player.maxHp}`));
   const seedTag = el('span', 'seed-badge', `seed ${seed}`);
   topbar.append(turnTag, hpTag, seedTag);

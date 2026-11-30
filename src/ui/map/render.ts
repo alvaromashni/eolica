@@ -1,14 +1,17 @@
 import { availableNodes } from '../../engine/map';
 import type { DungeonMap, MapNode } from '../../engine/map';
 import type { MapNodeType } from '../../engine/types';
+import { ensureArtDefs } from '../art/icons';
+import { useEl } from '../art/svg';
 
+// Mapa no estilo "Cripta em nanquim": folha de pergaminho, trilhas a tinta, nós desenhados.
 const NODE_ICONS: Record<MapNodeType, string> = {
-  combat: '⚔',
-  elite: '☠',
-  chest: '◆',
-  event: '?',
-  campfire: '🔥',
-  boss: '👑',
+  combat: 'n-combat',
+  elite: 'n-elite',
+  chest: 'n-chest',
+  event: 'n-event',
+  campfire: 'n-campfire',
+  boss: 'n-boss',
 };
 
 const NODE_LABELS: Record<MapNodeType, string> = {
@@ -20,7 +23,7 @@ const NODE_LABELS: Record<MapNodeType, string> = {
   boss: 'Chefe',
 };
 
-const ROW_HEIGHT = 86;
+const ROW_HEIGHT = 92;
 const TOP_PAD = 48;
 const BOTTOM_PAD = 48;
 
@@ -33,6 +36,7 @@ export interface MapRenderOptions {
 
 export function renderDungeonMap(options: MapRenderOptions): HTMLElement {
   const { map, completedNodeIds, dungeonName, onSelectNode } = options;
+  ensureArtDefs();
 
   const wrapper = document.createElement('section');
   wrapper.className = 'map-screen';
@@ -97,6 +101,7 @@ export function renderDungeonMap(options: MapRenderOptions): HTMLElement {
       line.setAttribute('y1', String(from.yPx));
       line.setAttribute('x2', String(to.xPct));
       line.setAttribute('y2', String(to.yPx));
+      line.setAttribute('vector-effect', 'non-scaling-stroke');
 
       const isActiveEdge = node.id === map.currentNodeId && available.has(targetId);
       const isTraversed = completed.has(node.id) && (completed.has(targetId) || targetId === map.currentNodeId);
@@ -140,9 +145,18 @@ export function renderDungeonMap(options: MapRenderOptions): HTMLElement {
       btn.classList.add('is-completed');
     }
 
+    btn.dataset.floor = String(node.floor);
+    btn.dataset.state = isCurrent
+      ? 'current'
+      : isAvailable
+        ? 'available'
+        : isCompleted
+          ? 'completed'
+          : 'locked';
+
     const icon = document.createElement('span');
     icon.className = 'map-node-icon';
-    icon.textContent = NODE_ICONS[node.type];
+    icon.append(useEl(NODE_ICONS[node.type], ''));
 
     const label = document.createElement('span');
     label.className = 'map-node-label';
@@ -164,5 +178,13 @@ export function renderDungeonMap(options: MapRenderOptions): HTMLElement {
 
   scrollWrap.append(canvas);
   wrapper.append(scrollWrap);
+
+  // Abre o mapa onde o jogador está (a trilha começa embaixo).
+  requestAnimationFrame(() => {
+    const target = canvas.querySelector<HTMLElement>('[data-state="available"]');
+    if (target) {
+      scrollWrap.scrollTop = target.offsetTop - scrollWrap.clientHeight / 2;
+    }
+  });
   return wrapper;
 }

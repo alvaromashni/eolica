@@ -140,6 +140,10 @@ Feitos: Mercador (jogador), Esqueleto, Rato Gigante, Cavaleiro Ossudo (elite), R
 
 Cenários em `src/ui/art/scene.ts` (viewBox 1600×900, recortado para caber em qualquer tela). Feito: Cripta (arcos, colunas, tochas, chão de pedra). Floresta Viva e Covil do Dragão vêm depois, com a mesma estrutura.
 
+**Mapa** (`src/ui/map/render.ts`): uma folha de pergaminho com trilhas pontilhadas a tinta. Os nós são ícones desenhados em círculos de papel (`n-combat`, `n-elite`, `n-chest`, `n-event`, `n-campfire`, `n-boss` em `icons.ts`). O caminho já feito fica em tinta vermelha e cada nó vencido ganha um X vermelho. Os nós disponíveis têm halo de tocha pulsando. O chefe fica no topo, maior. Estados por `data-state`: `available`, `current`, `completed`, `locked`.
+
+**Telas da run** (recompensa, fogueira, baú, evento, fim, baralho): painéis de papel pregado sobre a pedra. A recompensa usa a mesma carta da mão (`createCardFace` em `combat/render.ts`): qualquer tela que mostre carta deve usar essa função. O topo da run (vida, ouro, baralho) são etiquetas de papel no canto superior direito, flutuando por cima do combate.
+
 Tela de combate: `src/ui/combat/render.ts` + `src/ui/theme.css`. Palco 16:9 em telas deitadas; em celular em pé, os inimigos sobem e a mão ocupa a base.
 
 
