@@ -86,3 +86,48 @@ export interface GameData {
   cardsById: ReadonlyMap<string, Card>;
   enemiesById: ReadonlyMap<string, Enemy>;
 }
+
+export type MapNodeType = 'combat' | 'elite' | 'chest' | 'event' | 'campfire' | 'boss';
+
+export type RegularMapNodeType = Exclude<MapNodeType, 'boss'>;
+
+export interface Dungeon {
+  id: string;
+  name: string;
+  floors: { min: number; max: number };
+  nodesPerFloor: { min: number; max: number };
+  nodeWeights: Record<RegularMapNodeType, number>;
+  encounters: {
+    combat: string[][];
+    elite: string[][];
+    boss: string[];
+  };
+  chestGold: { min: number; max: number };
+  campfireHealPercent: number;
+  cardRewardCount: number;
+  unlock: string | null;
+}
+
+export type EventEffect =
+  | { kind: 'gold'; value: number }
+  | { kind: 'hp'; value: number }
+  | { kind: 'maxHp'; value: number }
+  | { kind: 'addCard'; cardId: string }
+  | { kind: 'removeRandomCard' };
+
+export interface EventOption {
+  label: string;
+  effects: EventEffect[];
+}
+
+export interface DungeonEvent {
+  id: string;
+  title: string;
+  description: string;
+  options: EventOption[];
+}
+
+export interface RunData extends GameData {
+  dungeonsById: ReadonlyMap<string, Dungeon>;
+  events: readonly DungeonEvent[];
+}
