@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { cards, cardsById, config, enemies, items } from './index';
+import { cards, cardsById, config, dungeons, enemies, enemiesById, events, items } from './index';
 
 describe('integridade dos dados JSON', () => {
   it('carrega os lotes iniciais de dados', () => {
     expect(cards.length).toBeGreaterThan(0);
     expect(enemies.length).toBeGreaterThan(0);
     expect(items.length).toBeGreaterThan(0);
+    expect(dungeons.length).toBeGreaterThan(0);
+    expect(events.length).toBeGreaterThan(0);
     expect(config.startingDeck.length).toBeGreaterThan(0);
   });
 
@@ -29,9 +31,45 @@ describe('integridade dos dados JSON', () => {
     }
   });
 
-  it('não existem IDs duplicados em cards, enemies ou items', () => {
+  it('todo id de inimigo citado em dungeons.json existe em enemies.json', () => {
+    for (const dungeon of dungeons) {
+      for (const group of [...dungeon.encounters.combat, ...dungeon.encounters.elite]) {
+        for (const enemyId of group) {
+          expect(
+            enemiesById.has(enemyId),
+            `Dungeon "${dungeon.id}" referencia inimigo inexistente "${enemyId}"`,
+          ).toBe(true);
+        }
+      }
+      for (const bossId of dungeon.encounters.boss) {
+        expect(
+          enemiesById.has(bossId),
+          `Dungeon "${dungeon.id}" referencia chefe inexistente "${bossId}"`,
+        ).toBe(true);
+      }
+    }
+  });
+
+  it('todo id de carta citado em events.json existe em cards.json', () => {
+    for (const ev of events) {
+      for (const option of ev.options) {
+        for (const effect of option.effects) {
+          if (effect.kind === 'addCard') {
+            expect(
+              cardsById.has(effect.cardId),
+              `Evento "${ev.id}" referencia carta inexistente "${effect.cardId}"`,
+            ).toBe(true);
+          }
+        }
+      }
+    }
+  });
+
+  it('não existem IDs duplicados em cards, enemies, items, dungeons ou events', () => {
     expect(new Set(cards.map((c) => c.id)).size).toBe(cards.length);
     expect(new Set(enemies.map((e) => e.id)).size).toBe(enemies.length);
     expect(new Set(items.map((i) => i.id)).size).toBe(items.length);
+    expect(new Set(dungeons.map((d) => d.id)).size).toBe(dungeons.length);
+    expect(new Set(events.map((e) => e.id)).size).toBe(events.length);
   });
 });

@@ -6,5 +6,24 @@
   { "id": "rato_gigante", "name": "Rato Gigante", "hp": 14, "dungeon": "cripta", "tier": "normal",
     "pattern": "random",
     "intents": [{ "kind": "attack", "value": 4 }, { "kind": "debuff", "status": "poison", "value": 2 }],
-    "gold": { "min": 5, "max": 9 } }
+    "gold": { "min": 5, "max": 9 } },
+  { "id": "cavaleiro_ossudo", "name": "Cavaleiro Ossudo", "hp": 48, "dungeon": "cripta", "tier": "elite",
+    "pattern": "cycle",
+    "intents": [
+      { "kind": "attack", "value": 10 },
+      { "kind": "block", "value": 8 },
+      { "kind": "attack", "value": 7 },
+      { "kind": "buff", "status": "strength", "value": 2 }
+    ],
+    "gold": { "min": 25, "max": 35 } },
+  { "id": "rei_ossudo", "name": "Rei Ossudo", "hp": 90, "dungeon": "cripta", "tier": "boss",
+    "pattern": "cycle",
+    "intents": [
+      { "kind": "buff", "status": "strength", "value": 2 },
+      { "kind": "attack", "value": 12 },
+      { "kind": "block", "value": 12 },
+      { "kind": "attack", "value": 8 },
+      { "kind": "debuff", "status": "weak", "value": 2 }
+    ],
+    "gold": { "min": 60, "max": 80 } }
 ]

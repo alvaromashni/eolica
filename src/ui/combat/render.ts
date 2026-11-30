@@ -20,6 +20,7 @@ export interface CombatViewModel {
   seed: number;
   logLines: readonly string[];
   errorMessage: string | null;
+  finishButtonLabel?: string;
 }
 
 export interface CombatRenderHandlers {
@@ -283,7 +284,7 @@ export function renderCombatScreen(
     } else {
       dialog.append(useEl('i-skull', 'outcome-skull'));
     }
-    const restartBtn = el('button', 'restart-btn', 'Jogar novamente');
+    const restartBtn = el('button', 'restart-btn', vm.finishButtonLabel ?? 'Jogar novamente');
     restartBtn.type = 'button';
     restartBtn.addEventListener('click', handlers.onRestart);
     dialog.append(restartBtn, el('p', 'outcome-seed', `seed ${seed}`));

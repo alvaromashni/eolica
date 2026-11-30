@@ -17,10 +17,19 @@ export interface CombatScreenHandle {
   destroy(): void;
 }
 
+export interface CombatScreenOptions {
+  initialCombat?: {
+    state: CombatState;
+    events: CombatEvent[];
+  };
+  onFinish?: (finalState: CombatState) => void;
+}
+
 export function createCombatScreen(
   root: HTMLElement,
   gameData: GameData,
   initialSeed: number,
+  options?: CombatScreenOptions,
 ): CombatScreenHandle {
   let seed = initialSeed;
   let state: CombatState;
@@ -124,6 +133,10 @@ export function createCombatScreen(
   }
 
   function handleRestart(): void {
+    if (options?.onFinish) {
+      options.onFinish(state);
+      return;
+    }
     const now = Date.now();
     const nextSeed = now === seed ? now + 1 : now;
     initBattle(nextSeed);
@@ -139,6 +152,7 @@ export function createCombatScreen(
         seed,
         logLines,
         errorMessage,
+        finishButtonLabel: options?.onFinish ? 'Continuar' : 'Jogar novamente',
       },
       {
         onSelectEnemy: handleSelectEnemy,
@@ -174,7 +188,14 @@ export function createCombatScreen(
   }
 
   window.addEventListener('keydown', handleKeyDown);
-  initBattle(initialSeed);
+  if (options?.initialCombat) {
+    state = options.initialCombat.state;
+    selectedEnemyIndex = firstAliveEnemyIndex(state);
+    onEvents(options.initialCombat.events);
+    redraw();
+  } else {
+    initBattle(initialSeed);
+  }
 
   return {
     destroy(): void {
