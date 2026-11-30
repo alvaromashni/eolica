@@ -2,6 +2,12 @@
 
 Entradas mais recentes no topo. Modelo de entrada no `GEMINI.md`.
 
+## T06 — Mochila e vender/equipar · 2026-11-29 · PR #?
+**Feito:** Mochila serializável com limite, troca e descarte; drops seeded de combate, elite, baú e chefe; itens da Cripta e carta `decreto_real` nos JSON. A run agora leva o perfil, perde mochila/cartas temporárias ao morrer, e encerra vitória com tela de vender ou equipar.
+**Decisões:** A conversão item → carta continua centralizada em `equip.ts`; a UI começa cada item como `sell` até o jogador escolher outra opção; pools de drop são ordenados por ID antes do sorteio para manter o seed estável mesmo se a ordem do JSON mudar. O perfil continua em memória, como previsto para a T08.
+**Testes:** 64 testes passando, cobrindo mochila, perfil, cópia do deck, drops por tipo, chefe garantido, troca/largar item, derrota, vitória, integridade dos dados, serialização e `playerMaxHp` no combate.
+**Pendências:** T07 implementa a loja e os clientes. **Para a arte:** finalizar as telas `backpack-full-screen` e `loot-screen`, a mochila aberta pelo `[data-hud="backpack"]` e os estados `[data-phase="backpack_full"]`, `[data-phase="loot"]`, `[data-phase="victory"]` e `[data-phase="defeat"]`; usar os marcadores `[data-item-id][data-rarity]`, `[data-card-id]`, `[data-loot-index]`, `[data-decision]`, `[data-action]` e `[data-summary]`.
+
 ## Ideias e pendências
 - Balanceamento (teste com robô simples em 300 runs da T05: 95% de vitórias, mortes quase só no chefe). Sugestão: Rei Ossudo 90 → 120 HP, Cavaleiro Ossudo 48 → 60, fogueira 30% → 25%. Decisão do Alvinho.
 - T08 (save): o combate em andamento não fica no `RunState`. Salvar no meio do combate volta ao começo dele. Decidir se salva o combate também.

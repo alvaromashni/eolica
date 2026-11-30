@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { cards, cardsById, config, dungeons, enemies, enemiesById, events, items } from './index';
+import {
+  cards,
+  cardsById,
+  config,
+  dungeons,
+  dungeonsById,
+  enemies,
+  enemiesById,
+  events,
+  items,
+  itemsById,
+} from './index';
 
 describe('integridade dos dados JSON', () => {
   it('carrega os lotes iniciais de dados', () => {
@@ -62,6 +73,38 @@ describe('integridade dos dados JSON', () => {
           }
         }
       }
+    }
+  });
+
+  it('todo itemId de drop existe e toda raridade de drop tem pelo menos um item na dungeon', () => {
+    for (const dungeon of dungeons) {
+      expect(
+        itemsById.has(dungeon.drops.boss.itemId),
+        `Dungeon "${dungeon.id}" referencia boss itemId inexistente "${dungeon.drops.boss.itemId}"`,
+      ).toBe(true);
+
+      const pools = [dungeon.drops.combat, dungeon.drops.elite, dungeon.drops.chest];
+      for (const pool of pools) {
+        for (const rarity of pool.rarities) {
+          const matching = items.filter(
+            (item) => item.dungeon === dungeon.id && item.rarity === rarity,
+          );
+          expect(
+            matching.length,
+            `Dungeon "${dungeon.id}" não tem item de raridade "${rarity}" para drop`,
+          ).toBeGreaterThan(0);
+        }
+      }
+    }
+  });
+
+  it('todo item do lote da T06 pertence a uma dungeon', () => {
+    for (const item of items) {
+      expect(item.dungeon.length, `Item "${item.id}" sem dungeon`).toBeGreaterThan(0);
+      expect(
+        dungeonsById.has(item.dungeon),
+        `Item "${item.id}" referencia dungeon inexistente "${item.dungeon}"`,
+      ).toBe(true);
     }
   });
 

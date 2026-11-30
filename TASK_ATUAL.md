@@ -1,88 +1,61 @@
-# Task atual: T06 — Mochila e vender/equipar
+# Task atual: T07 — Loja: economia + UI wireframe
 
-**Status:** começa depois do merge do PR da T05 (#8).
-**Branch:** `task/06-mochila-vender-equipar`
-**Referência:** `GEMINI.md` (fluxo, regras e **divisão do trabalho**: telas em wireframe, sem CSS), `docs/GDD.md` seções 3, 5.3, 5.4 e 7.
+**Status:** começa depois do merge do PR da T06.
+**Branch:** `task/07-loja-economia`
+**Referência:** `GEMINI.md` (fluxo, regras e **divisão do trabalho**: telas em wireframe, sem CSS), `docs/GDD.md` seções 3, 5.5 e 7, `LOG.md`.
 
 ## Objetivo
-O pilar do jogo: itens caem na dungeon e vão para a mochila. Ao voltar vivo, cada item convertível pode virar carta (equipar) ou ir para o estoque da loja (vender na T07). Morrer perde a mochila e as cartas ganhas na run.
+Fechar o segundo pilar do jogo: o estoque vendido ao fim da dungeon vai para a loja, o jogador escolhe o que expor e define preços, e clientes com perfis diferentes reagem ao preço. A economia deve ser determinística quando receber uma seed, com todos os multiplicadores, limites e eventos em JSON.
 
-## 1. Perfil do jogador (`src/engine/profile.ts`)
-O que sobrevive entre runs. A T08 vai salvar isso no `localStorage`.
-```ts
-ProfileState = { deck: string[]; gold: number; stock: string[]; backpackSlots: number }
-```
-- `createProfile(data)`: `deck = config.startingDeck`, `gold = 0`, `stock = []`, `backpackSlots = config.backpack.startSlots`.
-- `startRun` passa a receber o perfil: a run começa com uma **cópia** do baralho do perfil.
-- `applyRunResult(profile, run, decisions)`: só no fim da run.
-  - **Vitória:** o baralho do perfil vira o baralho da run (com as recompensas) mais as cartas equipadas. Itens vendidos entram em `stock`. Ouro da run soma no perfil.
-  - **Derrota:** baralho do perfil não muda, mochila perdida, ouro da run **mantido** (fica mais leve para quem está aprendendo; o Alvinho balanceia depois).
+## 1. Dados da loja (`src/data/`)
+- Criar `customers.json` com os quatro perfis do GDD:
+  - `nobre`: aceita raros e lendários, multiplicador `1.5`, não pechincha.
+  - `aventureiro`: compra itens com tag `arma` ou `armadura`, multiplicador `0.9`, sempre pechincha.
+  - `mago`: aceita somente itens com tag `magico`, multiplicador `1.3` para mágicos, sem exigir raridade mínima.
+  - `colecionador`: aceita itens com `set` não nulo, multiplicador `1.2` e bônus de coleção definido nos dados.
+- Cada cliente deve ter, no mínimo, o formato do GDD: `{ id, name, priceMultiplier, accepts, haggles }`. Regras de tag, raridade, conjunto e bônus devem ser dados, não condicionais com números no motor.
+- Criar `shop.json` (ou dividir em JSONs claramente tipados) para os parâmetros de economia: quantidade máxima da vitrine, variação aleatória do teto, limites `0.7`, `1.0` e `1.2` das reações, contraproposta e eventos de demanda.
+- Criar dados de eventos de demanda, com texto em português, modificador e filtro por tag/raridade/set. Incluir pelo menos o evento de exemplo “Temporada de dragões”, que dobra itens de fogo.
+- Validar nos testes: IDs únicos, clientes presentes, filtros válidos, tags/set referenciados pelos itens e multiplicadores/eventos com números finitos.
 
-## 2. Mochila (`src/engine/backpack.ts`)
-- `Backpack = { capacity: number; items: string[] }`, serializável, capacidade vinda do perfil.
-- `tryAddItem(backpack, itemId)` → `{ ok: true, backpack }` ou `{ ok: false, reason: 'full' }`.
-- `replaceItem(backpack, index, itemId)` e `discardItem(backpack, index)`.
-- Na run, se a mochila estiver cheia, a fase vira `backpack_full` com o item pendente: o jogador troca por um item da mochila ou larga o novo.
+## 2. Estado e economia (`src/engine/shop.ts`)
+Definir estado serializável e sem mutação em lugar nenhum. A API deve consumir `ProfileState`/itens e retornar cópias:
+- `ShopState` deve guardar estoque disponível, itens na vitrine, preço de cada item, cliente atual ou fila, evento ativo, ouro obtido e fase da loja.
+- `startShop(seed, profile, data)` começa com cópia do estoque do perfil, vitrine vazia e um evento sorteado pelo RNG da loja.
+- `placeItem(shop, itemId)` move um item do estoque para a vitrine até o limite configurado. `removeItem` devolve o item ao estoque. Um item não pode existir simultaneamente nos dois lugares.
+- `setPrice(shop, itemId, price)` aceita apenas preço válido conforme os limites vindos do JSON e nunca altera o estado original.
+- O teto do cliente é `valorBase × multiplicador do perfil × modificador do evento`, com variação aleatória de ±10% configurada em JSON. O RNG deve ficar no estado para a loja ser serializável e reproduzível.
+- Expor uma função pura para classificar a reação ao preço:
+  - acima de 120% do teto: `too_expensive`, cliente diz “Caro demais!” e vai embora;
+  - entre 100% e 120%: `haggling`, cliente faz contraproposta exatamente no teto;
+  - entre 70% e 100%: `satisfied`, cliente compra satisfeito;
+  - abaixo de 70%: `instant_buy`, cliente compra na hora.
+- Aplicar filtros de aceitação antes da reação: Nobre só aceita `rare` e `legendary` (`minRarity` no JSON, como no exemplo do GDD seção 7), Aventureiro exige arma/armadura, Mago exige `magico`, Colecionador exige conjunto. Item recusado não pode ser vendido para aquele cliente.
+- Ao comprar, retirar o item da vitrine, somar o preço efetivamente pago ao ouro da loja e garantir que um mesmo item não seja vendido duas vezes. Em pechincha, o jogador pode aceitar a contraproposta ou recusar sem perder o item.
+- O evento de demanda altera somente itens que passam no filtro correspondente; o valor base do JSON não é sobrescrito.
+- `finishShop` devolve o estoque que não foi vendido e o ouro ganho, para a próxima etapa da cidade. A aplicação no perfil deve ser feita em um ponto único e manter `deck`, `backpackSlots` e itens não expostos.
 
-## 3. Drops (dados em `dungeons.json`, lógica em `run.ts`)
-Adicione na `cripta`:
-```json
-"drops": {
-  "combat":   { "chance": 0.4, "rarities": ["common", "uncommon"] },
-  "elite":    { "chance": 1.0, "rarities": ["uncommon", "rare"] },
-  "chest":    { "chance": 1.0, "rarities": ["common", "uncommon", "rare"] },
-  "boss":     { "itemId": "coroa_do_rei_ossudo" }
-}
-```
-- O item sorteado vem dos itens da dungeon (`"dungeon": "cripta"` em cada item) dentro das raridades da lista. Tudo pelo RNG da run.
-- Vitória em combate: recompensa de carta primeiro e depois o item. Baú: ouro e item juntos.
+## 3. UI em wireframe (`src/ui/shop/screen.ts`)
+- Criar a tela de loja com HTML semântico e sem CSS novo. Reutilizar apenas controladores e componentes já existentes; a arte estiliza depois.
+- Mostrar estoque e vitrine, com nome do item, raridade, valor base e preço atual. Cada item deve expor `[data-item-id]` e `[data-rarity]`.
+- Botões funcionais “Expor”, “Retirar”, controles “Aumentar preço”/“Diminuir preço” ou equivalente e “Atender cliente”. Cada ação deve expor `data-action` e, quando aplicável, `data-item-id`.
+- Mostrar cliente atual com `[data-customer-id]`, evento ativo com `[data-event-id]`, teto/contraproposta e reação em português. A arte poderá substituir o rosto e o balão sem mudar o controlador.
+- Mostrar o resultado de cada venda, o ouro ganho e um botão “Encerrar loja” com `[data-action="finish-shop"]`.
+- Não editar `*.css`, `src/ui/palette.ts`, `src/ui/art/**` ou markup visual existente em `render.ts`.
 
-## 4. Itens da Cripta (`items.json`)
-Todo item ganha `"dungeon": "cripta"`. Lista final (mantenha os 3 que já existem):
-| id | nome | raridade | valor | tags | set | cardId |
-|---|---|---|---|---|---|---|
-| `pocao_menor` | Poção Menor | common | 25 | consumivel, magico | — | — |
-| `vela_de_sebo` | Vela de Sebo | common | 15 | utilidade | reliquias_da_cripta | — |
-| `anel_de_cobre` | Anel de Cobre | common | 40 | joia | — | — |
-| `amuleto_de_osso` | Amuleto de Osso | uncommon | 90 | joia | reliquias_da_cripta | — |
-| `escudo_rachado` | Escudo Rachado | uncommon | 110 | armadura | — | `escudo_de_tabuas` |
-| `adaga_de_osso` | Adaga de Osso | uncommon | 120 | arma | — | `adaga_envenenada` |
-| `calice_da_cripta` | Cálice da Cripta | uncommon | 140 | joia, magico | reliquias_da_cripta | — |
-| `elmo_do_cavaleiro` | Elmo do Cavaleiro | rare | 320 | armadura | — | `grito_de_guerra` |
-| `espada_flamejante_item` | Espada Flamejante | rare | 500 | arma, fogo, magico | — | `espada_flamejante` |
-| `coroa_do_rei_ossudo` | Coroa do Rei Ossudo | legendary | 900 | joia, magico | — | `decreto_real` |
+## 4. Testes
+- `shop.test.ts`: estado inicial e cópias, mover item entre estoque/vitrine, limite da vitrine, preço inválido, preço persistido, cliente sem filtro correspondente e venda única.
+- Testar os quatro perfis: raridade do Nobre, tags do Aventureiro, `magico` do Mago e `set`/bônus do Colecionador.
+- Testar a fórmula do teto com evento e seed fixa, a variação ±10%, e as quatro faixas exatamente nos limites de 70%, 100% e 120%.
+- Testar “Caro demais!”, contraproposta, compra satisfeita, compra barata e aceitar/recusar pechincha.
+- Testar evento de demanda por tag e confirmar que itens fora do filtro não são alterados.
+- Testar serialização/restauração de `ShopState` e determinismo com a mesma seed.
+- Dados: todo cliente e evento referenciado deve existir; todo item exposto deve existir e continuar em apenas um lugar.
 
-Carta nova em `cards.json`: `decreto_real`, "Decreto Real", skill, custo 1, legendary, `source: "item"`, alvo self, efeitos strength 2 + block 8.
-Escreva uma `description` curta e com humor para cada item novo.
-
-## 5. Vender ou equipar (ponto único)
-- `src/engine/equip.ts`: `equipItem(deck, item)` é **o único lugar** que transforma item em carta. Se o Alvinho trocar para relíquia, só este arquivo muda.
-- Depois da vitória no chefe, a run entra na fase `loot`: para cada item da mochila, a decisão é `sell` ou `equip` (`equip` só se `cardId !== null`). Itens sem carta vão direto para `sell`.
-- `confirmLoot(run, decisions)` → fase `victory`, e o resultado vai para `applyRunResult`.
-
-## 5b. Correção pequena
-- `startCombat` recebe também `playerMaxHp` e usa o máximo da run, não o do `config`. Hoje um evento que aumente o HP máximo seria cortado no combate.
-
-## 6. Testes
-- `backpack.test.ts`: limite, cheio, troca, descarte, serialização.
-- `run.test.ts`: drop por tipo de nó com seed fixa; boss sempre dá a coroa; `backpack_full` → trocar e largar; derrota perde mochila e mantém baralho e ouro do perfil; vitória aplica equipar e vender; item sem carta não pode ser equipado.
-- `profile.test.ts`: `createProfile`, `applyRunResult` nos dois casos, serialização.
-- Dados: todo `cardId` de item existe, todo `itemId` de drop existe, toda raridade de drop tem pelo menos um item na dungeon.
-
-## 7. UI em wireframe (sem CSS)
-- `run-hud` ganha "Mochila X/Y" (`data-hud="backpack"`), que abre a lista dos itens.
-- Tela `backpack-full-screen`: item novo + itens atuais, cada um com "Trocar", e um "Largar o novo".
-- Tela `loot-screen`: um bloco por item (`data-item-id`, `data-rarity`) com nome, valor, a carta resultante quando houver, e botões "Vender (N ouro)" e "Equipar". Botão "Confirmar" no fim.
-- O resumo de fim de run mostra cartas equipadas, itens para a loja e ouro.
-- O perfil fica só na memória por enquanto: "Nova run" usa o perfil atualizado. O save é da T08.
-- **Carta na tela:** toda carta mostrada (a carta resultante no `loot-screen`, a lista do baralho) usa `createCardFace(cardDef, 'classe-extra')` de `src/ui/combat/render.ts`, que vem do PR de arte. Se ela ainda não existir no `main`, mostre só o nome com `data-card-id` e anote em "Para a arte:".
-- **Item na tela:** só um elemento com `data-item-id` e `data-rarity` e o nome do item. A arte cria o visual (`createItemFace`).
-- No PR, liste em **"Para a arte:"** as telas novas e os `data-*`.
-
-## Pronto quando
+## 5. Pronto quando
 - `npm run test`, `npm run typecheck` e `npm run build` passam local e no CI.
-- No preview do Cloudflare: coletar itens, encher a mochila, trocar, morrer e perder a mochila; vencer, equipar a coroa e ver a carta no baralho da run seguinte.
-- `LOG.md`, `ROADMAP.md` e `TASK_ATUAL.md` (com a T07 detalhada) atualizados no mesmo PR.
+- No preview: abrir a loja com estoque vindo da T06, expor itens, alterar preço, atender pelo menos um cliente de cada perfil, aceitar/recusar contraproposta, ver evento de demanda e encerrar com ouro e estoque corretos.
+- `LOG.md`, `ROADMAP.md` e `TASK_ATUAL.md` atualizados no mesmo PR.
 
 ## Fora do escopo
-Loja e clientes (T07), cidade e save (T08), qualquer CSS ou visual (arte).
+Cidade 3D, save em `localStorage` (T08), funcionários/idle, balanceamento final, qualquer CSS, animação ou modelo 3D.

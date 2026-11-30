@@ -31,5 +31,8 @@
     "description": "Causa 5 de dano e aplica 2 de Queimadura." },
   { "id": "martelo_de_osso", "name": "Martelo de Osso", "type": "attack", "cost": 2, "rarity": "uncommon",
     "target": "enemy", "effects": [{ "kind": "damage", "value": 14 }], "source": "shop",
-    "description": "Causa 14 de dano." }
+    "description": "Causa 14 de dano." },
+  { "id": "decreto_real", "name": "Decreto Real", "type": "skill", "cost": 1, "rarity": "legendary",
+    "target": "self", "effects": [{ "kind": "strength", "value": 2 }, { "kind": "block", "value": 8 }], "source": "item",
+    "description": "Ganha 2 de Força e 8 de bloqueio." }
 ]

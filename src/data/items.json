@@ -1,11 +1,112 @@
 [
-  { "id": "espada_flamejante_item", "name": "Espada Flamejante", "rarity": "rare", "baseValue": 500,
-    "tags": ["arma", "fogo", "magico"], "set": null, "cardId": "espada_flamejante",
-    "description": "Uma lâmina que nunca esfria." },
-  { "id": "pocao_menor", "name": "Poção Menor", "rarity": "common", "baseValue": 25,
-    "tags": ["consumivel", "magico"], "set": null, "cardId": null,
-    "description": "Cheira a hortelã e enxofre." },
-  { "id": "amuleto_de_osso", "name": "Amuleto de Osso", "rarity": "uncommon", "baseValue": 90,
-    "tags": ["joia"], "set": "reliquias_da_cripta", "cardId": null,
-    "description": "Peça de um conjunto. O Colecionador paga bônus pelo conjunto completo." }
+  {
+    "id": "pocao_menor",
+    "name": "Poção Menor",
+    "dungeon": "cripta",
+    "rarity": "common",
+    "baseValue": 25,
+    "tags": ["consumivel", "magico"],
+    "set": null,
+    "cardId": null,
+    "description": "Cheira a hortelã e enxofre."
+  },
+  {
+    "id": "vela_de_sebo",
+    "name": "Vela de Sebo",
+    "dungeon": "cripta",
+    "rarity": "common",
+    "baseValue": 15,
+    "tags": ["utilidade"],
+    "set": "reliquias_da_cripta",
+    "cardId": null,
+    "description": "Ilumina mal, mas o Colecionador jura que é relíquia."
+  },
+  {
+    "id": "anel_de_cobre",
+    "name": "Anel de Cobre",
+    "dungeon": "cripta",
+    "rarity": "common",
+    "baseValue": 40,
+    "tags": ["joia"],
+    "set": null,
+    "cardId": null,
+    "description": "Deixa o dedo verde depois de três turnos."
+  },
+  {
+    "id": "amuleto_de_osso",
+    "name": "Amuleto de Osso",
+    "dungeon": "cripta",
+    "rarity": "uncommon",
+    "baseValue": 90,
+    "tags": ["joia"],
+    "set": "reliquias_da_cripta",
+    "cardId": null,
+    "description": "Peça de um conjunto. O Colecionador paga bônus pelo conjunto completo."
+  },
+  {
+    "id": "escudo_rachado",
+    "name": "Escudo Rachado",
+    "dungeon": "cripta",
+    "rarity": "uncommon",
+    "baseValue": 110,
+    "tags": ["armadura"],
+    "set": null,
+    "cardId": "escudo_de_tabuas",
+    "description": "Aguenta mais uma pancada, talvez duas se você tiver fé."
+  },
+  {
+    "id": "adaga_de_osso",
+    "name": "Adaga de Osso",
+    "dungeon": "cripta",
+    "rarity": "uncommon",
+    "baseValue": 120,
+    "tags": ["arma"],
+    "set": null,
+    "cardId": "adaga_envenenada",
+    "description": "Ninguém sabe de quem era o osso — nem o que pinga da ponta."
+  },
+  {
+    "id": "calice_da_cripta",
+    "name": "Cálice da Cripta",
+    "dungeon": "cripta",
+    "rarity": "uncommon",
+    "baseValue": 140,
+    "tags": ["joia", "magico"],
+    "set": "reliquias_da_cripta",
+    "cardId": null,
+    "description": "Excelente para decorar a vitrine; péssimo para beber água."
+  },
+  {
+    "id": "elmo_do_cavaleiro",
+    "name": "Elmo do Cavaleiro",
+    "dungeon": "cripta",
+    "rarity": "rare",
+    "baseValue": 320,
+    "tags": ["armadura"],
+    "set": null,
+    "cardId": "grito_de_guerra",
+    "description": "Ecoa tanto lá dentro que qualquer sussurro vira grito de guerra."
+  },
+  {
+    "id": "espada_flamejante_item",
+    "name": "Espada Flamejante",
+    "dungeon": "cripta",
+    "rarity": "rare",
+    "baseValue": 500,
+    "tags": ["arma", "fogo", "magico"],
+    "set": null,
+    "cardId": "espada_flamejante",
+    "description": "Uma lâmina que nunca esfria."
+  },
+  {
+    "id": "coroa_do_rei_ossudo",
+    "name": "Coroa do Rei Ossudo",
+    "dungeon": "cripta",
+    "rarity": "legendary",
+    "baseValue": 900,
+    "tags": ["joia", "magico"],
+    "set": null,
+    "cardId": "decreto_real",
+    "description": "Pesada demais para um crânio, valiosa demais para um plebeu."
+  }
 ]

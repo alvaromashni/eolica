@@ -85,6 +85,7 @@ export interface StartCombatInput {
   deck: string[];
   enemyIds: string[];
   playerHp: number;
+  playerMaxHp?: number;
   data: GameData;
 }
 
@@ -328,7 +329,7 @@ export function startCombat(input: StartCombatInput): StartCombatResult {
     };
   });
 
-  const maxHp = data.config.player.maxHp;
+  const maxHp = input.playerMaxHp ?? data.config.player.maxHp;
   const clampedHp = Math.max(0, Math.min(playerHp, maxHp));
 
   const state: CombatState = {
