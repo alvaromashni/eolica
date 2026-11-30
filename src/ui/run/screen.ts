@@ -22,6 +22,7 @@ import type { ShopResult, ShopState } from '../../engine/shop';
 import { createCardFace } from '../combat/render';
 import { createCombatScreen } from '../combat/screen';
 import type { CombatScreenHandle } from '../combat/screen';
+import { createItemFace } from '../art/itemFace';
 import { formatCardType } from '../format';
 import { renderDungeonMap } from '../map/render';
 import { createShopScreen } from '../shop/screen';
@@ -32,15 +33,7 @@ export interface RunScreenHandle {
 }
 
 function createItemChip(item: Item): HTMLElement {
-  const el = document.createElement('div');
-  el.className = 'item-face';
-  el.dataset.itemId = item.id;
-  el.dataset.rarity = item.rarity;
-
-  const name = document.createElement('strong');
-  name.textContent = item.name;
-  el.append(name);
-  return el;
+  return createItemFace(item, { compact: true, extraClass: 'item-chip' });
 }
 
 export function createRunScreen(
@@ -354,7 +347,7 @@ export function createRunScreen(
     });
 
     const dialog = document.createElement('div');
-    dialog.className = 'deck-dialog';
+    dialog.className = 'deck-dialog backpack-dialog';
     dialog.dataset.modal = 'backpack';
     dialog.setAttribute('role', 'dialog');
     dialog.setAttribute('aria-label', 'Mochila');
@@ -390,15 +383,9 @@ export function createRunScreen(
         const item = gameData.itemsById.get(itemId);
         if (!item) return;
 
-        const li = document.createElement('li');
-        li.className = 'deck-list-item item-face';
-        li.dataset.itemId = item.id;
-        li.dataset.rarity = item.rarity;
+        const li = createItemFace(item, { compact: true, extraClass: 'backpack-item' });
+        li.classList.add('deck-list-item');
         li.dataset.slotIndex = String(idx);
-
-        const itemName = document.createElement('strong');
-        itemName.textContent = item.name;
-        li.append(itemName);
 
         if (item.cardId !== null) {
           const card = gameData.cardsById.get(item.cardId);
@@ -545,7 +532,7 @@ export function createRunScreen(
       newBox.dataset.role = 'new-item';
       const label = document.createElement('h2');
       label.textContent = 'Item encontrado';
-      newBox.append(label, createItemChip(newItem));
+      newBox.append(label, createItemFace(newItem, { compact: true, extraClass: 'new-item-face' }));
       panel.append(newBox);
     }
 
@@ -557,10 +544,8 @@ export function createRunScreen(
       const item = gameData.itemsById.get(itemId);
       if (!item) return;
 
-      const li = document.createElement('li');
-      li.className = 'deck-list-item item-face';
-      li.dataset.itemId = item.id;
-      li.dataset.rarity = item.rarity;
+      const li = createItemFace(item, { compact: true, extraClass: 'replace-item' });
+      li.classList.add('deck-list-item');
       li.dataset.slotIndex = String(index);
 
       const swapBtn = document.createElement('button');
@@ -571,9 +556,7 @@ export function createRunScreen(
       swapBtn.textContent = 'Trocar';
       swapBtn.addEventListener('click', () => handleResolveBackpackFull(index));
 
-      const itemName = document.createElement('strong');
-      itemName.textContent = item.name;
-      li.append(itemName, swapBtn);
+      li.append(swapBtn);
       list.append(li);
     });
 
@@ -619,19 +602,10 @@ export function createRunScreen(
         const currentDecision = draftLootDecisions[index] ?? 'sell';
         const equippable = isEquippable(item);
 
-        const row = document.createElement('article');
-        row.className = 'deck-list-item item-face';
+        const row = createItemFace(item, { compact: true, extraClass: 'loot-item-face' });
+        row.classList.add('deck-list-item');
         row.dataset.lootIndex = String(index);
         row.dataset.decision = currentDecision;
-
-        row.dataset.itemId = item.id;
-        row.dataset.rarity = item.rarity;
-        const itemName = document.createElement('strong');
-        itemName.textContent = item.name;
-        const itemValue = document.createElement('span');
-        itemValue.dataset.role = 'item-value';
-        itemValue.textContent = `Valor: ${item.baseValue} ouro`;
-        row.append(itemName, itemValue);
 
         if (equippable && item.cardId) {
           const cardDef = gameData.cardsById.get(item.cardId);
