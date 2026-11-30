@@ -150,7 +150,7 @@ Tela de combate: `src/ui/combat/render.ts` + `src/ui/theme.css`. Palco 16:9 em t
 ## 7. Cidade 3D
 
 ### 7.1 Câmera
-Recomendado: **câmera fixa em perspectiva de 3/4, alta, com FOV baixo (~30°)**, olhando a avenida de lado, quase isométrica. O jogador só faz **pan horizontal** ao longo da avenida (arrastar ou setas), sem girar e sem zoom livre. Isso esconde a parte de trás dos prédios (não precisa modelar) e mantém o enquadramento sempre bonito. Ao clicar num prédio, a câmera desliza até ele.
+**Primeira pessoa andando livre** na cidade e na loja (decisão do Alvinho, 30/11). Altura do olho 1,6 m, FOV 70°, mira no centro da tela. A lógica de movimento e colisão é da T10; a cena (A02) só recebe posição e direção da câmera. Mãos estilizadas no canto inferior quando houver item na mão.
 
 ### 7.2 Luz
 - `DirectionalLight` cor `SCENE.sol`, intensidade ~2.2, vinda da **esquerda e de cima** (posição relativa ≈ (-6, 8, 4)), ângulo de fim de tarde. Única luz com sombra (`shadow.mapSize` 1024, sombra suave PCF).
@@ -173,19 +173,13 @@ Recomendado: **câmera fixa em perspectiva de 3/4, alta, com FOV baixo (~30°)**
 | Peça do kit modular | 150 |
 | Prop pequeno (barril, caixote, poste) | 150 |
 | Árvore | 200 |
-| NPC (corpo + cabeça) | 400 |
+| NPC (gerado, um objeto) | 1.500 (2.000 com mochila) |
 | Prédio especial montado (torre, portão) | 2.000 |
 | **Cena inteira da avenida** | **60.000** |
 
-### 7.5 NPCs sem rig
-Dois objetos separados no mesmo `.glb`: `corpo` (origem nos pés) e `cabeca` (origem na base do pescoço). O código faz a caminhada: balanço lateral do corpo (±4°), pulinho (0.05 m a cada passo) e a cabeça atrasada um pouco em relação ao corpo. Altura do NPC: **1.6 m** (passa com folga pela porta de 2 × 3 m). Cada cliente se distingue pela silhueta do chapéu e pela cor do tecido.
-
-| Cliente | Silhueta | Tecido |
-|---|---|---|
-| Nobre | Chapéu alto com pena, capa | `tecido_vinho` + `ouro` |
-| Aventureiro | Capuz, mochila nas costas | `tecido_verde` + `madeira` |
-| Mago | Chapéu pontudo, cajado | `tecido_azul` + `magia` |
-| Colecionador | Cartola baixa, monóculo, maleta | `tecido_creme` + `ferro` |
+### 7.5 NPCs (clientes)
+Os 4 clientes (`npc_<id>.glb`) foram gerados por imagem→3D (Hunyuan3D-2mini local) a partir da concept em `art/concept/`, com ~1.500 triângulos (colecionador ~2.000) e **um objeto só**, sem rig e sem partes separadas. Textura própria de 528×256 (concept projetada na frente/costas, cor sólida da paleta nas laterais), filtro `Nearest`. Pés na origem, frente em +Z no Three.js, 1,58 m até a cabeça.
+A caminhada é feita no código no objeto inteiro: balanço lateral (±4°), pulinho (0,05 m por passo) e leve inclinação para a frente ao andar. Contorno fino (casca invertida) só nos personagens e objetos pequenos.
 
 ### 7.6 Exportação
 `File > Export > glTF 2.0`, formato **.glb**, +Y up, "Apply Modifiers", materiais exportados, sem câmeras e sem luzes. A `palette.png` vai embutida (são 400 bytes). Um arquivo por modelo em `public/models/`.
