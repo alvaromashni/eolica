@@ -1,0 +1,39 @@
+{
+  "showcaseSize": 3,
+  "priceRange": { "minMultiplier": 0.5, "maxMultiplier": 2.0, "step": 5 },
+  "ceilingVariation": { "min": 0.9, "max": 1.1 },
+  "reactionThresholds": { "instantBuyMax": 0.7, "satisfiedMax": 1.0, "hagglingMax": 1.2 },
+  "reactionText": {
+    "too_expensive": "Caro demais!",
+    "haggling": "Posso fazer uma contraproposta.",
+    "satisfied": "Negócio fechado, obrigado!",
+    "instant_buy": "Que achado! Vou levar agora.",
+    "rejected": "Não é o que procuro."
+  },
+  "rejectionText": "Não é o que procuro.",
+  "counterRefusalText": "O cliente não aceitou o preço e foi embora.",
+  "customerCount": { "min": 4, "max": 6 },
+  "customerSelection": {
+    "mode": "weighted",
+    "weights": { "nobre": 1, "aventureiro": 1, "mago": 1, "colecionador": 1 }
+  },
+  "rarityOrder": ["common", "uncommon", "rare", "legendary"],
+  "neutralMultiplier": 1,
+  "defaultEventModifier": 1,
+  "events": [
+    {
+      "id": "temporada_de_dragoes",
+      "name": "Temporada de dragões",
+      "text": "Itens de fogo valem o dobro.",
+      "modifier": 2,
+      "filter": { "tags": ["fogo"] }
+    },
+    {
+      "id": "feira_das_reliquias",
+      "name": "Feira das relíquias",
+      "text": "Itens do conjunto das relíquias da cripta estão em alta.",
+      "modifier": 1.4,
+      "filter": { "sets": ["reliquias_da_cripta"] }
+    }
+  ]
+}

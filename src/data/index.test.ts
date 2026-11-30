@@ -3,6 +3,7 @@ import {
   cards,
   cardsById,
   config,
+  customers,
   dungeons,
   dungeonsById,
   enemies,
@@ -10,7 +11,9 @@ import {
   events,
   items,
   itemsById,
+  shop,
 } from './index';
+import { validateShopData } from '../engine/shop';
 
 describe('integridade dos dados JSON', () => {
   it('carrega os lotes iniciais de dados', () => {
@@ -19,6 +22,8 @@ describe('integridade dos dados JSON', () => {
     expect(items.length).toBeGreaterThan(0);
     expect(dungeons.length).toBeGreaterThan(0);
     expect(events.length).toBeGreaterThan(0);
+    expect(customers.length).toBe(4);
+    expect(shop.events.length).toBeGreaterThan(0);
     expect(config.startingDeck.length).toBeGreaterThan(0);
   });
 
@@ -114,5 +119,11 @@ describe('integridade dos dados JSON', () => {
     expect(new Set(items.map((i) => i.id)).size).toBe(items.length);
     expect(new Set(dungeons.map((d) => d.id)).size).toBe(dungeons.length);
     expect(new Set(events.map((e) => e.id)).size).toBe(events.length);
+    expect(new Set(customers.map((c) => c.id)).size).toBe(customers.length);
+    expect(new Set(shop.events.map((e) => e.id)).size).toBe(shop.events.length);
+  });
+
+  it('valida clientes, filtros, tags, conjuntos e números da economia da loja', () => {
+    expect(() => validateShopData({ itemsById, customers, shop })).not.toThrow();
   });
 });

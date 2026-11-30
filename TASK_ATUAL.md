@@ -1,61 +1,48 @@
-# Task atual: T07 — Loja: economia + UI wireframe
+# Task atual: T08 — Cidade (menus em wireframe) e save
 
-**Status:** começa depois do merge do PR da T06.
-**Branch:** `task/07-loja-economia`
-**Referência:** `GEMINI.md` (fluxo, regras e **divisão do trabalho**: telas em wireframe, sem CSS), `docs/GDD.md` seções 3, 5.5 e 7, `LOG.md`.
+**Status:** começa depois do merge do PR da T07.
+**Branch:** `task/08-cidade-save`
+**Referência:** `GEMINI.md` (fluxo, regras e **divisão do trabalho**: telas em wireframe, sem CSS), `ROADMAP.md`, `docs/GDD.md` seções 3, 5.6 e 5.7, `LOG.md`.
 
 ## Objetivo
-Fechar o segundo pilar do jogo: o estoque vendido ao fim da dungeon vai para a loja, o jogador escolhe o que expor e define preços, e clientes com perfis diferentes reagem ao preço. A economia deve ser determinística quando receber uma seed, com todos os multiplicadores, limites e eventos em JSON.
+Substituir o loop direto de “Nova run” por uma cidade persistente com menus DOM para ferreiro, torre do mago, melhorias da loja e entrada da dungeon. Adicionar save/load versionado em `localStorage`, mantendo o perfil, a run em andamento e um combate em andamento serializáveis e restauráveis.
 
-## 1. Dados da loja (`src/data/`)
-- Criar `customers.json` com os quatro perfis do GDD:
-  - `nobre`: aceita raros e lendários, multiplicador `1.5`, não pechincha.
-  - `aventureiro`: compra itens com tag `arma` ou `armadura`, multiplicador `0.9`, sempre pechincha.
-  - `mago`: aceita somente itens com tag `magico`, multiplicador `1.3` para mágicos, sem exigir raridade mínima.
-  - `colecionador`: aceita itens com `set` não nulo, multiplicador `1.2` e bônus de coleção definido nos dados.
-- Cada cliente deve ter, no mínimo, o formato do GDD: `{ id, name, priceMultiplier, accepts, haggles }`. Regras de tag, raridade, conjunto e bônus devem ser dados, não condicionais com números no motor.
-- Criar `shop.json` (ou dividir em JSONs claramente tipados) para os parâmetros de economia: quantidade máxima da vitrine, variação aleatória do teto, limites `0.7`, `1.0` e `1.2` das reações, contraproposta e eventos de demanda.
-- Criar dados de eventos de demanda, com texto em português, modificador e filtro por tag/raridade/set. Incluir pelo menos o evento de exemplo “Temporada de dragões”, que dobra itens de fogo.
-- Validar nos testes: IDs únicos, clientes presentes, filtros válidos, tags/set referenciados pelos itens e multiplicadores/eventos com números finitos.
+## 1. Fluxo da cidade (`src/engine/city.ts` e `src/ui/city/screen.ts`)
+- Criar um estado puro e serializável para a cidade, com a tela atual e os menus abertos. Nenhuma regra de preço, custo, limite ou desbloqueio fica no código: criar ou ampliar JSONs em `src/data/` para cartas vendidas, remoção de cartas, melhorias da mochila/vitrine e dungeons desbloqueáveis.
+- Depois de `Encerrar loja`, aplicar o resultado ao `ProfileState` e abrir a cidade. O resumo da run fica acessível dentro do fluxo da cidade; não deve haver um botão que reinicie diretamente a dungeon a partir do resumo.
+- O botão “Portão da dungeon” abre a seleção de dungeon e inicia uma nova run com o `ProfileState` atualizado. A cidade passa a ser o ponto de entrada da primeira run e de todas as seguintes.
+- Criar menus DOM wireframe para:
+  - **Ferreiro:** listar cartas de ataque/defesa disponíveis, mostrar preço em ouro e comprar se o perfil tiver ouro.
+  - **Torre do mago:** listar cartas de habilidade, permitir remover uma carta do baralho e mostrar o custo em ouro.
+  - **Melhorias:** aumentar mochila e vitrine usando definições de melhoria em JSON, com níveis, limites e custos vindos dos dados.
+  - **Portão:** listar dungeons desbloqueadas e iniciar uma run.
+- Toda ação deve ser um comando puro do motor, retornar cópia do estado e um motivo de falha explícito quando a fase, carta, melhoria, dungeon ou ouro forem inválidos.
+- A tela nova deve usar HTML semântico, textos em português, botões funcionais e `data-*` para a arte: `[data-phase="city"]`, `[data-menu]`, `[data-building]`, `[data-card-id]`, `[data-dungeon-id]`, `[data-upgrade-id]`, `[data-cost]`, `[data-action]` e `[data-disabled-reason]`. Não editar CSS, `src/ui/palette.ts`, `src/ui/art/**` ou markup visual existente.
 
-## 2. Estado e economia (`src/engine/shop.ts`)
-Definir estado serializável e sem mutação em lugar nenhum. A API deve consumir `ProfileState`/itens e retornar cópias:
-- `ShopState` deve guardar estoque disponível, itens na vitrine, preço de cada item, cliente atual ou fila, evento ativo, ouro obtido e fase da loja.
-- `startShop(seed, profile, data)` começa com cópia do estoque do perfil, vitrine vazia e um evento sorteado pelo RNG da loja.
-- `placeItem(shop, itemId)` move um item do estoque para a vitrine até o limite configurado. `removeItem` devolve o item ao estoque. Um item não pode existir simultaneamente nos dois lugares.
-- `setPrice(shop, itemId, price)` aceita apenas preço válido conforme os limites vindos do JSON e nunca altera o estado original.
-- O teto do cliente é `valorBase × multiplicador do perfil × modificador do evento`, com variação aleatória de ±10% configurada em JSON. O RNG deve ficar no estado para a loja ser serializável e reproduzível.
-- Expor uma função pura para classificar a reação ao preço:
-  - acima de 120% do teto: `too_expensive`, cliente diz “Caro demais!” e vai embora;
-  - entre 100% e 120%: `haggling`, cliente faz contraproposta exatamente no teto;
-  - entre 70% e 100%: `satisfied`, cliente compra satisfeito;
-  - abaixo de 70%: `instant_buy`, cliente compra na hora.
-- Aplicar filtros de aceitação antes da reação: Nobre só aceita `rare` e `legendary` (`minRarity` no JSON, como no exemplo do GDD seção 7), Aventureiro exige arma/armadura, Mago exige `magico`, Colecionador exige conjunto. Item recusado não pode ser vendido para aquele cliente.
-- Ao comprar, retirar o item da vitrine, somar o preço efetivamente pago ao ouro da loja e garantir que um mesmo item não seja vendido duas vezes. Em pechincha, o jogador pode aceitar a contraproposta ou recusar sem perder o item.
-- O evento de demanda altera somente itens que passam no filtro correspondente; o valor base do JSON não é sobrescrito.
-- `finishShop` devolve o estoque que não foi vendido e o ouro ganho, para a próxima etapa da cidade. A aplicação no perfil deve ser feita em um ponto único e manter `deck`, `backpackSlots` e itens não expostos.
+## 2. Save versionado (`src/engine/save.ts` e controlador da UI)
+- Definir um envelope serializável com um campo `version` inteiro obrigatório. A versão deve acompanhar `ProfileState`, a cidade, a loja se estiver aberta e a `RunState` se houver uma run em andamento.
+- O save precisa guardar e restaurar:
+  - `ProfileState`, incluindo `deck`, `gold`, `stock` e `backpackSlots`;
+  - a cidade e o menu/tela atual;
+  - a run em progresso, incluindo mapa, RNG, mochila, recompensas pendentes, escolhas de loot e todos os campos da fase atual;
+  - um combate em progresso dentro de `RunState.pending.combat`, com mão, compra, descarte, inimigos, HP, energia, bloqueio, status, intenção e `rngState` restauráveis.
+- Hoje o combate em andamento vive só no controlador da UI (`src/ui/run/screen.ts`) e o `RunState.pending.combat` guarda o estado inicial. Depois de cada `playCard`/`endTurn`, grave o `CombatState` atual em `RunState.pending.combat` (função pura no motor, por exemplo `updateRunCombat(run, combat)`), para o save pegar o combate de verdade.
+- Criar funções puras para serializar, validar a versão, restaurar e migrar versões conhecidas. JSON inválido, versão desconhecida ou referências de dados inexistentes devem produzir erro controlado e manter o perfil novo intacto.
+- O adaptador de `localStorage` fica em `src/ui/` e não deve ser importado pelo motor. Usar uma chave única definida em dados/configuração, sem login, analytics ou coleta de dados.
+- Salvar ao fim de cada etapa do loop e depois de cada ação que altere o perfil, a cidade, a loja ou a run; carregar antes de abrir a cidade. Um refresh durante combate deve continuar no mesmo combate, não reiniciá-lo.
 
-## 3. UI em wireframe (`src/ui/shop/screen.ts`)
-- Criar a tela de loja com HTML semântico e sem CSS novo. Reutilizar apenas controladores e componentes já existentes; a arte estiliza depois.
-- Mostrar estoque e vitrine, com nome do item, raridade, valor base e preço atual. Cada item deve expor `[data-item-id]` e `[data-rarity]`.
-- Botões funcionais “Expor”, “Retirar”, controles “Aumentar preço”/“Diminuir preço” ou equivalente e “Atender cliente”. Cada ação deve expor `data-action` e, quando aplicável, `data-item-id`.
-- Mostrar cliente atual com `[data-customer-id]`, evento ativo com `[data-event-id]`, teto/contraproposta e reação em português. A arte poderá substituir o rosto e o balão sem mudar o controlador.
-- Mostrar o resultado de cada venda, o ouro ganho e um botão “Encerrar loja” com `[data-action="finish-shop"]`.
-- Não editar `*.css`, `src/ui/palette.ts`, `src/ui/art/**` ou markup visual existente em `render.ts`.
+## 3. Testes
+- `city.test.ts`: estado inicial, navegação entre cidade e menus, compra com/s em ouro, remoção de carta, melhorias com limite, dungeon bloqueada/desbloqueada, cópias e falhas por fase.
+- `save.test.ts`: round-trip completo de `ProfileState`, cidade, loja e `RunState`; versão obrigatória; JSON inválido; versão desconhecida; migração de uma versão anterior; referências inválidas.
+- Fixture de combate em andamento: serializar e restaurar `RunState` com `pending.kind === 'combat'`, continuar uma ação e obter o mesmo estado que sem interromper o save.
+- Testar o fluxo UI/controlador sem acesso direto ao motor de `localStorage`: cidade após loja, Portão → nova run, refresh simulado no combate e retorno ao mesmo menu.
+- Validar que nenhum número de balanceamento de ferreiro, mago, melhoria, save ou desbloqueio foi duplicado no TypeScript quando deveria estar em JSON.
 
-## 4. Testes
-- `shop.test.ts`: estado inicial e cópias, mover item entre estoque/vitrine, limite da vitrine, preço inválido, preço persistido, cliente sem filtro correspondente e venda única.
-- Testar os quatro perfis: raridade do Nobre, tags do Aventureiro, `magico` do Mago e `set`/bônus do Colecionador.
-- Testar a fórmula do teto com evento e seed fixa, a variação ±10%, e as quatro faixas exatamente nos limites de 70%, 100% e 120%.
-- Testar “Caro demais!”, contraproposta, compra satisfeita, compra barata e aceitar/recusar pechincha.
-- Testar evento de demanda por tag e confirmar que itens fora do filtro não são alterados.
-- Testar serialização/restauração de `ShopState` e determinismo com a mesma seed.
-- Dados: todo cliente e evento referenciado deve existir; todo item exposto deve existir e continuar em apenas um lugar.
-
-## 5. Pronto quando
+## 4. Pronto quando
 - `npm run test`, `npm run typecheck` e `npm run build` passam local e no CI.
-- No preview: abrir a loja com estoque vindo da T06, expor itens, alterar preço, atender pelo menos um cliente de cada perfil, aceitar/recusar contraproposta, ver evento de demanda e encerrar com ouro e estoque corretos.
+- No preview: iniciar pela cidade, abrir os quatro menus, comprar/remover/melhorar quando permitido, atravessar o Portão, jogar uma run, vencer, vender na loja, voltar à cidade e iniciar outra run com o perfil atualizado.
+- Recarregar a página na cidade, na loja, no mapa e durante um combate; em todos os casos o estado salvo deve voltar à mesma etapa, com o mesmo RNG e sem duplicar ou perder itens/cartas.
 - `LOG.md`, `ROADMAP.md` e `TASK_ATUAL.md` atualizados no mesmo PR.
 
-## Fora do escopo
-Cidade 3D, save em `localStorage` (T08), funcionários/idle, balanceamento final, qualquer CSS, animação ou modelo 3D.
+## 5. Fora do escopo
+Cidade 3D, NPCs, cena da loja, CSS, animação, modelos 3D, funcionários/idle, sincronização em nuvem, login, analytics e qualquer save fora do `localStorage` do navegador.

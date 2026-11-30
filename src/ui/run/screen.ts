@@ -1,6 +1,6 @@
 import type { CombatState } from '../../engine/combat';
 import { isEquippable } from '../../engine/equip';
-import { applyRunResult, createProfile } from '../../engine/profile';
+import { applyRunResult, applyShopResult, createProfile } from '../../engine/profile';
 import type { ProfileState, RunResultSummary } from '../../engine/profile';
 import {
   canChooseEventOption,
@@ -15,12 +15,17 @@ import {
   startRun,
 } from '../../engine/run';
 import type { LootDecision, RunState } from '../../engine/run';
-import type { Item, RunData } from '../../engine/types';
+import type { Item } from '../../engine/types';
+import type { GameDataWithShop } from '../../engine/types';
+import { isGameDataWithShop, startShop } from '../../engine/shop';
+import type { ShopResult, ShopState } from '../../engine/shop';
 import { createCardFace } from '../combat/render';
 import { createCombatScreen } from '../combat/screen';
 import type { CombatScreenHandle } from '../combat/screen';
 import { formatCardType } from '../format';
 import { renderDungeonMap } from '../map/render';
+import { createShopScreen } from '../shop/screen';
+import type { ShopScreenHandle } from '../shop/screen';
 
 export interface RunScreenHandle {
   destroy(): void;
@@ -40,7 +45,7 @@ function createItemChip(item: Item): HTMLElement {
 
 export function createRunScreen(
   root: HTMLElement,
-  gameData: RunData,
+  gameData: GameDataWithShop,
   dungeonId: string,
   initialSeed: number,
 ): RunScreenHandle {
@@ -50,12 +55,22 @@ export function createRunScreen(
   let showBackpackModal = false;
   let draftLootDecisions: LootDecision[] = [];
   let lastSummary: RunResultSummary | null = null;
+  let shopState: ShopState | null = null;
+  let lastShopResult: ShopResult | null = null;
   let activeCombatHandle: CombatScreenHandle | null = null;
+  let activeShopHandle: ShopScreenHandle | null = null;
 
   function cleanupCombat(): void {
     if (activeCombatHandle) {
       activeCombatHandle.destroy();
       activeCombatHandle = null;
+    }
+  }
+
+  function cleanupShop(): void {
+    if (activeShopHandle) {
+      activeShopHandle.destroy();
+      activeShopHandle = null;
     }
   }
 
@@ -75,6 +90,14 @@ export function createRunScreen(
     const applied = applyRunResult(profile, state, state.lootDecisions, gameData);
     profile = applied.profile;
     lastSummary = applied.summary;
+  }
+
+  function openShopAfterVictory(): void {
+    const applied = applyRunResult(profile, state, state.lootDecisions, gameData);
+    profile = applied.profile;
+    lastSummary = applied.summary;
+    lastShopResult = null;
+    shopState = startShop(state.rngState, profile, isGameDataWithShop(gameData));
   }
 
   function handleSelectNode(nodeId: string): void {
@@ -151,7 +174,7 @@ export function createRunScreen(
       return;
     }
     state = res.state;
-    finalizeRunIntoProfile();
+    openShopAfterVictory();
     redraw();
   }
 
@@ -169,13 +192,23 @@ export function createRunScreen(
 
   function handleNewRun(): void {
     cleanupCombat();
+    cleanupShop();
     const now = Date.now();
     const nextSeed = now === state.seed ? now + 1 : now;
     showDeckModal = false;
     showBackpackModal = false;
     draftLootDecisions = [];
     lastSummary = null;
+    lastShopResult = null;
+    shopState = null;
     state = startRun(nextSeed, dungeonId, gameData, profile);
+    redraw();
+  }
+
+  function handleFinishShop(result: ShopResult): void {
+    profile = applyShopResult(profile, result);
+    lastShopResult = result;
+    shopState = null;
     redraw();
   }
 
@@ -724,10 +757,13 @@ export function createRunScreen(
         const stockInfo = document.createElement('p');
         stockInfo.className = 'encounter-text';
         stockInfo.dataset.summary = 'stock';
+        const shopInfo = lastShopResult
+          ? ` · Ouro da loja: ${lastShopResult.goldEarned} · Itens vendidos: ${lastShopResult.soldItemIds.length}`
+          : '';
         stockInfo.textContent =
           soldNames.length > 0
-            ? `Itens enviados para a loja: ${soldNames.join(', ')} (estoque total: ${profile.stock.length})`
-            : `Itens enviados para a loja: nenhum (estoque total: ${profile.stock.length})`;
+            ? `Itens enviados para a loja: ${soldNames.join(', ')} (estoque atual: ${profile.stock.length})${shopInfo}`
+            : `Itens enviados para a loja: nenhum (estoque atual: ${profile.stock.length})${shopInfo}`;
 
         panel.append(equippedInfo, stockInfo);
       } else {
@@ -755,6 +791,7 @@ export function createRunScreen(
 
   function redraw(): void {
     cleanupCombat();
+    cleanupShop();
 
     const shell = document.createElement('div');
     shell.className = 'run-shell';
@@ -763,7 +800,14 @@ export function createRunScreen(
     const content = document.createElement('div');
     content.className = 'run-content';
 
-    if (state.phase === 'map') {
+    if (shopState !== null) {
+      activeShopHandle = createShopScreen(
+        content,
+        isGameDataWithShop(gameData),
+        shopState,
+        handleFinishShop,
+      );
+    } else if (state.phase === 'map') {
       content.append(
         renderDungeonMap({
           map: state.map,

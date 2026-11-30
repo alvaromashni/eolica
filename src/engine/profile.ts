@@ -1,5 +1,6 @@
 import { equipItem, isEquippable } from './equip';
 import type { LootDecision, RunState } from './run';
+import type { ShopResult } from './shop';
 import type { Config, Item } from './types';
 
 export interface ProfileState {
@@ -100,5 +101,16 @@ export function applyRunResult(
       equippedCardIds,
       soldItemIds,
     },
+  };
+}
+
+export function applyShopResult(profile: ProfileState, result: ShopResult): ProfileState {
+  // A loja começa com uma cópia do estoque do perfil, então o estoque que sobrou
+  // é o novo estoque (inclusive cópias repetidas do mesmo item).
+  return {
+    deck: [...profile.deck],
+    gold: profile.gold + result.goldEarned,
+    stock: [...result.stock],
+    backpackSlots: profile.backpackSlots,
   };
 }

@@ -32,7 +32,9 @@ async function bootstrap(): Promise<void> {
           if (
             gameData.cardsById.size === 0 ||
             gameData.enemiesById.size === 0 ||
-            gameData.dungeonsById.size === 0
+            gameData.dungeonsById.size === 0 ||
+            gameData.customers.length === 0 ||
+            gameData.shop.events.length === 0
           ) {
             throw new Error('Dados iniciais não carregados.');
           }
