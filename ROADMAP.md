@@ -14,7 +14,7 @@ Uma linha = uma tarefa = um PR. Faça em ordem. Detalhes da tarefa em andamento 
 - [x] **T05 — Mapa da dungeon.** Geração do mapa de nós (motor + testes) e tela em wireframe. Nós: combate, elite, baú, evento, fogueira, chefe. Recompensa pós-combate: escolher 1 entre 3 cartas.
 - [x] **T06 — Mochila e vender/equipar.** Limite de espaços, descarte, morte perde a mochila, conversão item → carta num ponto único do motor.
 - [x] **T07 — Loja (economia + UI em wireframe).** Vitrine, preços, 4 perfis de cliente (Nobre, Aventureiro, Mago, Colecionador), reações ao preço, eventos de demanda. Com testes da regra de preço.
-- [ ] **T08 — Cidade (menus em wireframe) e save.** Ferreiro, torre do mago, melhorias da loja, remover carta, save/load em `localStorage`.
+- [x] **T08 — Cidade (menus em wireframe) e save.** Ferreiro, torre do mago, melhorias da loja, remover carta, save/load em `localStorage`.
 - [ ] **T09 — Loop e progressão.** Cidade → dungeon → mochila → loja → cidade, desbloqueio de dungeons, conteúdo completo da Cripta com chefe.
 
 ## Fase 3 — Mundo 3D

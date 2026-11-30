@@ -167,6 +167,9 @@ export interface Customer {
   priceMultiplier: number;
   accepts: CustomerAccepts;
   haggles: boolean;
+  haggleInSatisfiedBand?: {
+    discount: number;
+  };
   setBonus?: CustomerSetBonus;
   model?: string;
 }
@@ -232,3 +235,44 @@ export interface ShopData {
 }
 
 export type GameDataWithShop = RunData & ShopData;
+
+export interface CityCardOffer {
+  cardId: string;
+  price: number;
+}
+
+export type CityUpgradeTarget = 'backpackSlots' | 'showcaseSlots';
+
+export interface CityUpgradeLevel {
+  level: number;
+  value: number;
+  cost: number;
+}
+
+export interface CityUpgrade {
+  id: string;
+  name: string;
+  target: CityUpgradeTarget;
+  levels: CityUpgradeLevel[];
+}
+
+export interface CityDungeonUnlock {
+  cost: number;
+}
+
+export interface CityConfig {
+  blacksmith: {
+    offers: CityCardOffer[];
+  };
+  mageTower: {
+    offers: CityCardOffer[];
+    removeCardCost: number;
+    minDeckSize: number;
+  };
+  upgrades: CityUpgrade[];
+  dungeonUnlocks: Record<string, CityDungeonUnlock>;
+}
+
+export interface CityData extends RunData {
+  city: CityConfig;
+}

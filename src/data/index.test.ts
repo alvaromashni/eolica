@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   cards,
   cardsById,
+  city,
   config,
   customers,
   dungeons,
@@ -12,8 +13,10 @@ import {
   items,
   itemsById,
   shop,
+  saveConfig,
 } from './index';
 import { validateShopData } from '../engine/shop';
+import { validateCityData } from '../engine/city';
 
 describe('integridade dos dados JSON', () => {
   it('carrega os lotes iniciais de dados', () => {
@@ -24,6 +27,10 @@ describe('integridade dos dados JSON', () => {
     expect(events.length).toBeGreaterThan(0);
     expect(customers.length).toBe(4);
     expect(shop.events.length).toBeGreaterThan(0);
+    expect(city.blacksmith.offers.length).toBeGreaterThan(0);
+    expect(city.mageTower.offers.length).toBeGreaterThan(0);
+    expect(saveConfig.key.length).toBeGreaterThan(0);
+    expect(Number.isInteger(saveConfig.version)).toBe(true);
     expect(config.startingDeck.length).toBeGreaterThan(0);
   });
 
@@ -79,6 +86,26 @@ describe('integridade dos dados JSON', () => {
         }
       }
     }
+  });
+
+  it('valida referências e regras dos dados da cidade', () => {
+    validateCityData({
+      config,
+      cardsById,
+      enemiesById,
+      itemsById,
+      dungeonsById,
+      events,
+      city,
+    });
+    validateShopData({ itemsById, customers, shop });
+  });
+
+  it('aplica os quatro ajustes provisórios de balanceamento no JSON', () => {
+    expect(enemiesById.get('rei_ossudo')?.hp).toBe(120);
+    expect(enemiesById.get('cavaleiro_ossudo')?.hp).toBe(60);
+    expect(dungeonsById.get('cripta')?.campfireHealPercent).toBe(0.25);
+    expect(customers.find((customer) => customer.id === 'aventureiro')?.haggleInSatisfiedBand).toEqual({ discount: 0.1 });
   });
 
   it('todo itemId de drop existe e toda raridade de drop tem pelo menos um item na dungeon', () => {

@@ -2,6 +2,7 @@ import {
   finishShop,
   getActiveEvent,
   getCurrentCustomer,
+  getShowcaseSize,
   placeItem,
   removeItem,
   resolveHaggle,
@@ -13,6 +14,10 @@ import type { Customer, Item, ShopData } from '../../engine/types';
 
 export interface ShopScreenHandle {
   destroy(): void;
+}
+
+export interface ShopScreenOptions {
+  onChange?: (state: ShopState) => void;
 }
 
 function createItemRow(
@@ -97,6 +102,7 @@ export function createShopScreen(
   data: ShopData,
   initialState: ShopState,
   onFinish: (result: ShopResult) => void,
+  options?: ShopScreenOptions,
 ): ShopScreenHandle {
   let state = initialState;
   let selectedItemId: string | null = state.showcase[0] ?? null;
@@ -125,6 +131,7 @@ export function createShopScreen(
       return;
     }
     state = result.state;
+    options?.onChange?.(state);
     selectedItemId = action === 'remove' ? state.showcase[0] ?? null : itemId;
     errorMessage = null;
     redraw();
@@ -139,6 +146,7 @@ export function createShopScreen(
       return;
     }
     state = result.state;
+    options?.onChange?.(state);
     errorMessage = null;
     redraw();
   }
@@ -147,6 +155,7 @@ export function createShopScreen(
     const result = resolveHaggle(state, accept, data);
     if (!result.ok) return;
     state = result.state;
+    options?.onChange?.(state);
     errorMessage = null;
     redraw();
   }
@@ -262,7 +271,7 @@ export function createShopScreen(
     inventory.append(stockTitle, stockList);
 
     const showcaseTitle = document.createElement('h2');
-    showcaseTitle.textContent = `Vitrine (${state.showcase.length}/${data.shop.showcaseSize})`;
+    showcaseTitle.textContent = `Vitrine (${state.showcase.length}/${getShowcaseSize(state, data)})`;
     const showcaseList = document.createElement('div');
     showcaseList.dataset.role = 'showcase';
     for (const itemId of state.showcase) {

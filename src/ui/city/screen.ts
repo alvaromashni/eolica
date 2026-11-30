@@ -1,0 +1,320 @@
+import {
+  buyBlacksmithCard,
+  buyCityUpgrade,
+  buyMageCard,
+  closeCityMenu,
+  getCardOffers,
+  getDungeonUnlockCost,
+  getNextCityUpgrade,
+  isDungeonUnlocked,
+  openCityMenu,
+  removeMageCard,
+  unlockDungeon,
+} from '../../engine/city';
+import type { CityData } from '../../engine/types';
+import type { CityState, CityMenu } from '../../engine/city';
+import type { ProfileState } from '../../engine/profile';
+
+export interface CityScreenHandle {
+  destroy(): void;
+}
+
+export interface CityScreenOptions {
+  onStateChange: (state: { profile: ProfileState; city: CityState }) => void;
+  onStartDungeon: (dungeonId: string) => void;
+  onError?: (message: string) => void;
+  errorMessage?: string | null;
+}
+
+function reasonText(reason: string): string {
+  const messages: Record<string, string> = {
+    wrong_phase: 'Abra o prédio certo antes de fazer essa ação.',
+    unknown_card: 'Essa carta não existe.',
+    card_not_available: 'Essa carta não está à venda aqui.',
+    not_enough_gold: 'Ouro insuficiente.',
+    card_not_in_deck: 'Essa carta não está no seu baralho.',
+    minimum_deck_size: 'Seu baralho já está no limite mínimo.',
+    unknown_upgrade: 'Essa melhoria não existe.',
+    upgrade_maxed: 'Essa melhoria já está no nível máximo.',
+    unknown_dungeon: 'Essa dungeon não existe.',
+    dungeon_locked: 'Essa dungeon ainda está bloqueada.',
+    already_unlocked: 'Essa dungeon já está desbloqueada.',
+    invalid_city_data: 'Os dados da cidade estão incompletos.',
+  };
+  return messages[reason] ?? 'A ação não pôde ser concluída.';
+}
+
+function button(
+  label: string,
+  action: string,
+  onClick: () => void,
+  disabled = false,
+): HTMLButtonElement {
+  const result = document.createElement('button');
+  result.type = 'button';
+  result.dataset.action = action;
+  result.textContent = label;
+  result.disabled = disabled;
+  result.addEventListener('click', onClick);
+  return result;
+}
+
+export function createCityScreen(
+  root: HTMLElement,
+  initialProfile: ProfileState,
+  initialCity: CityState,
+  data: CityData,
+  options: CityScreenOptions,
+): CityScreenHandle {
+  let profile = initialProfile;
+  let city = initialCity;
+  let error: string | null = null;
+
+  function commit(next: { profile: ProfileState; city: CityState }): void {
+    profile = next.profile;
+    city = next.city;
+    error = null;
+    options.onStateChange(next);
+  }
+
+  function fail(reason: string): void {
+    error = reasonText(reason);
+    options.onError?.(error);
+    render();
+  }
+
+  function runAction(result: ReturnType<typeof buyBlacksmithCard>): void {
+    if (!result.ok) {
+      fail(result.reason);
+      return;
+    }
+    commit(result.state);
+  }
+
+  function open(menu: CityMenu): void {
+    city = openCityMenu(city, menu);
+    error = null;
+    options.onStateChange({ profile, city });
+  }
+
+  function close(): void {
+    city = closeCityMenu(city);
+    error = null;
+    options.onStateChange({ profile, city });
+  }
+
+  function renderProfile(): HTMLElement {
+    const header = document.createElement('header');
+    header.dataset.role = 'city-profile';
+    const title = document.createElement('h1');
+    title.textContent = 'Cidade';
+    const stats = document.createElement('p');
+    stats.textContent = `Ouro: ${profile.gold} · Baralho: ${profile.deck.length} cartas · Mochila: ${profile.backpackSlots} espaços`;
+    header.append(title, stats);
+    return header;
+  }
+
+  function renderSummary(): HTMLElement | null {
+    if (!city.lastRunSummary) return null;
+    const section = document.createElement('section');
+    section.dataset.role = 'run-summary';
+    const title = document.createElement('h2');
+    title.textContent = city.lastRunSummary.outcome === 'victory' ? 'Resumo da vitória' : 'Resumo da derrota';
+    const text = document.createElement('p');
+    text.textContent = `Ouro da run: ${city.lastRunSummary.goldEarned} · Cartas equipadas: ${city.lastRunSummary.equippedCardIds.length} · Itens enviados à loja: ${city.lastRunSummary.soldItemIds.length}`;
+    section.append(title, text);
+    if (city.lastShopResult) {
+      const shopText = document.createElement('p');
+      shopText.textContent = `Última loja: ${city.lastShopResult.goldEarned} ouro ganho.`;
+      section.append(shopText);
+    }
+    return section;
+  }
+
+  function renderBlacksmith(): HTMLElement {
+    const section = document.createElement('section');
+    section.dataset.building = 'blacksmith';
+    const title = document.createElement('h2');
+    title.textContent = 'Ferreiro';
+    section.append(title, document.createTextNode('Cartas de ataque e defesa disponíveis:'));
+    const list = document.createElement('ul');
+    for (const offer of getCardOffers(data, 'blacksmith')) {
+      const card = data.cardsById.get(offer.cardId);
+      if (!card) continue;
+      const row = document.createElement('li');
+      row.dataset.cardId = card.id;
+      row.dataset.cost = String(offer.price);
+      const label = document.createElement('span');
+      label.textContent = `${card.name} — ${offer.price} ouro`;
+      const buy = button(
+        'Comprar',
+        'buy-card',
+        () => runAction(buyBlacksmithCard(profile, city, card.id, data)),
+        profile.gold < offer.price,
+      );
+      buy.dataset.cardId = card.id;
+      buy.dataset.cost = String(offer.price);
+      if (profile.gold < offer.price) buy.dataset.disabledReason = 'Ouro insuficiente';
+      row.append(label, buy);
+      list.append(row);
+    }
+    section.append(list);
+    return section;
+  }
+
+  function renderMageTower(): HTMLElement {
+    const section = document.createElement('section');
+    section.dataset.building = 'mage_tower';
+    const title = document.createElement('h2');
+    title.textContent = 'Torre do mago';
+    section.append(title);
+
+    const offers = document.createElement('ul');
+    for (const offer of getCardOffers(data, 'mage_tower')) {
+      const card = data.cardsById.get(offer.cardId);
+      if (!card) continue;
+      const row = document.createElement('li');
+      row.dataset.cardId = card.id;
+      row.dataset.cost = String(offer.price);
+      row.textContent = `${card.name} — ${offer.price} ouro `;
+      const buy = button('Comprar', 'buy-card', () => runAction(buyMageCard(profile, city, card.id, data)), profile.gold < offer.price);
+      buy.dataset.cardId = card.id;
+      buy.dataset.cost = String(offer.price);
+      if (profile.gold < offer.price) buy.dataset.disabledReason = 'Ouro insuficiente';
+      row.append(buy);
+      offers.append(row);
+    }
+    section.append(offers);
+
+    const removalTitle = document.createElement('h3');
+    removalTitle.textContent = `Remover carta — ${data.city.mageTower.removeCardCost} ouro`;
+    removalTitle.dataset.cost = String(data.city.mageTower.removeCardCost);
+    const deck = document.createElement('ul');
+    for (const cardId of [...new Set(profile.deck)]) {
+      const card = data.cardsById.get(cardId);
+      if (!card) continue;
+      const row = document.createElement('li');
+      row.dataset.cardId = card.id;
+      row.textContent = card.name;
+      const remove = button(
+        'Remover',
+        'remove-card',
+        () => runAction(removeMageCard(profile, city, card.id, data)),
+        profile.gold < data.city.mageTower.removeCardCost || profile.deck.length <= data.city.mageTower.minDeckSize,
+      );
+      remove.dataset.cardId = card.id;
+      remove.dataset.cost = String(data.city.mageTower.removeCardCost);
+      if (profile.gold < data.city.mageTower.removeCardCost) remove.dataset.disabledReason = 'Ouro insuficiente';
+      if (profile.deck.length <= data.city.mageTower.minDeckSize) remove.dataset.disabledReason = 'Baralho no limite mínimo';
+      row.append(remove);
+      deck.append(row);
+    }
+    section.append(removalTitle, deck);
+    return section;
+  }
+
+  function renderUpgrades(): HTMLElement {
+    const section = document.createElement('section');
+    section.dataset.building = 'upgrades';
+    const title = document.createElement('h2');
+    title.textContent = 'Melhorias';
+    section.append(title);
+    const list = document.createElement('ul');
+    for (const upgrade of data.city.upgrades) {
+      const next = getNextCityUpgrade(profile, upgrade);
+      const row = document.createElement('li');
+      row.dataset.upgradeId = upgrade.id;
+      row.textContent = next
+        ? `${upgrade.name} — nível ${next.level}, ${next.value} espaços, ${next.cost} ouro`
+        : `${upgrade.name} — nível máximo`;
+      if (next) {
+        const buy = button('Melhorar', 'buy-upgrade', () => runAction(buyCityUpgrade(profile, city, upgrade.id, data)), profile.gold < next.cost);
+        buy.dataset.upgradeId = upgrade.id;
+        buy.dataset.cost = String(next.cost);
+        if (profile.gold < next.cost) buy.dataset.disabledReason = 'Ouro insuficiente';
+        row.append(buy);
+      } else {
+        row.dataset.disabledReason = 'Nível máximo';
+      }
+      list.append(row);
+    }
+    section.append(list);
+    return section;
+  }
+
+  function renderGate(): HTMLElement {
+    const section = document.createElement('section');
+    section.dataset.building = 'gate';
+    const title = document.createElement('h2');
+    title.textContent = 'Portão da dungeon';
+    section.append(title);
+    const list = document.createElement('ul');
+    for (const dungeon of data.dungeonsById.values()) {
+      const row = document.createElement('li');
+      row.dataset.dungeonId = dungeon.id;
+      const unlocked = isDungeonUnlocked(profile, dungeon);
+      row.textContent = dungeon.name;
+      if (unlocked) {
+        const start = button('Iniciar run', 'start-dungeon', () => options.onStartDungeon(dungeon.id));
+        start.dataset.dungeonId = dungeon.id;
+        row.append(start);
+      } else {
+        const cost = getDungeonUnlockCost(dungeon, data);
+        const unlock = button('Desbloquear', 'unlock-dungeon', () => {
+          const result = unlockDungeon(profile, city, dungeon.id, data);
+          runAction(result);
+        }, cost === null || profile.gold < cost);
+        unlock.dataset.dungeonId = dungeon.id;
+        if (cost !== null) {
+          unlock.dataset.cost = String(cost);
+          unlock.textContent = `Desbloquear (${cost} ouro)`;
+        }
+        if (cost === null || profile.gold < (cost ?? 0)) unlock.dataset.disabledReason = 'Ouro insuficiente ou dados incompletos';
+        row.append(unlock);
+      }
+      list.append(row);
+    }
+    section.append(list);
+    return section;
+  }
+
+  function render(): void {
+    const panel = document.createElement('main');
+    panel.dataset.phase = 'city';
+    panel.dataset.menu = city.openMenu ?? 'none';
+    panel.append(renderProfile());
+
+    const nav = document.createElement('nav');
+    nav.setAttribute('aria-label', 'Prédios da cidade');
+    const menus: Array<[CityMenu, string]> = [
+      ['blacksmith', 'Ferreiro'],
+      ['mage_tower', 'Torre do mago'],
+      ['upgrades', 'Melhorias'],
+      ['gate', 'Portão da dungeon'],
+    ];
+    for (const [menu, label] of menus) {
+      const openButton = button(label, 'open-menu', () => open(menu), city.openMenu === menu);
+      openButton.dataset.menu = menu;
+      nav.append(openButton);
+    }
+    panel.append(nav);
+
+    const summary = renderSummary();
+    if (summary) panel.append(summary);
+    if (city.openMenu === 'blacksmith') panel.append(renderBlacksmith());
+    if (city.openMenu === 'mage_tower') panel.append(renderMageTower());
+    if (city.openMenu === 'upgrades') panel.append(renderUpgrades());
+    if (city.openMenu === 'gate') panel.append(renderGate());
+    if (city.openMenu !== null) panel.append(button('Voltar à cidade', 'close-menu', close));
+    if (error ?? options.errorMessage) {
+      const errorNode = document.createElement('p');
+      errorNode.dataset.role = 'city-error';
+      errorNode.textContent = (error ?? options.errorMessage) ?? '';
+      panel.append(errorNode);
+    }
+    root.replaceChildren(panel);
+  }
+
+  render();
+  return { destroy(): void {} };
+}

@@ -1,48 +1,43 @@
-# Task atual: T08 — Cidade (menus em wireframe) e save
+# Task atual: T09 — Loop e progressão
 
-**Status:** começa depois do merge do PR da T07.
-**Branch:** `task/08-cidade-save`
-**Referência:** `GEMINI.md` (fluxo, regras e **divisão do trabalho**: telas em wireframe, sem CSS), `ROADMAP.md`, `docs/GDD.md` seções 3, 5.6 e 5.7, `LOG.md`.
+**Status:** começa depois do merge do PR da T08.
+**Branch:** `task/09-loop-progressao`
+**Referência:** `GEMINI.md` (fluxo, regras e divisão do trabalho), `ROADMAP.md`, `docs/GDD.md` seções 3, 5.1–5.7 e 6, `LOG.md`, `TASK_ATUAL.md` da T08.
 
 ## Objetivo
-Substituir o loop direto de “Nova run” por uma cidade persistente com menus DOM para ferreiro, torre do mago, melhorias da loja e entrada da dungeon. Adicionar save/load versionado em `localStorage`, mantendo o perfil, a run em andamento e um combate em andamento serializáveis e restauráveis.
+Fechar o loop persistente Cidade → dungeon → mochila → loja → cidade, usando os comandos puros e o save da T08. Implementar a progressão entre dungeons em JSON e completar o conteúdo jogável da Cripta até o chefe, sem acoplar a lógica à futura cidade 3D.
 
-## 1. Fluxo da cidade (`src/engine/city.ts` e `src/ui/city/screen.ts`)
-- Criar um estado puro e serializável para a cidade, com a tela atual e os menus abertos. Nenhuma regra de preço, custo, limite ou desbloqueio fica no código: criar ou ampliar JSONs em `src/data/` para cartas vendidas, remoção de cartas, melhorias da mochila/vitrine e dungeons desbloqueáveis.
-- Depois de `Encerrar loja`, aplicar o resultado ao `ProfileState` e abrir a cidade. O resumo da run fica acessível dentro do fluxo da cidade; não deve haver um botão que reinicie diretamente a dungeon a partir do resumo.
-- O botão “Portão da dungeon” abre a seleção de dungeon e inicia uma nova run com o `ProfileState` atualizado. A cidade passa a ser o ponto de entrada da primeira run e de todas as seguintes.
-- Criar menus DOM wireframe para:
-  - **Ferreiro:** listar cartas de ataque/defesa disponíveis, mostrar preço em ouro e comprar se o perfil tiver ouro.
-  - **Torre do mago:** listar cartas de habilidade, permitir remover uma carta do baralho e mostrar o custo em ouro.
-  - **Melhorias:** aumentar mochila e vitrine usando definições de melhoria em JSON, com níveis, limites e custos vindos dos dados.
-  - **Portão:** listar dungeons desbloqueadas e iniciar uma run.
-- Toda ação deve ser um comando puro do motor, retornar cópia do estado e um motivo de falha explícito quando a fase, carta, melhoria, dungeon ou ouro forem inválidos.
-- A tela nova deve usar HTML semântico, textos em português, botões funcionais e `data-*` para a arte: `[data-phase="city"]`, `[data-menu]`, `[data-building]`, `[data-card-id]`, `[data-dungeon-id]`, `[data-upgrade-id]`, `[data-cost]`, `[data-action]` e `[data-disabled-reason]`. Não editar CSS, `src/ui/palette.ts`, `src/ui/art/**` ou markup visual existente.
+## 1. Loop completo (`src/engine/run.ts`, `src/engine/city.ts`, controladores)
+- O Portão inicia uma run apenas para uma dungeon desbloqueada, usando o `ProfileState` atual.
+- Uma vitória percorre mapa → recompensa → mochila/loot → aplicar resultado ao perfil → loja → `Encerrar loja` → cidade.
+- Uma derrota aplica somente o ouro permitido, perde mochila e cartas temporárias, e volta à cidade sem abrir a loja.
+- O resumo de vitória/derrota continua acessível na cidade; não criar botão de “Nova run” que pule o Portão.
+- O perfil usado pela nova run deve refletir cartas compradas/removidas, melhorias, ouro, estoque e os desbloqueios feitos antes dela.
+- Cada transição deve manter cópias imutáveis e salvar o snapshot no ponto correto; refresh em qualquer etapa deve continuar naquela etapa sem duplicar recompensas, itens ou ouro.
+- A UI continua DOM/CSS 2D ou wireframe nos controladores existentes. Não alterar CSS, `palette.ts`, `art/**`, `render.ts` visual existente ou criar a cidade 3D.
 
-## 2. Save versionado (`src/engine/save.ts` e controlador da UI)
-- Definir um envelope serializável com um campo `version` inteiro obrigatório. A versão deve acompanhar `ProfileState`, a cidade, a loja se estiver aberta e a `RunState` se houver uma run em andamento.
-- O save precisa guardar e restaurar:
-  - `ProfileState`, incluindo `deck`, `gold`, `stock` e `backpackSlots`;
-  - a cidade e o menu/tela atual;
-  - a run em progresso, incluindo mapa, RNG, mochila, recompensas pendentes, escolhas de loot e todos os campos da fase atual;
-  - um combate em progresso dentro de `RunState.pending.combat`, com mão, compra, descarte, inimigos, HP, energia, bloqueio, status, intenção e `rngState` restauráveis.
-- Hoje o combate em andamento vive só no controlador da UI (`src/ui/run/screen.ts`) e o `RunState.pending.combat` guarda o estado inicial. Depois de cada `playCard`/`endTurn`, grave o `CombatState` atual em `RunState.pending.combat` (função pura no motor, por exemplo `updateRunCombat(run, combat)`), para o save pegar o combate de verdade.
-- Criar funções puras para serializar, validar a versão, restaurar e migrar versões conhecidas. JSON inválido, versão desconhecida ou referências de dados inexistentes devem produzir erro controlado e manter o perfil novo intacto.
-- O adaptador de `localStorage` fica em `src/ui/` e não deve ser importado pelo motor. Usar uma chave única definida em dados/configuração, sem login, analytics ou coleta de dados.
-- Salvar ao fim de cada etapa do loop e depois de cada ação que altere o perfil, a cidade, a loja ou a run; carregar antes de abrir a cidade. Um refresh durante combate deve continuar no mesmo combate, não reiniciá-lo.
+## 2. Progressão em dados (`src/data/`)
+- Ampliar `dungeons.json` com as dungeons previstas no GDD/roadmap e suas condições de desbloqueio, sempre declaradas em JSON.
+- Usar uma definição de progressão em JSON quando a condição não couber em `Dungeon.unlock`; não duplicar custos, requisitos, HP, ouro, drops ou limites no TypeScript.
+- Manter a Cripta como primeira dungeon e completar sua tabela de encontros, nós, drops, eventos, fogueira e chefe usando os IDs já validados pelo carregador.
+- Adicionar somente cartas, inimigos, itens, eventos e recompensas necessários ao conteúdo da Cripta. Toda referência cruzada inválida deve falhar no carregamento/teste.
+- A progressão deve ser determinística com o RNG serializável e compatível com saves da versão atual e migrações conhecidas.
 
 ## 3. Testes
-- `city.test.ts`: estado inicial, navegação entre cidade e menus, compra com/s em ouro, remoção de carta, melhorias com limite, dungeon bloqueada/desbloqueada, cópias e falhas por fase.
-- `save.test.ts`: round-trip completo de `ProfileState`, cidade, loja e `RunState`; versão obrigatória; JSON inválido; versão desconhecida; migração de uma versão anterior; referências inválidas.
-- Fixture de combate em andamento: serializar e restaurar `RunState` com `pending.kind === 'combat'`, continuar uma ação e obter o mesmo estado que sem interromper o save.
-- Testar o fluxo UI/controlador sem acesso direto ao motor de `localStorage`: cidade após loja, Portão → nova run, refresh simulado no combate e retorno ao mesmo menu.
-- Validar que nenhum número de balanceamento de ferreiro, mago, melhoria, save ou desbloqueio foi duplicado no TypeScript quando deveria estar em JSON.
+- Fixture de loop completo: cidade → Portão → run → vitória → loot → loja → cidade → nova run com o perfil atualizado.
+- Fixture de derrota: mochila perdida, ouro correto, estoque/baralho permanentes preservados e retorno à cidade sem loja.
+- Testar que uma recompensa, drop, venda ou desbloqueio não é aplicado duas vezes após restaurar o snapshot em cada transição.
+- Testar dungeon bloqueada/desbloqueada com suas condições vindas exclusivamente dos JSONs.
+- Testar todas as referências novas de cartas, inimigos, itens, eventos, drops e encontros da Cripta.
+- Testar determinismo com a mesma seed e round-trip do save em mapa, mochila, loot, loja e combate.
+- Testar controladores/UI com ações sem acesso direto ao engine de `localStorage`; a futura cena 3D deverá poder chamar os mesmos comandos.
 
 ## 4. Pronto quando
 - `npm run test`, `npm run typecheck` e `npm run build` passam local e no CI.
-- No preview: iniciar pela cidade, abrir os quatro menus, comprar/remover/melhorar quando permitido, atravessar o Portão, jogar uma run, vencer, vender na loja, voltar à cidade e iniciar outra run com o perfil atualizado.
-- Recarregar a página na cidade, na loja, no mapa e durante um combate; em todos os casos o estado salvo deve voltar à mesma etapa, com o mesmo RNG e sem duplicar ou perder itens/cartas.
-- `LOG.md`, `ROADMAP.md` e `TASK_ATUAL.md` atualizados no mesmo PR.
+- No preview, o jogador consegue iniciar pela cidade, atravessar o Portão, concluir ou perder a run, vender/equipar, encerrar a loja e voltar à cidade.
+- A segunda run começa com o perfil atualizado e uma dungeon só aparece como disponível quando a progressão em JSON permitir.
+- Refresh na cidade, mapa, mochila, loot, loja e combate continua do mesmo ponto, sem duplicar estado.
+- `LOG.md`, `ROADMAP.md` e `TASK_ATUAL.md` são atualizados no mesmo PR.
 
 ## 5. Fora do escopo
-Cidade 3D, NPCs, cena da loja, CSS, animação, modelos 3D, funcionários/idle, sincronização em nuvem, login, analytics e qualquer save fora do `localStorage` do navegador.
+Cidade 3D, loja 3D, NPCs, cena, CSS, animação, modelos, áudio, sincronização em nuvem, login, analytics e qualquer save fora do `localStorage`.

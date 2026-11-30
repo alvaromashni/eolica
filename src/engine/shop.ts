@@ -45,6 +45,7 @@ export interface ShopState {
   activeEventId: string | null;
   goldEarned: number;
   soldItemIds: string[];
+  showcaseSize?: number;
   phase: ShopPhase;
   pendingHaggle: PendingHaggle | null;
   lastInteraction: ShopInteraction | null;
@@ -195,6 +196,12 @@ export function validateShopData(data: ShopData): void {
     if (customer.setBonus && !isFiniteNumber(customer.setBonus.multiplier)) {
       errors.push(`Bônus não finito para o cliente "${customer.id}".`);
     }
+    if (customer.haggleInSatisfiedBand) {
+      const { discount } = customer.haggleInSatisfiedBand;
+      if (!isFiniteNumber(discount) || discount < 0 || discount > 1) {
+        errors.push(`Desconto de pechincha inválido para o cliente "${customer.id}".`);
+      }
+    }
   }
 
   for (const event of config.events) {
@@ -261,6 +268,10 @@ function advanceCustomer(state: ShopState): ShopState {
     phase: nextCustomerId === null ? 'finished' : 'selling',
     pendingHaggle: null,
   };
+}
+
+export function getShowcaseSize(shop: ShopState, data: ShopData): number {
+  return shop.showcaseSize ?? data.shop.showcaseSize;
 }
 
 function filterMatches(item: Item, filter: DemandFilter): boolean {
@@ -440,6 +451,7 @@ export function startShop(seed: number, profile: ProfileState, data: ShopData): 
     activeEventId: event?.id ?? null,
     goldEarned: 0,
     soldItemIds: [],
+    showcaseSize: profile.showcaseSlots ?? data.shop.showcaseSize,
     phase: customerQueue.length > 0 ? 'selling' : 'finished',
     pendingHaggle: null,
     lastInteraction: null,
@@ -450,7 +462,7 @@ export function placeItem(shop: ShopState, itemId: string, data: ShopData): Shop
   if (shop.phase !== 'selling') return { ok: false, state: shop, reason: 'wrong_phase' };
   if (!getItem(data, itemId)) return { ok: false, state: shop, reason: 'unknown_item' };
   if (!shop.stock.includes(itemId)) return { ok: false, state: shop, reason: 'item_not_in_stock' };
-  if (shop.showcase.length >= data.shop.showcaseSize) {
+  if (shop.showcase.length >= getShowcaseSize(shop, data)) {
     return { ok: false, state: shop, reason: 'showcase_full' };
   }
   return {
@@ -580,6 +592,42 @@ export function serveCustomer(shop: ShopState, itemId: string, data: ShopData): 
           price,
           ceiling,
           counterOffer: ceiling,
+        },
+        lastInteraction: interaction,
+      },
+      interaction,
+    };
+  }
+
+  const satisfiedHaggle =
+    reaction === 'satisfied' && customer.haggleInSatisfiedBand !== undefined;
+  if (satisfiedHaggle) {
+    const counterOffer = Math.floor(
+      price * (1 - customer.haggleInSatisfiedBand!.discount),
+    );
+    // Para o jogador é uma pechincha: mesmo balão e mesmo fluxo de aceitar/recusar.
+    const interaction = makeInteraction(
+      customer.id,
+      item.id,
+      'haggling',
+      data.shop.reactionText.haggling,
+      price,
+      ceiling,
+      counterOffer,
+      0,
+      false,
+    );
+    return {
+      ok: true,
+      state: {
+        ...shop,
+        rngState: nextRngState,
+        pendingHaggle: {
+          customerId: customer.id,
+          itemId: item.id,
+          price,
+          ceiling,
+          counterOffer,
         },
         lastInteraction: interaction,
       },

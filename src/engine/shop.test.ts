@@ -87,6 +87,7 @@ const CUSTOMERS: Customer[] = [
     priceMultiplier: 0.9,
     accepts: { tags: ['arma', 'armadura'], tagMode: 'any' },
     haggles: true,
+    haggleInSatisfiedBand: { discount: 0.1 },
   },
   {
     id: 'mago',
@@ -379,6 +380,49 @@ describe('economia da loja', () => {
     expect(instant.ok).toBe(true);
     if (!instant.ok) return;
     expect(instant.interaction?.reaction).toBe('instant_buy');
+  });
+
+  it('Aventureiro faz contraproposta com desconto quando a reação seria satisfeita', () => {
+    const data = makeData();
+    let shop = forCustomer(
+      expose(startShop(30, makeProfile(['armadura_comum']), data), 'armadura_comum', data),
+      'aventureiro',
+    );
+    const priced = setPrice(shop, 'armadura_comum', 35, data);
+    expect(priced.ok).toBe(true);
+    if (!priced.ok) return;
+    shop = priced.state;
+
+    const served = serveCustomer(shop, 'armadura_comum', data);
+    expect(served.ok).toBe(true);
+    if (!served.ok) return;
+    expect(served.interaction?.reaction).toBe('haggling');
+    expect(served.interaction?.counterOffer).toBe(31);
+    expect(served.state.pendingHaggle?.counterOffer).toBe(31);
+    expect(served.state.goldEarned).toBe(0);
+
+    const accepted = resolveHaggle(served.state, true, data);
+    expect(accepted.ok).toBe(true);
+    if (!accepted.ok) return;
+    expect(accepted.state.goldEarned).toBe(31);
+    expect(accepted.state.showcase).toEqual([]);
+  });
+
+  it('Aventureiro compra instantaneamente abaixo da faixa satisfeita sem pechinchar', () => {
+    const data = makeData();
+    const shop = forCustomer(
+      expose(startShop(32, makeProfile(['armadura_comum']), data), 'armadura_comum', data),
+      'aventureiro',
+    );
+    const priced = setPrice(shop, 'armadura_comum', 30, data);
+    expect(priced.ok).toBe(true);
+    if (!priced.ok) return;
+    const served = serveCustomer(priced.state, 'armadura_comum', data);
+    expect(served.ok).toBe(true);
+    if (!served.ok) return;
+    expect(served.interaction?.reaction).toBe('instant_buy');
+    expect(served.state.pendingHaggle).toBeNull();
+    expect(served.state.goldEarned).toBe(30);
   });
 
   it('filtra o evento de demanda e mantém o modificador fora do filtro', () => {
