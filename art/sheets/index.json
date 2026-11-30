@@ -1,0 +1,86 @@
+[
+  {
+    "id": "kit_parede",
+    "titulo": "Parede",
+    "grupo": "Kit modular (P1)",
+    "tris": 150,
+    "arquivo": "art/sheets/kit_parede.svg"
+  },
+  {
+    "id": "kit_parede_janela",
+    "titulo": "Parede com janela",
+    "grupo": "Kit modular (P1)",
+    "tris": 150,
+    "arquivo": "art/sheets/kit_parede_janela.svg"
+  },
+  {
+    "id": "kit_parede_porta",
+    "titulo": "Parede com porta",
+    "grupo": "Kit modular (P1)",
+    "tris": 150,
+    "arquivo": "art/sheets/kit_parede_porta.svg"
+  },
+  {
+    "id": "kit_canto",
+    "titulo": "Canto (pilar)",
+    "grupo": "Kit modular (P1)",
+    "tris": 60,
+    "arquivo": "art/sheets/kit_canto.svg"
+  },
+  {
+    "id": "kit_telhado_2m",
+    "titulo": "Telhado (uma água)",
+    "grupo": "Kit modular (P1)",
+    "tris": 120,
+    "arquivo": "art/sheets/kit_telhado_2m.svg"
+  },
+  {
+    "id": "kit_telhado_ponta",
+    "titulo": "Empena (ponta do telhado)",
+    "grupo": "Kit modular (P1)",
+    "tris": 40,
+    "arquivo": "art/sheets/kit_telhado_ponta.svg"
+  },
+  {
+    "id": "kit_chao_rua",
+    "titulo": "Chão da rua (calçamento)",
+    "grupo": "Kit modular (P1)",
+    "tris": 150,
+    "arquivo": "art/sheets/kit_chao_rua.svg"
+  },
+  {
+    "id": "kit_calcada",
+    "titulo": "Calçada (meio-fio)",
+    "grupo": "Kit modular (P1)",
+    "tris": 40,
+    "arquivo": "art/sheets/kit_calcada.svg"
+  },
+  {
+    "id": "npc_nobre",
+    "titulo": "Nobre",
+    "grupo": "Clientes (P1)",
+    "tris": 400,
+    "arquivo": "art/sheets/npc_nobre.svg"
+  },
+  {
+    "id": "npc_aventureiro",
+    "titulo": "Aventureiro",
+    "grupo": "Clientes (P1)",
+    "tris": 400,
+    "arquivo": "art/sheets/npc_aventureiro.svg"
+  },
+  {
+    "id": "npc_mago",
+    "titulo": "Mago",
+    "grupo": "Clientes (P1)",
+    "tris": 400,
+    "arquivo": "art/sheets/npc_mago.svg"
+  },
+  {
+    "id": "npc_colecionador",
+    "titulo": "Colecionador",
+    "grupo": "Clientes (P1)",
+    "tris": 400,
+    "arquivo": "art/sheets/npc_colecionador.svg"
+  }
+]

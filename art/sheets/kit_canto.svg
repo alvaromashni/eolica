@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 738" width="760" height="738" font-family="Alegreya Sans, Segoe UI, sans-serif">
+<rect width="760" height="738" fill="#f3e6c8"/>
+<text x="40" y="48" font-size="34" font-weight="800" fill="#1a1220">Canto (pilar)</text>
+<text x="40" y="78" font-size="17" fill="#5a3a2a">kit_canto.glb · Kit modular (P1) · até 60 triângulos · grade de 0,5 m · escala 120 px/m</text>
+<line x1="40.0" y1="110.0" x2="40.0" y2="470.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="100.0" y1="110.0" x2="100.0" y2="470.0" stroke="#c9b99a" stroke-width="0.7"/>
+<line x1="40.0" y1="470.0" x2="88.0" y2="470.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="40.0" y1="410.0" x2="88.0" y2="410.0" stroke="#c9b99a" stroke-width="0.7"/>
+<line x1="40.0" y1="350.0" x2="88.0" y2="350.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="40.0" y1="290.0" x2="88.0" y2="290.0" stroke="#c9b99a" stroke-width="0.7"/>
+<line x1="40.0" y1="230.0" x2="88.0" y2="230.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="40.0" y1="170.0" x2="88.0" y2="170.0" stroke="#c9b99a" stroke-width="0.7"/>
+<line x1="40.0" y1="110.0" x2="88.0" y2="110.0" stroke="#c9b99a" stroke-width="1.4"/>
+<rect x="46.0" y="110.0" width="36.0" height="312.0" fill="#5a3a2a" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="40.0" y="422.0" width="48.0" height="48.0" fill="#948a7e" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="73.6" y="422.0" width="14.4" height="48.0" fill="#6b6259" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<text x="40.0" y="498.0" font-size="16" font-weight="800" fill="#1a1220">FRENTE</text>
+<text x="40.0" y="518.0" font-size="14" fill="#5a3a2a">0.4 × 3 m</text>
+<line x1="220.0" y1="110.0" x2="220.0" y2="470.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="280.0" y1="110.0" x2="280.0" y2="470.0" stroke="#c9b99a" stroke-width="0.7"/>
+<line x1="220.0" y1="470.0" x2="268.0" y2="470.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="220.0" y1="410.0" x2="268.0" y2="410.0" stroke="#c9b99a" stroke-width="0.7"/>
+<line x1="220.0" y1="350.0" x2="268.0" y2="350.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="220.0" y1="290.0" x2="268.0" y2="290.0" stroke="#c9b99a" stroke-width="0.7"/>
+<line x1="220.0" y1="230.0" x2="268.0" y2="230.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="220.0" y1="170.0" x2="268.0" y2="170.0" stroke="#c9b99a" stroke-width="0.7"/>
+<line x1="220.0" y1="110.0" x2="268.0" y2="110.0" stroke="#c9b99a" stroke-width="1.4"/>
+<rect x="226.0" y="110.0" width="36.0" height="312.0" fill="#5a3a2a" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="220.0" y="422.0" width="48.0" height="48.0" fill="#948a7e" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="253.6" y="422.0" width="14.4" height="48.0" fill="#6b6259" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<text x="220.0" y="498.0" font-size="16" font-weight="800" fill="#1a1220">LADO</text>
+<text x="220.0" y="518.0" font-size="14" fill="#5a3a2a">0.4 × 3 m</text>
+<line x1="400.0" y1="422.0" x2="400.0" y2="470.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="460.0" y1="422.0" x2="460.0" y2="470.0" stroke="#c9b99a" stroke-width="0.7"/>
+<line x1="400.0" y1="470.0" x2="448.0" y2="470.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="400.0" y1="410.0" x2="448.0" y2="410.0" stroke="#c9b99a" stroke-width="0.7"/>
+<rect x="400.0" y="422.0" width="48.0" height="48.0" fill="#948a7e" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="406.0" y="428.0" width="36.0" height="36.0" fill="#5a3a2a" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<text x="400.0" y="498.0" font-size="16" font-weight="800" fill="#1a1220">TOPO</text>
+<text x="400.0" y="518.0" font-size="14" fill="#5a3a2a">0.4 × 0.4 m</text>
+<text x="40" y="554.0" font-size="16" font-weight="800" fill="#1a1220">CORES (células do art/palette.png)</text>
+<rect x="40" y="570.0" width="20" height="18" fill="#5a3a2a" stroke="#1a1220" stroke-width="2"/>
+<text x="68" y="584.0" font-size="15" fill="#1a1220">madeira_escura</text>
+<rect x="220" y="570.0" width="20" height="18" fill="#948a7e" stroke="#1a1220" stroke-width="2"/>
+<text x="248" y="584.0" font-size="15" fill="#1a1220">pedra</text>
+<rect x="400" y="570.0" width="20" height="18" fill="#6b6259" stroke="#1a1220" stroke-width="2"/>
+<text x="428" y="584.0" font-size="15" fill="#1a1220">pedra_sombra</text>
+<text x="40" y="630.0" font-size="16" font-weight="800" fill="#1a1220">NOTAS</text>
+<text x="40" y="656.0" font-size="15" fill="#1a1220">• Origem: centro da base, no chão</text>
+<text x="40" y="680.0" font-size="15" fill="#1a1220">• pilar de 0,3 × 0,3 × 3 m</text>
+<text x="40" y="704.0" font-size="15" fill="#1a1220">• base de pedra de 0,4 m</text>
+</svg>

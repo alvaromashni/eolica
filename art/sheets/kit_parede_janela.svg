@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 764" width="800" height="764" font-family="Alegreya Sans, Segoe UI, sans-serif">
+<rect width="800" height="764" fill="#f3e6c8"/>
+<text x="40" y="48" font-size="34" font-weight="800" fill="#1a1220">Parede com janela</text>
+<text x="40" y="78" font-size="17" fill="#5a3a2a">kit_parede_janela.glb · Kit modular (P1) · até 150 triângulos · grade de 0,5 m · escala 120 px/m</text>
+<line x1="40.0" y1="110.0" x2="40.0" y2="470.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="100.0" y1="110.0" x2="100.0" y2="470.0" stroke="#c9b99a" stroke-width="0.7"/>
+<line x1="160.0" y1="110.0" x2="160.0" y2="470.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="220.0" y1="110.0" x2="220.0" y2="470.0" stroke="#c9b99a" stroke-width="0.7"/>
+<line x1="280.0" y1="110.0" x2="280.0" y2="470.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="40.0" y1="470.0" x2="280.0" y2="470.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="40.0" y1="410.0" x2="280.0" y2="410.0" stroke="#c9b99a" stroke-width="0.7"/>
+<line x1="40.0" y1="350.0" x2="280.0" y2="350.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="40.0" y1="290.0" x2="280.0" y2="290.0" stroke="#c9b99a" stroke-width="0.7"/>
+<line x1="40.0" y1="230.0" x2="280.0" y2="230.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="40.0" y1="170.0" x2="280.0" y2="170.0" stroke="#c9b99a" stroke-width="0.7"/>
+<line x1="40.0" y1="110.0" x2="280.0" y2="110.0" stroke="#c9b99a" stroke-width="1.4"/>
+<rect x="40.0" y="110.0" width="240.0" height="360.0" fill="#e8d9bc" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="40.0" y="110.0" width="18.0" height="360.0" fill="#5a3a2a" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="262.0" y="110.0" width="18.0" height="360.0" fill="#5a3a2a" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="40.0" y="452.0" width="240.0" height="18.0" fill="#5a3a2a" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="40.0" y="320.0" width="240.0" height="18.0" fill="#5a3a2a" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="40.0" y="110.0" width="240.0" height="18.0" fill="#5a3a2a" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="100.0" y="188.0" width="120.0" height="144.0" fill="#5a3a2a" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="112.0" y="200.0" width="96.0" height="120.0" fill="#ffd27a" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="156.4" y="200.0" width="7.2" height="120.0" fill="#5a3a2a" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="112.0" y="256.4" width="96.0" height="7.2" fill="#5a3a2a" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<text x="40.0" y="498.0" font-size="16" font-weight="800" fill="#1a1220">FRENTE</text>
+<text x="40.0" y="518.0" font-size="14" fill="#5a3a2a">2 × 3 m</text>
+<line x1="340.0" y1="110.0" x2="340.0" y2="470.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="340.0" y1="470.0" x2="364.0" y2="470.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="340.0" y1="410.0" x2="364.0" y2="410.0" stroke="#c9b99a" stroke-width="0.7"/>
+<line x1="340.0" y1="350.0" x2="364.0" y2="350.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="340.0" y1="290.0" x2="364.0" y2="290.0" stroke="#c9b99a" stroke-width="0.7"/>
+<line x1="340.0" y1="230.0" x2="364.0" y2="230.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="340.0" y1="170.0" x2="364.0" y2="170.0" stroke="#c9b99a" stroke-width="0.7"/>
+<line x1="340.0" y1="110.0" x2="364.0" y2="110.0" stroke="#c9b99a" stroke-width="1.4"/>
+<rect x="340.0" y="110.0" width="24.0" height="360.0" fill="#b9a27e" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="340.0" y="452.0" width="24.0" height="18.0" fill="#5a3a2a" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="340.0" y="320.0" width="24.0" height="18.0" fill="#5a3a2a" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="340.0" y="110.0" width="24.0" height="18.0" fill="#5a3a2a" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<text x="340.0" y="498.0" font-size="16" font-weight="800" fill="#1a1220">LADO</text>
+<text x="340.0" y="518.0" font-size="14" fill="#5a3a2a">0.2 × 3 m</text>
+<line x1="520.0" y1="446.0" x2="520.0" y2="470.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="580.0" y1="446.0" x2="580.0" y2="470.0" stroke="#c9b99a" stroke-width="0.7"/>
+<line x1="640.0" y1="446.0" x2="640.0" y2="470.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="700.0" y1="446.0" x2="700.0" y2="470.0" stroke="#c9b99a" stroke-width="0.7"/>
+<line x1="760.0" y1="446.0" x2="760.0" y2="470.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="520.0" y1="470.0" x2="760.0" y2="470.0" stroke="#c9b99a" stroke-width="1.4"/>
+<rect x="520.0" y="446.0" width="240.0" height="24.0" fill="#b9a27e" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="520.0" y="446.0" width="18.0" height="24.0" fill="#5a3a2a" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="742.0" y="446.0" width="18.0" height="24.0" fill="#5a3a2a" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<text x="520.0" y="498.0" font-size="16" font-weight="800" fill="#1a1220">TOPO</text>
+<text x="520.0" y="518.0" font-size="14" fill="#5a3a2a">2 × 0.2 m</text>
+<text x="40" y="554.0" font-size="16" font-weight="800" fill="#1a1220">CORES (células do art/palette.png)</text>
+<rect x="40" y="570.0" width="20" height="18" fill="#ffd27a" stroke="#1a1220" stroke-width="2"/>
+<text x="68" y="584.0" font-size="15" fill="#1a1220">lampiao</text>
+<rect x="220" y="570.0" width="20" height="18" fill="#5a3a2a" stroke="#1a1220" stroke-width="2"/>
+<text x="248" y="584.0" font-size="15" fill="#1a1220">madeira_escura</text>
+<rect x="400" y="570.0" width="20" height="18" fill="#e8d9bc" stroke="#1a1220" stroke-width="2"/>
+<text x="428" y="584.0" font-size="15" fill="#1a1220">reboco</text>
+<rect x="580" y="570.0" width="20" height="18" fill="#b9a27e" stroke="#1a1220" stroke-width="2"/>
+<text x="608" y="584.0" font-size="15" fill="#1a1220">reboco_sombra</text>
+<text x="40" y="630.0" font-size="16" font-weight="800" fill="#1a1220">NOTAS</text>
+<text x="40" y="656.0" font-size="15" fill="#1a1220">• Origem: canto inferior esquerdo da face da frente, no chão</text>
+<text x="40" y="680.0" font-size="15" fill="#1a1220">• vão 0,8 × 1,0 m, peitoril a 1,25 m</text>
+<text x="40" y="704.0" font-size="15" fill="#1a1220">• vidro em lampiao com emissão 0,3</text>
+<text x="40" y="728.0" font-size="15" fill="#1a1220">• cruz de madeira de 6 cm</text>
+</svg>

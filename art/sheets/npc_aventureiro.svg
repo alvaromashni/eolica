@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 816" width="760" height="816" font-family="Alegreya Sans, Segoe UI, sans-serif">
+<rect width="760" height="816" fill="#f3e6c8"/>
+<text x="40" y="48" font-size="34" font-weight="800" fill="#1a1220">Aventureiro</text>
+<text x="40" y="78" font-size="17" fill="#5a3a2a">npc_aventureiro.glb · Clientes (P1) · até 400 triângulos · grade de 0,5 m · escala 180 px/m</text>
+<line x1="40.0" y1="110.0" x2="40.0" y2="470.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="130.0" y1="110.0" x2="130.0" y2="470.0" stroke="#c9b99a" stroke-width="0.7"/>
+<line x1="220.0" y1="110.0" x2="220.0" y2="470.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="40.0" y1="470.0" x2="220.0" y2="470.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="40.0" y1="380.0" x2="220.0" y2="380.0" stroke="#c9b99a" stroke-width="0.7"/>
+<line x1="40.0" y1="290.0" x2="220.0" y2="290.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="40.0" y1="200.0" x2="220.0" y2="200.0" stroke="#c9b99a" stroke-width="0.7"/>
+<line x1="40.0" y1="110.0" x2="220.0" y2="110.0" stroke="#c9b99a" stroke-width="1.4"/>
+<polygon points="76.0,466.4 184.0,466.4 166.0,277.4 94.0,277.4" fill="#4f6e3a" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="92.2" y="329.6" width="75.6" height="10.8" fill="#8a5a3c" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="70.6" y="286.4" width="18.0" height="90.0" fill="#4f6e3a" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="171.4" y="286.4" width="18.0" height="90.0" fill="#4f6e3a" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="70.6" y="372.8" width="16.2" height="16.2" fill="#e4b48c" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="173.2" y="372.8" width="16.2" height="16.2" fill="#e4b48c" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<ellipse cx="130.0" cy="241.4" rx="34.2" ry="34.2" fill="#e4b48c" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<ellipse cx="142.6" cy="245.0" rx="10.8" ry="21.6" fill="#b9845f" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="114.7" y="232.4" width="6.3" height="9.0" fill="#2e2a33" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="139.0" y="232.4" width="6.3" height="9.0" fill="#2e2a33" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="83.2,257.6 176.8,257.6 130.0,182.0" fill="#4f6e3a" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<ellipse cx="130.0" cy="245.0" rx="27.0" ry="23.4" fill="#e4b48c" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<text x="40.0" y="498.0" font-size="16" font-weight="800" fill="#1a1220">FRENTE</text>
+<text x="40.0" y="518.0" font-size="14" fill="#5a3a2a">1 × 2 m</text>
+<line x1="280.0" y1="110.0" x2="280.0" y2="470.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="370.0" y1="110.0" x2="370.0" y2="470.0" stroke="#c9b99a" stroke-width="0.7"/>
+<line x1="460.0" y1="110.0" x2="460.0" y2="470.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="280.0" y1="470.0" x2="460.0" y2="470.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="280.0" y1="380.0" x2="460.0" y2="380.0" stroke="#c9b99a" stroke-width="0.7"/>
+<line x1="280.0" y1="290.0" x2="460.0" y2="290.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="280.0" y1="200.0" x2="460.0" y2="200.0" stroke="#c9b99a" stroke-width="0.7"/>
+<line x1="280.0" y1="110.0" x2="460.0" y2="110.0" stroke="#c9b99a" stroke-width="1.4"/>
+<polygon points="316.0,466.4 424.0,466.4 406.0,277.4 334.0,277.4" fill="#4f6e3a" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="359.2" y="286.4" width="21.6" height="90.0" fill="#4f6e3a" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="361.9" y="372.8" width="16.2" height="16.2" fill="#e4b48c" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<ellipse cx="370.0" cy="241.4" rx="34.2" ry="34.2" fill="#e4b48c" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="400.6" y="241.4" width="9.0" height="9.0" fill="#b9845f" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="316.0,263.0 409.6,263.0 362.8,182.0" fill="#4f6e3a" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="287.2" y="286.4" width="32.4" height="75.6" fill="#8a5a3c" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="287.2" y="309.8" width="32.4" height="7.2" fill="#5a3a2a" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<text x="280.0" y="498.0" font-size="16" font-weight="800" fill="#1a1220">LADO</text>
+<text x="280.0" y="518.0" font-size="14" fill="#5a3a2a">1 × 2 m</text>
+<text x="40" y="554.0" font-size="16" font-weight="800" fill="#1a1220">CORES (células do art/palette.png)</text>
+<rect x="40" y="570.0" width="20" height="18" fill="#2e2a33" stroke="#1a1220" stroke-width="2"/>
+<text x="68" y="584.0" font-size="15" fill="#1a1220">ferro</text>
+<rect x="220" y="570.0" width="20" height="18" fill="#8a5a3c" stroke="#1a1220" stroke-width="2"/>
+<text x="248" y="584.0" font-size="15" fill="#1a1220">madeira</text>
+<rect x="400" y="570.0" width="20" height="18" fill="#5a3a2a" stroke="#1a1220" stroke-width="2"/>
+<text x="428" y="584.0" font-size="15" fill="#1a1220">madeira_escura</text>
+<rect x="580" y="570.0" width="20" height="18" fill="#e4b48c" stroke="#1a1220" stroke-width="2"/>
+<text x="608" y="584.0" font-size="15" fill="#1a1220">pele</text>
+<rect x="40" y="596.0" width="20" height="18" fill="#b9845f" stroke="#1a1220" stroke-width="2"/>
+<text x="68" y="610.0" font-size="15" fill="#1a1220">pele_sombra</text>
+<rect x="220" y="596.0" width="20" height="18" fill="#4f6e3a" stroke="#1a1220" stroke-width="2"/>
+<text x="248" y="610.0" font-size="15" fill="#1a1220">tecido_verde</text>
+<text x="40" y="656.0" font-size="16" font-weight="800" fill="#1a1220">NOTAS</text>
+<text x="40" y="682.0" font-size="15" fill="#1a1220">• Origem: pés no chão, centro do corpo (objeto corpo); cabeça com origem na base do pescoço</text>
+<text x="40" y="706.0" font-size="15" fill="#1a1220">• capuz pontudo; mochila nas costas</text>
+<text x="40" y="730.0" font-size="15" fill="#1a1220">• dois objetos no .glb: corpo e cabeca (sem rig)</text>
+<text x="40" y="754.0" font-size="15" fill="#1a1220">• braços em objetos à parte (braco_e, braco_d) com pivô no ombro</text>
+<text x="40" y="778.0" font-size="15" fill="#1a1220">• altura total 1,6 m (sem chapéu)</text>
+</svg>

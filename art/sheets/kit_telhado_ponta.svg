@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 704" width="1920" height="704" font-family="Alegreya Sans, Segoe UI, sans-serif">
+<rect width="1920" height="704" fill="#f3e6c8"/>
+<text x="40" y="48" font-size="34" font-weight="800" fill="#1a1220">Empena (ponta do telhado)</text>
+<text x="40" y="78" font-size="17" fill="#5a3a2a">kit_telhado_ponta.glb · Kit modular (P1) · até 40 triângulos · grade de 0,5 m · escala 200 px/m</text>
+<line x1="40.0" y1="110.0" x2="40.0" y2="410.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="140.0" y1="110.0" x2="140.0" y2="410.0" stroke="#c9b99a" stroke-width="0.7"/>
+<line x1="240.0" y1="110.0" x2="240.0" y2="410.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="340.0" y1="110.0" x2="340.0" y2="410.0" stroke="#c9b99a" stroke-width="0.7"/>
+<line x1="440.0" y1="110.0" x2="440.0" y2="410.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="540.0" y1="110.0" x2="540.0" y2="410.0" stroke="#c9b99a" stroke-width="0.7"/>
+<line x1="640.0" y1="110.0" x2="640.0" y2="410.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="740.0" y1="110.0" x2="740.0" y2="410.0" stroke="#c9b99a" stroke-width="0.7"/>
+<line x1="840.0" y1="110.0" x2="840.0" y2="410.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="40.0" y1="410.0" x2="840.0" y2="410.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="40.0" y1="310.0" x2="840.0" y2="310.0" stroke="#c9b99a" stroke-width="0.7"/>
+<line x1="40.0" y1="210.0" x2="840.0" y2="210.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="40.0" y1="110.0" x2="840.0" y2="110.0" stroke="#c9b99a" stroke-width="0.7"/>
+<polygon points="40.0,410.0 840.0,410.0 440.0,130.0" fill="#e8d9bc" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="40.0" y="386.0" width="800.0" height="24.0" fill="#5a3a2a" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="420.0" y="130.0" width="40.0" height="280.0" fill="#5a3a2a" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="416.0" y="110.0" width="48.0" height="40.0" fill="#5a3a2a" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<text x="40.0" y="438.0" font-size="16" font-weight="800" fill="#1a1220">FRENTE</text>
+<text x="40.0" y="458.0" font-size="14" fill="#5a3a2a">4 × 1.5 m</text>
+<line x1="900.0" y1="110.0" x2="900.0" y2="410.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="900.0" y1="410.0" x2="940.0" y2="410.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="900.0" y1="310.0" x2="940.0" y2="310.0" stroke="#c9b99a" stroke-width="0.7"/>
+<line x1="900.0" y1="210.0" x2="940.0" y2="210.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="900.0" y1="110.0" x2="940.0" y2="110.0" stroke="#c9b99a" stroke-width="0.7"/>
+<rect x="900.0" y="130.0" width="40.0" height="280.0" fill="#b9a27e" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="900.0" y="110.0" width="40.0" height="40.0" fill="#5a3a2a" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<text x="900.0" y="438.0" font-size="16" font-weight="800" fill="#1a1220">LADO</text>
+<text x="900.0" y="458.0" font-size="14" fill="#5a3a2a">0.2 × 1.5 m</text>
+<line x1="1080.0" y1="370.0" x2="1080.0" y2="410.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="1180.0" y1="370.0" x2="1180.0" y2="410.0" stroke="#c9b99a" stroke-width="0.7"/>
+<line x1="1280.0" y1="370.0" x2="1280.0" y2="410.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="1380.0" y1="370.0" x2="1380.0" y2="410.0" stroke="#c9b99a" stroke-width="0.7"/>
+<line x1="1480.0" y1="370.0" x2="1480.0" y2="410.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="1580.0" y1="370.0" x2="1580.0" y2="410.0" stroke="#c9b99a" stroke-width="0.7"/>
+<line x1="1680.0" y1="370.0" x2="1680.0" y2="410.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="1780.0" y1="370.0" x2="1780.0" y2="410.0" stroke="#c9b99a" stroke-width="0.7"/>
+<line x1="1880.0" y1="370.0" x2="1880.0" y2="410.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="1080.0" y1="410.0" x2="1880.0" y2="410.0" stroke="#c9b99a" stroke-width="1.4"/>
+<rect x="1080.0" y="370.0" width="800.0" height="40.0" fill="#b9a27e" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<text x="1080.0" y="438.0" font-size="16" font-weight="800" fill="#1a1220">TOPO</text>
+<text x="1080.0" y="458.0" font-size="14" fill="#5a3a2a">4 × 0.2 m</text>
+<text x="40" y="494.0" font-size="16" font-weight="800" fill="#1a1220">CORES (células do art/palette.png)</text>
+<rect x="40" y="510.0" width="20" height="18" fill="#5a3a2a" stroke="#1a1220" stroke-width="2"/>
+<text x="68" y="524.0" font-size="15" fill="#1a1220">madeira_escura</text>
+<rect x="220" y="510.0" width="20" height="18" fill="#e8d9bc" stroke="#1a1220" stroke-width="2"/>
+<text x="248" y="524.0" font-size="15" fill="#1a1220">reboco</text>
+<rect x="400" y="510.0" width="20" height="18" fill="#b9a27e" stroke="#1a1220" stroke-width="2"/>
+<text x="428" y="524.0" font-size="15" fill="#1a1220">reboco_sombra</text>
+<text x="40" y="570.0" font-size="16" font-weight="800" fill="#1a1220">NOTAS</text>
+<text x="40" y="596.0" font-size="15" fill="#1a1220">• Origem: centro da base, no topo da parede (z = 3 m)</text>
+<text x="40" y="620.0" font-size="15" fill="#1a1220">• triângulo de 4 m de base e 1,4 m de altura</text>
+<text x="40" y="644.0" font-size="15" fill="#1a1220">• fecha casas de 4 m de fundo (2 módulos)</text>
+<text x="40" y="668.0" font-size="15" fill="#1a1220">• viga mestra aparente no topo</text>
+</svg>
