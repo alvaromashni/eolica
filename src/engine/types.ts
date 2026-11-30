@@ -146,3 +146,89 @@ export interface RunData extends GameData {
   dungeonsById: ReadonlyMap<string, Dungeon>;
   events: readonly DungeonEvent[];
 }
+
+export type CustomerTagMode = 'any' | 'all';
+
+export interface CustomerAccepts {
+  minRarity?: Rarity;
+  tags?: string[];
+  tagMode?: CustomerTagMode;
+  requiresSet?: boolean;
+}
+
+export interface CustomerSetBonus {
+  kind: 'complete_set';
+  multiplier: number;
+}
+
+export interface Customer {
+  id: string;
+  name: string;
+  priceMultiplier: number;
+  accepts: CustomerAccepts;
+  haggles: boolean;
+  setBonus?: CustomerSetBonus;
+  model?: string;
+}
+
+export interface DemandFilter {
+  tags?: string[];
+  rarities?: Rarity[];
+  sets?: string[];
+}
+
+export interface DemandEvent {
+  id: string;
+  name: string;
+  text: string;
+  modifier: number;
+  filter: DemandFilter;
+}
+
+export type ShopReactionKind =
+  | 'too_expensive'
+  | 'haggling'
+  | 'satisfied'
+  | 'instant_buy'
+  | 'rejected';
+
+export interface ShopConfig {
+  showcaseSize: number;
+  priceRange: {
+    minMultiplier: number;
+    maxMultiplier: number;
+    step: number;
+  };
+  ceilingVariation: {
+    min: number;
+    max: number;
+  };
+  reactionThresholds: {
+    instantBuyMax: number;
+    satisfiedMax: number;
+    hagglingMax: number;
+  };
+  reactionText: Record<ShopReactionKind, string>;
+  rejectionText: string;
+  counterRefusalText: string;
+  customerCount: {
+    min: number;
+    max: number;
+  };
+  customerSelection: {
+    mode: 'uniform' | 'weighted';
+    weights?: Record<string, number>;
+  };
+  rarityOrder: Rarity[];
+  neutralMultiplier: number;
+  defaultEventModifier: number;
+  events: DemandEvent[];
+}
+
+export interface ShopData {
+  itemsById: ReadonlyMap<string, Item>;
+  customers: readonly Customer[];
+  shop: ShopConfig;
+}
+
+export type GameDataWithShop = RunData & ShopData;

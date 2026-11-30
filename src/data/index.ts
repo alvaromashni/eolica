@@ -1,11 +1,13 @@
 import type {
   Card,
   Config,
+  Customer,
   Dungeon,
   DungeonEvent,
   Enemy,
   Item,
   RunData,
+  ShopConfig,
 } from '../engine/types';
 import configJson from './config.json';
 import cardsJson from './cards.json';
@@ -13,6 +15,8 @@ import enemiesJson from './enemies.json';
 import itemsJson from './items.json';
 import dungeonsJson from './dungeons.json';
 import eventsJson from './events.json';
+import customersJson from './customers.json';
+import shopJson from './shop.json';
 
 export const config: Config = configJson as Config;
 export const cards: readonly Card[] = cardsJson as Card[];
@@ -20,6 +24,8 @@ export const enemies: readonly Enemy[] = enemiesJson as Enemy[];
 export const items: readonly Item[] = itemsJson as Item[];
 export const dungeons: readonly Dungeon[] = dungeonsJson as Dungeon[];
 export const events: readonly DungeonEvent[] = eventsJson as DungeonEvent[];
+export const customers: readonly Customer[] = customersJson as Customer[];
+export const shop: ShopConfig = shopJson as ShopConfig;
 
 export const cardsById: ReadonlyMap<string, Card> = new Map(
   cards.map((card) => [card.id, card]),
@@ -41,11 +47,16 @@ export const eventsById: ReadonlyMap<string, DungeonEvent> = new Map(
   events.map((event) => [event.id, event]),
 );
 
-export const gameData: RunData = {
+export const gameData: RunData & {
+  customers: readonly Customer[];
+  shop: ShopConfig;
+} = {
   config,
   cardsById,
   enemiesById,
   itemsById,
   dungeonsById,
   events,
+  customers,
+  shop,
 };
