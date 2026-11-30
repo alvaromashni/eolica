@@ -1,0 +1,92 @@
+/* Tokens de cor e fonte do jogo. Gerado por art/gen_palette.py, ver docs/ARTE.md. Não edite à mão.
+   O theme.css importa este arquivo. Componentes usam só estas variáveis, nunca hex solto. */
+
+:root {
+  /* Dungeon, combate e menus: Cripta em nanquim (DOM 2D) */
+  --ink: #1a1220;
+  --page: #0e0b13;
+  --paper: #f3e6c8;
+  --paper-d: #d9c59e;
+  --text: #efe6d8;
+  --soft: #a99fae;
+  --stone-far: #1e2340;
+  --stone-mid: #2b3358;
+  --stone-near: #3a4570;
+  --floor: #454b6e;
+  --floor-l: #5f668e;
+  --void: #11142a;
+  --torch: #ffb347;
+  --flame: #ff7a2a;
+  --flame-core: #ffe08a;
+  --bone: #efe3c8;
+  --bone-d: #c3b393;
+  --fur: #8a6a8f;
+  --fur-d: #654a6b;
+  --belly: #d9b8c4;
+  --eye: #ffd23f;
+  --cloak: #4f8f5a;
+  --cloak-d: #356b42;
+  --skin: #e4b48c;
+  --skin-d: #c08a66;
+  --wood: #8a5a3c;
+  --wood-d: #5a3a2a;
+  --wood-l: #9c6a48;
+  --lamp: #ffd27a;
+  --steel: #e8eef5;
+  --rust: #b8b2a6;
+  --helm: #6f7590;
+  --atk: #d9483b;
+  --atk-d: #9e2c24;
+  --def: #3f8fd0;
+  --def-d: #25619a;
+  --skl: #9a5fd6;
+  --skl-d: #6a3aa3;
+  --hp: #e04a3f;
+  --block: #4aa3e0;
+  --poison: #8fcf3f;
+  --burn: #ff7a2a;
+  --weak: #b89ad9;
+  --strength: #ff9f43;
+  --gold: #f2b43a;
+
+  /* Raridade: losango da carta e nome do item */
+  --rarity-common: #cfc3ad;
+  --rarity-uncommon: #7fcf6a;
+  --rarity-rare: #5fb0f0;
+  --rarity-legendary: #f2b43a;
+
+  /* Cidade e loja (painéis DOM por cima do 3D) */
+  --town-reboco: #e8d9bc;
+  --town-reboco-sombra: #b9a27e;
+  --town-telha: #cf6a48;
+  --town-telha-sombra: #9c4532;
+  --town-madeira: #8a5a3c;
+  --town-madeira-escura: #5a3a2a;
+  --town-pedra: #948a7e;
+  --town-pedra-sombra: #6b6259;
+  --town-folha: #a8b86a;
+  --town-musgo: #6f8f4e;
+  --town-musgo-escuro: #3f5a3a;
+  --town-terra: #7a5a40;
+  --town-agua: #8fb8c8;
+  --town-pele: #e4b48c;
+  --town-pele-sombra: #b9845f;
+  --town-cabelo: #4a3428;
+  --town-tecido-vinho: #7d2f3f;
+  --town-tecido-azul: #3e5c7a;
+  --town-tecido-verde: #4f6e3a;
+  --town-tecido-creme: #d8c8a0;
+  --town-ouro: #e0a84a;
+  --town-lampiao: #ffd27a;
+  --town-magia: #a879d6;
+  --town-cristal: #7fd0dc;
+  --town-ferro: #2e2a33;
+  --town-ferro-claro: #5a5560;
+  --town-osso: #e6dcc6;
+  --town-sangue: #c8463d;
+
+  /* Fontes (Google Fonts, carregadas no index.html) */
+  --font-display: "Grenze Gotisch", "Palatino Linotype", Georgia, serif;
+  --font-body: "Alegreya Sans", "Segoe UI", system-ui, sans-serif;
+  --font-caps: "Alegreya Sans SC", "Alegreya Sans", system-ui, sans-serif;
+}

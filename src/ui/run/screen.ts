@@ -11,6 +11,7 @@ import {
 } from '../../engine/run';
 import type { RunState } from '../../engine/run';
 import type { RunData } from '../../engine/types';
+import { createCardFace } from '../combat/render';
 import { createCombatScreen } from '../combat/screen';
 import type { CombatScreenHandle } from '../combat/screen';
 import { formatCardType } from '../format';
@@ -237,33 +238,7 @@ export function createRunScreen(
         const card = gameData.cardsById.get(cardId);
         if (!card) continue;
 
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'reward-card';
-        btn.dataset.cardId = card.id;
-
-        const top = document.createElement('div');
-        top.className = 'card-top';
-
-        const cost = document.createElement('span');
-        cost.className = 'card-cost';
-        cost.textContent = String(card.cost);
-
-        const type = document.createElement('span');
-        type.className = 'card-type';
-        type.textContent = formatCardType(card.type);
-
-        top.append(cost, type);
-
-        const name = document.createElement('div');
-        name.className = 'card-name';
-        name.textContent = card.name;
-
-        const desc = document.createElement('p');
-        desc.className = 'card-desc';
-        desc.textContent = card.description;
-
-        btn.append(top, name, desc);
+        const btn = createCardFace(card, 'reward-card');
         btn.addEventListener('click', () => handleChooseReward(card.id));
         grid.append(btn);
       }

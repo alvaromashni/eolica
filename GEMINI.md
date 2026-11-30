@@ -7,6 +7,7 @@ Leia antes de qualquer coisa:
 2. `TASK_ATUAL.md`: a tarefa que você deve fazer agora.
 3. `ROADMAP.md`: a ordem de todas as tarefas.
 4. `LOG.md`: o que já foi feito e decidido.
+5. `docs/ARTE.md`: direção de arte (paleta, fontes, cartas, câmera, luz, juice). Cores só pelas variáveis de `src/ui/palette.css` e `src/ui/palette.ts`, nunca hex solto. Esses dois arquivos são gerados por `art/gen_palette.py`: não edite à mão.
 
 ## Fluxo de trabalho (uma tarefa = um PR)
 
