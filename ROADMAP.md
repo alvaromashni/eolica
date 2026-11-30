@@ -18,10 +18,13 @@ Uma linha = uma tarefa = um PR. Faça em ordem. Detalhes da tarefa em andamento 
 - [ ] **T09 — Loop e progressão.** Cidade → dungeon → mochila → loja → cidade, desbloqueio de dungeons, conteúdo completo da Cripta com chefe.
 
 ## Fase 3 — Mundo 3D
-- [ ] **T10 — Cidade 3D: lógica.** Simulação pura dos NPCs (rotas na avenida, entrar e sair da loja, fila), testável sem Three.js, e a API que a cena vai consumir (`getNpcPositions(t)`, eventos de clique nos prédios → abrir menu).
-- [ ] 🎨 **T10a — Cidade 3D: cena.** Three.js, câmera, luz, caminhada procedural. **Arte.**
-- [ ] **T11 — Loja 3D: lógica.** Fila de clientes ligada à economia da T07: quem entra, o que olha, a reação ao preço, como eventos.
-- [ ] 🎨 **T11a — Loja 3D: cena e balões.** **Arte.**
+> **Câmera (decisão do Alvinho, 30/11):** primeira pessoa andando livre na cidade e na loja, como nas referências da arte. Desktop: WASD + mouse com pointer lock, clique para interagir. Celular: joystick virtual à esquerda, arrastar à direita para olhar, botão de interagir.
+
+- [ ] **T10 — Controle em primeira pessoa: lógica.** Em `src/engine/` (sem Three.js, testável): movimento com velocidade e aceleração vindas do JSON, colisão do jogador contra caixas e cilindros do mapa (`colliders.json` exportado da cena), alcance de interação (o que está na mira e a até N metros), entrada abstrata (`{ move: {x, y}, look: {dx, dy}, interact }`) que o teclado, o mouse e o joystick alimentam igual. Na UI: leitura de teclado, pointer lock e joystick virtual em wireframe.
+- [ ] **T10b — Cidade 3D: lógica.** Simulação pura dos NPCs (rotas na avenida, entrar e sair da loja, desviar do jogador), testável sem Three.js. Interagir com a porta da loja, do ferreiro, da torre e com o portão da dungeon abre o fluxo certo.
+- [ ] 🎨 **T10a — Cidade 3D: cena.** Three.js, luz, céu, vegetação, caminhada procedural, mãos do jogador, hotbar. **Arte.**
+- [ ] **T11 — Loja 3D: lógica.** Ligada à economia da T07: o jogador coloca itens nas prateleiras olhando e clicando, ajusta o preço na etiqueta do item, os clientes entram, andam até o item, reagem ao preço (evento para o balão) e vão ao balcão. Fila e reações como eventos.
+- [ ] 🎨 **T11a — Loja 3D: cena, etiquetas de preço e balões.** **Arte.**
 - [ ] **T12 — Carregamento dos .glb.** Ligar o `preload` da T04 à lista de modelos de `public/models/`. A troca dos placeholders na cena é da arte.
 
 ## Fase 4 — Conteúdo, áudio e juice
@@ -30,4 +33,4 @@ Uma linha = uma tarefa = um PR. Faça em ordem. Detalhes da tarefa em andamento 
 - [ ] **T15 — Áudio.** Efeito em toda ação, trilha da cidade e da dungeon, controle de volume.
 - [ ] **T16 — Funcionários (idle).** Balconista e aprendiz. **Cortável.**
 
-**Ordem de corte se o tempo apertar:** Covil do Dragão, T16, eventos do mapa, menos NPCs na avenida. **Nunca cortar:** combate e loja.
+**Ordem de corte se o tempo apertar:** Covil do Dragão, T16, eventos do mapa, menos NPCs na avenida. Se a primeira pessoa livre atrasar: andar só dentro da loja e a cidade vira um menu. **Nunca cortar:** combate e loja.
