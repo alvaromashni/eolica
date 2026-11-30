@@ -3,6 +3,8 @@
 Entradas mais recentes no topo. Modelo de entrada no `GEMINI.md`.
 
 ## Ideias e pendências
+- Balanceamento (teste com robô simples em 300 runs da T05: 95% de vitórias, mortes quase só no chefe). Sugestão: Rei Ossudo 90 → 120 HP, Cavaleiro Ossudo 48 → 60, fogueira 30% → 25%. Decisão do Alvinho.
+- T08 (save): o combate em andamento não fica no `RunState`. Salvar no meio do combate volta ao começo dele. Decidir se salva o combate também.
 - ⏳ Item equipado vira carta ou relíquia? Usando **carta** até decisão do Alvinho.
 - ⏳ Datas e tema da temporada da VibeJam: conferir em vibejam.dev.
 - ⏳ Nome do jogo.
