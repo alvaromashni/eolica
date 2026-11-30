@@ -62,6 +62,7 @@ Adicione exatamente isto. São números de partida, o Alvinho balanceia depois.
 ## 5. UI funcional em wireframe (`src/ui/run/` e `src/ui/map/`)
 O visual destas telas é da direção de arte (ver "Divisão do trabalho" no `GEMINI.md`). Aqui você entrega só o funcionamento.
 - `run/screen.ts` vira o dono do estado (no lugar do combate solto) e troca de tela conforme `phase`. Ponha `data-phase` no container.
+- Cada tela tem um container raiz com classe própria: `run-hud`, `map-screen`, `reward-screen`, `campfire-screen`, `chest-screen`, `event-screen`, `run-end-screen`. A arte estiliza por elas.
 - **Mapa:** lista dos andares de baixo para cima, chefe no topo, cada nó como `<button data-node-id data-node-type data-floor data-state="available|done|current|locked">`, com o tipo em texto e as conexões em `data-links="id1 id2"`. Só os nós acessíveis ficam clicáveis. **Não desenhe linhas, ícones ou animação.**
 - **Barra da run:** HP, ouro e "Baralho (N)" (abre a lista das cartas), com `data-hud`.
 - **Combate:** reaproveite a tela da T03 como está. No fim do combate, o botão chama `finishCombat`. Não mude o `render.ts` nem o CSS do combate.
