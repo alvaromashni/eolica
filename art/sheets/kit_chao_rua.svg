@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 764" width="860" height="764" font-family="Alegreya Sans, Segoe UI, sans-serif">
+<rect width="860" height="764" fill="#f3e6c8"/>
+<text x="40" y="48" font-size="34" font-weight="800" fill="#1a1220">Chão da rua (calçamento)</text>
+<text x="40" y="78" font-size="17" fill="#5a3a2a">kit_chao_rua.glb · Kit modular (P1) · até 150 triângulos · grade de 0,5 m · escala 180 px/m</text>
+<line x1="40.0" y1="416.0" x2="40.0" y2="470.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="130.0" y1="416.0" x2="130.0" y2="470.0" stroke="#c9b99a" stroke-width="0.7"/>
+<line x1="220.0" y1="416.0" x2="220.0" y2="470.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="310.0" y1="416.0" x2="310.0" y2="470.0" stroke="#c9b99a" stroke-width="0.7"/>
+<line x1="400.0" y1="416.0" x2="400.0" y2="470.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="40.0" y1="470.0" x2="400.0" y2="470.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="40.0" y1="380.0" x2="400.0" y2="380.0" stroke="#c9b99a" stroke-width="0.7"/>
+<rect x="40.0" y="452.0" width="360.0" height="18.0" fill="#7a5a40" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="58.0" y="444.8" width="99.0" height="7.2" fill="#948a7e" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="175.0" y="443.0" width="90.0" height="9.0" fill="#948a7e" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="283.0" y="441.2" width="99.0" height="10.8" fill="#948a7e" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<text x="40.0" y="498.0" font-size="16" font-weight="800" fill="#1a1220">FRENTE</text>
+<text x="40.0" y="518.0" font-size="14" fill="#5a3a2a">2 × 0.3 m</text>
+<line x1="460.0" y1="110.0" x2="460.0" y2="470.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="550.0" y1="110.0" x2="550.0" y2="470.0" stroke="#c9b99a" stroke-width="0.7"/>
+<line x1="640.0" y1="110.0" x2="640.0" y2="470.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="730.0" y1="110.0" x2="730.0" y2="470.0" stroke="#c9b99a" stroke-width="0.7"/>
+<line x1="820.0" y1="110.0" x2="820.0" y2="470.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="460.0" y1="470.0" x2="820.0" y2="470.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="460.0" y1="380.0" x2="820.0" y2="380.0" stroke="#c9b99a" stroke-width="0.7"/>
+<line x1="460.0" y1="290.0" x2="820.0" y2="290.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="460.0" y1="200.0" x2="820.0" y2="200.0" stroke="#c9b99a" stroke-width="0.7"/>
+<line x1="460.0" y1="110.0" x2="820.0" y2="110.0" stroke="#c9b99a" stroke-width="1.4"/>
+<rect x="460.0" y="110.0" width="360.0" height="360.0" fill="#7a5a40" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="478.0" y="380.0" width="99.0" height="72.0" fill="#6b6259" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="595.0" y="374.6" width="90.0" height="81.0" fill="#948a7e" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="703.0" y="380.0" width="99.0" height="68.4" fill="#948a7e" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="481.6" y="268.4" width="75.6" height="90.0" fill="#6b6259" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="577.0" y="281.0" width="108.0" height="72.0" fill="#948a7e" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="703.0" y="272.0" width="90.0" height="90.0" fill="#948a7e" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="478.0" y="174.8" width="108.0" height="75.6" fill="#6b6259" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="604.0" y="173.0" width="81.0" height="90.0" fill="#948a7e" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="703.0" y="173.0" width="99.0" height="81.0" fill="#948a7e" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="487.0" y="124.4" width="90.0" height="36.0" fill="#6b6259" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="595.0" y="122.6" width="99.0" height="32.4" fill="#948a7e" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="712.0" y="120.8" width="81.0" height="36.0" fill="#948a7e" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<text x="460.0" y="498.0" font-size="16" font-weight="800" fill="#1a1220">TOPO</text>
+<text x="460.0" y="518.0" font-size="14" fill="#5a3a2a">2 × 2 m</text>
+<text x="40" y="554.0" font-size="16" font-weight="800" fill="#1a1220">CORES (células do art/palette.png)</text>
+<rect x="40" y="570.0" width="20" height="18" fill="#948a7e" stroke="#1a1220" stroke-width="2"/>
+<text x="68" y="584.0" font-size="15" fill="#1a1220">pedra</text>
+<rect x="220" y="570.0" width="20" height="18" fill="#6b6259" stroke="#1a1220" stroke-width="2"/>
+<text x="248" y="584.0" font-size="15" fill="#1a1220">pedra_sombra</text>
+<rect x="400" y="570.0" width="20" height="18" fill="#7a5a40" stroke="#1a1220" stroke-width="2"/>
+<text x="428" y="584.0" font-size="15" fill="#1a1220">terra</text>
+<text x="40" y="630.0" font-size="16" font-weight="800" fill="#1a1220">NOTAS</text>
+<text x="40" y="656.0" font-size="15" fill="#1a1220">• Origem: canto inferior esquerdo, no chão</text>
+<text x="40" y="680.0" font-size="15" fill="#1a1220">• 2 × 2 m, pedras facetadas com 3 a 5 lados de cima</text>
+<text x="40" y="704.0" font-size="15" fill="#1a1220">• pedras saltam 2 a 5 cm, juntas em terra</text>
+<text x="40" y="728.0" font-size="15" fill="#1a1220">• girar 90° entre módulos para não repetir</text>
+</svg>

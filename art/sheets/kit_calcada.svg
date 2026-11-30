@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 578" width="1200" height="578" font-family="Alegreya Sans, Segoe UI, sans-serif">
+<rect width="1200" height="578" fill="#f3e6c8"/>
+<text x="40" y="48" font-size="34" font-weight="800" fill="#1a1220">Calçada (meio-fio)</text>
+<text x="40" y="78" font-size="17" fill="#5a3a2a">kit_calcada.glb · Kit modular (P1) · até 40 triângulos · grade de 0,5 m · escala 200 px/m</text>
+<line x1="40.0" y1="250.0" x2="40.0" y2="310.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="140.0" y1="250.0" x2="140.0" y2="310.0" stroke="#c9b99a" stroke-width="0.7"/>
+<line x1="240.0" y1="250.0" x2="240.0" y2="310.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="340.0" y1="250.0" x2="340.0" y2="310.0" stroke="#c9b99a" stroke-width="0.7"/>
+<line x1="440.0" y1="250.0" x2="440.0" y2="310.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="40.0" y1="310.0" x2="440.0" y2="310.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="40.0" y1="210.0" x2="440.0" y2="210.0" stroke="#c9b99a" stroke-width="0.7"/>
+<rect x="40.0" y="280.0" width="400.0" height="30.0" fill="#948a7e" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="40.0" y="300.0" width="400.0" height="10.0" fill="#6b6259" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<text x="40.0" y="338.0" font-size="16" font-weight="800" fill="#1a1220">FRENTE</text>
+<text x="40.0" y="358.0" font-size="14" fill="#5a3a2a">2 × 0.3 m</text>
+<line x1="500.0" y1="250.0" x2="500.0" y2="310.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="600.0" y1="250.0" x2="600.0" y2="310.0" stroke="#c9b99a" stroke-width="0.7"/>
+<line x1="700.0" y1="250.0" x2="700.0" y2="310.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="500.0" y1="310.0" x2="700.0" y2="310.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="500.0" y1="210.0" x2="700.0" y2="210.0" stroke="#c9b99a" stroke-width="0.7"/>
+<rect x="500.0" y="280.0" width="200.0" height="30.0" fill="#948a7e" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="500.0" y="280.0" width="40.0" height="30.0" fill="#6b6259" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<text x="500.0" y="338.0" font-size="16" font-weight="800" fill="#1a1220">LADO</text>
+<text x="500.0" y="358.0" font-size="14" fill="#5a3a2a">1 × 0.3 m</text>
+<line x1="760.0" y1="110.0" x2="760.0" y2="310.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="860.0" y1="110.0" x2="860.0" y2="310.0" stroke="#c9b99a" stroke-width="0.7"/>
+<line x1="960.0" y1="110.0" x2="960.0" y2="310.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="1060.0" y1="110.0" x2="1060.0" y2="310.0" stroke="#c9b99a" stroke-width="0.7"/>
+<line x1="1160.0" y1="110.0" x2="1160.0" y2="310.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="760.0" y1="310.0" x2="1160.0" y2="310.0" stroke="#c9b99a" stroke-width="1.4"/>
+<line x1="760.0" y1="210.0" x2="1160.0" y2="210.0" stroke="#c9b99a" stroke-width="0.7"/>
+<line x1="760.0" y1="110.0" x2="1160.0" y2="110.0" stroke="#c9b99a" stroke-width="1.4"/>
+<rect x="760.0" y="110.0" width="400.0" height="200.0" fill="#948a7e" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="760.0" y="270.0" width="400.0" height="40.0" fill="#6b6259" stroke="#1a1220" stroke-width="2.2" stroke-linejoin="round"/>
+<polyline points="960.0,270.0 960.0,110.0" fill="none" stroke="#1a1220" stroke-width="2"/>
+<text x="760.0" y="338.0" font-size="16" font-weight="800" fill="#1a1220">TOPO</text>
+<text x="760.0" y="358.0" font-size="14" fill="#5a3a2a">2 × 1 m</text>
+<text x="40" y="394.0" font-size="16" font-weight="800" fill="#1a1220">CORES (células do art/palette.png)</text>
+<rect x="40" y="410.0" width="20" height="18" fill="#948a7e" stroke="#1a1220" stroke-width="2"/>
+<text x="68" y="424.0" font-size="15" fill="#1a1220">pedra</text>
+<rect x="220" y="410.0" width="20" height="18" fill="#6b6259" stroke="#1a1220" stroke-width="2"/>
+<text x="248" y="424.0" font-size="15" fill="#1a1220">pedra_sombra</text>
+<text x="40" y="470.0" font-size="16" font-weight="800" fill="#1a1220">NOTAS</text>
+<text x="40" y="496.0" font-size="15" fill="#1a1220">• Origem: canto inferior esquerdo, no chão</text>
+<text x="40" y="520.0" font-size="15" fill="#1a1220">• 2 × 1 m, 0,15 m de altura</text>
+<text x="40" y="544.0" font-size="15" fill="#1a1220">• meio-fio de 0,2 m em pedra_sombra na borda da rua</text>
+</svg>
