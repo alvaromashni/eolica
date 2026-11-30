@@ -1,18 +1,25 @@
 # Direção de arte
 
-> Referência visual do jogo. Vale para o Alvinho no Blender e para o Gemini no código. Complementa a seção 8 do `docs/GDD.md`.
-> Versão 0.1 · 29/11/2026 · Paleta oficial: **Âmbar e Musgo**, escolhida pelo Alvinho em 29/11 ([página com as 3 propostas](https://claude.ai/artifact/6myKaiW3aaK1smkNSqW57T)).
+> Referência visual do jogo. Vale para o Alvinho no Blender e para quem mexe no código. Complementa a seção 8 do `docs/GDD.md`.
+> Versão 0.2 · 30/11/2026 · Cidade: paleta **Âmbar e Musgo** (escolhida em 29/11, [propostas](https://claude.ai/artifact/6myKaiW3aaK1smkNSqW57T)). Dungeon: **Cripta em nanquim** (mockup aprovado em 29/11, [mockup](https://claude.ai/artifact/S4mqVPhhPnyL1F2wjeD7d5)).
+> **Quem faz o visual:** o Claude (direção de arte e implementação). O Gemini não mexe em CSS, `render.ts` nem `src/ui/art/`. Divisão completa no `GEMINI.md`.
 > Itens com **⏳ PENDENTE** ainda esperam decisão. Até lá, siga a recomendação.
 
 ## 1. Ideia em uma frase
 
-**Uma cidade de lampião, quente e aconchegante, por cima de dungeons frias onde só a brasa brilha.** Os dois mundos usam o mesmo material: formas facetadas, cor chapada, sol baixo vindo da esquerda e sombra fria. O 2D da dungeon parece feito das mesmas peças que o low poly da cidade.
+**Uma cidade de lampião, quente e aconchegante, por cima de dungeons frias desenhadas a nanquim, onde só a brasa brilha.**
 
-Regras que valem para tudo:
-1. **Cor chapada, sem textura e sem degradê.** Volume vem de faces com tons diferentes (claro na luz, escuro na sombra), nunca de gradiente.
-2. **Toda cor vem da paleta.** No Blender, do `art/palette.png`. No código, de `src/ui/palette.css` ou `src/ui/palette.ts`. Nenhum hex solto.
+São dois tratamentos, um para cada lado do loop:
+- **Cidade e loja (3D):** low poly facetado, cor chapada da paleta Âmbar e Musgo, sol baixo vindo da esquerda e sombra fria.
+- **Dungeon (2D):** ilustração com contorno grosso de tinta, cores chapadas e saturadas com uma única sombra dura, criaturas de olhos grandes e interface de papel pregado e madeira. Tudo em SVG e CSS, em `src/ui/art/`.
+
+Regras que valem para os dois:
+1. **Cor chapada, sem textura.** Volume vem de faces ou planos com tons diferentes (claro na luz, escuro na sombra). Degradê só em luz (tochas, lanterna, magia).
+2. **Toda cor vem da paleta.** No Blender, do `art/palette.png`. No código, de `src/ui/palette.css` ou `src/ui/palette.ts`, gerados por `art/gen_palette.py`. Nenhum hex solto.
 3. **Silhueta primeiro.** Cada personagem, inimigo e prédio tem que ser reconhecível só pela silhueta, em tamanho pequeno.
-4. **Cidade quente, dungeon fria.** Na cidade, o tom dominante é âmbar. Na dungeon o fundo é ameixa escura e só as cores de efeito (brasa, dano, veneno, magia) acendem.
+4. **A luz vem da esquerda** nos dois mundos, e a sombra cai à direita.
+5. **Cidade quente, dungeon fria.** Na dungeon o cenário é azul e ameixa dessaturado, e só os personagens, as tochas e as cores de efeito acendem.
+6. **⏳ PENDENTE (Alvinho): ponte entre os dois.** Recomendado: contorno preto nos modelos 3D (shader de contorno invertido no Three.js), para a cidade conversar com o nanquim da dungeon.
 
 ## 2. Paleta
 
@@ -67,67 +74,74 @@ Pares claro/sombra (`reboco`/`reboco_sombra`, `telha`/`telha_sombra` etc.) exist
 | `sombra_ambiente` | `#5a4a66` | Cor de baixo da `HemisphereLight` (sombra fria, levemente roxa) |
 | `chao_ambiente` | `#6f8f4e` | Reservado se quisermos rebater verde do chão |
 
-### 2.3 Dungeon, combate e menus (`src/ui/palette.css`)
+### 2.3 Dungeon: Cripta em nanquim (`src/ui/palette.css`)
 
-| Variável | Hex | Uso |
-|---|---|---|
-| `--c-fundo` | `#15121c` | Fundo da dungeon e do combate |
-| `--c-painel` | `#231d2b` | Cartas, painéis, barras vazias |
-| `--c-painel-2` | `#342a3d` | Painel em destaque, hover, bordas internas |
-| `--c-texto` | `#efe6d8` | Texto principal |
-| `--c-texto-suave` | `#a99fae` | Texto secundário, contadores |
-| `--c-brasa` | `#e0a050` | Destaque: energia, botão principal, seleção, alvo |
-| `--c-dano` | `#c8463d` | HP, dano, intenção de ataque |
-| `--c-bloqueio` | `#6fa3c7` | Bloqueio, intenção de defesa |
-| `--c-veneno` | `#8fbf4a` | Veneno |
-| `--c-queimadura` | `#e8743a` | Queimadura |
-| `--c-magia` | `#a879d6` | Habilidades, buffs, debuffs |
-| `--c-cura` | `#7fd09a` | Cura, fogueira |
-| `--c-ouro` | `#e0a84a` | Moedas e preço |
+Variáveis sem prefixo, usadas pelos SVGs de `src/ui/art/` e pelo `theme.css`. Fonte da verdade: `DUN` em `art/gen_palette.py`.
 
-As cores provisórias da T03 (`#17131a`, `#241e27`, `#efe6d8`, `#e0a050`) mapeiam direto para `--c-fundo`, `--c-painel`, `--c-texto` e `--c-brasa`.
+| Grupo | Variáveis |
+|---|---|
+| Tinta e papel | `--ink` #1a1220 (todo contorno), `--page` #0e0b13, `--paper` #f3e6c8, `--paper-d`, `--text` #efe6d8, `--soft` |
+| Cenário (frio) | `--stone-far` #1e2340, `--stone-mid`, `--stone-near`, `--floor`, `--floor-l`, `--void` |
+| Luz (quente) | `--torch` #ffb347, `--flame` #ff7a2a, `--flame-core` #ffe08a, `--lamp` #ffd27a |
+| Criaturas | `--bone`, `--bone-d`, `--fur`, `--fur-d`, `--belly`, `--eye` #ffd23f, `--helm`, `--rust`, `--steel` |
+| Jogador | `--cloak` #4f8f5a, `--cloak-d`, `--skin`, `--skin-d`, `--wood`, `--wood-d`, `--wood-l` |
+| Tipo de carta | `--atk` #d9483b / `--atk-d`, `--def` #3f8fd0 / `--def-d`, `--skl` #9a5fd6 / `--skl-d` |
+| Efeitos | `--hp` #e04a3f, `--block` #4aa3e0, `--poison` #8fcf3f, `--burn` #ff7a2a, `--weak` #b89ad9, `--strength` #ff9f43, `--gold` #f2b43a |
+| Raridade | `--rarity-common` #cfc3ad, `--rarity-uncommon` #7fcf6a, `--rarity-rare` #5fb0f0, `--rarity-legendary` #f2b43a |
 
 ## 3. Tipografia
 
 | Papel | Fonte | Onde |
 |---|---|---|
-| Títulos (`--font-display`) | **Grenze Gotisch** 500/700 | Nome da carta, nome do inimigo, títulos de tela, nome da loja |
-| Texto (`--font-body`) | **Alegreya Sans** 400/500/800 | Descrições, números, botões, balões |
-| Rótulos (`--font-caps`) | **Alegreya Sans SC** 500/700 | Tipo da carta, rótulos curtos, abas |
+| Títulos (`--font-display`) | **Grenze Gotisch** 600/800 | Nome da carta, nome do inimigo, títulos de tela, botões de madeira |
+| Texto (`--font-body`) | **Alegreya Sans** 500/800 | Descrições, números, etiquetas, balões |
+| Rótulos (`--font-caps`) | **Alegreya Sans SC** 700 | Tipo da carta, rótulos curtos, abas |
 
-Carregar no `index.html` (Google Fonts, licença OFL, listar no `CREDITS.md`):
-```html
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@500;700&family=Alegreya+Sans:wght@400;500;800&family=Alegreya+Sans+SC:wght@500;700&display=swap">
-```
+Já carregadas no `index.html` pelo Google Fonts (licença OFL, listadas no `CREDITS.md`).
 Números (dano, HP, preço) sempre em Alegreya Sans 800 com `font-variant-numeric: tabular-nums`. Grenze Gotisch nunca em texto corrido nem abaixo de 16 px.
 
 ## 4. Cartas
 
-- Proporção **5:7**, cantos **chanfrados** (polígono de 8 lados via `clip-path`), não arredondados.
-- **Borda = raridade** (`--rarity-common` `#b9ae9f` osso, `--rarity-uncommon` `#7fb069` verde, `--rarity-rare` `#5f9fd6` azul, `--rarity-legendary` `#e0a84a` ouro). Lendária ganha um brilho lento na borda.
-- **Rótulo do tipo e arte = tipo** (`--type-attack` dano, `--type-defense` bloqueio, `--type-skill` magia).
-- Custo num losango de `--c-brasa` no canto superior esquerdo. Se faltar energia: carta em 45% de opacidade e custo em `--c-dano`.
-- Cartas que vieram de item (`source: "item"`) mostram um pequeno selo de moeda no canto superior direito, para lembrar que aquilo podia ter sido vendido.
-- Arte da carta: até ter ilustração, um bloco com dois triângulos (tom do tipo + o mesmo tom 30% mais escuro), igual à página das propostas.
+- Proporção **5:7**, contorno de tinta grosso, cantos levemente irregulares (desenhados à mão).
+- **Corpo da carta = tipo**: vermelho ataque, azul defesa, roxo habilidade. Moldura interna no tom escuro do tipo.
+- **Losango embaixo = raridade** (`--rarity-*`).
+- **Custo numa chama** no canto superior esquerdo (a mesma chama da lanterna de energia). Sem energia: carta dessaturada e custo em `--hp`.
+- Nome numa faixa de papel em Grenze Gotisch. Tipo numa pílula de tinta. Texto em papel, com os números destacados na cor do tipo.
+- Carta que veio de item (`source: "item"`) ganha uma **moeda** no canto superior direito: dava para ter vendido.
+- Na mão, as cartas ficam em leque e meio escondidas; passar o mouse levanta e amplia a carta.
+- **Arte:** `src/ui/art/cardArt.ts`, uma entrada por `id` do `cards.json` (viewBox 100×70). Carta sem entrada usa a arte padrão do tipo.
 
 ## 5. Ícones de intenção e status
 
-Formas simples, facetadas, em SVG inline de 1 cor (a cor do token). Até os SVGs existirem, use o caractere.
+Todos em `src/ui/art/icons.ts` (símbolos SVG com contorno de tinta). Números sobre a arte levam contorno de tinta.
 
-| Ícone | Placeholder | Cor |
+| Ícone | Símbolo | Cor |
 |---|---|---|
-| Atacar N | ⚔ N | `--c-dano` |
-| Bloquear N | 🛡 N | `--c-bloqueio` |
-| Fortalecer | ↑ | `--c-magia` |
-| Debuff (veneno, fraqueza) | ☠ N | `--c-veneno` ou `--c-magia` |
-| Veneno / Queimadura / Fraqueza / Força (status) | gota / chama / espada quebrada / punho | token de cada efeito |
+| Atacar N | `i-sword` | aço + punho de madeira |
+| Bloquear N / bloqueio | `i-shield` | `--block` |
+| Buff | `i-buff` | `--strength` |
+| Debuff | `i-poison`, `i-burn` ou `i-debuff` | cor do efeito |
+| Veneno / Queimadura / Fraqueza / Força | `i-poison` / `i-burn` / `i-weak` / `i-strength` | cor do efeito |
+| Vida, ouro, custo, derrota | `i-heart`, `i-coin`, `i-flamecost`, `i-skull` | — |
 
-## 6. Inimigos 2D
+## 6. Personagens e cenários 2D
 
-**⏳ PENDENTE (decisão do Alvinho): como fazer os inimigos.** Recomendado: **render ortográfico do Blender**. Modelar o inimigo com o mesmo swatch, renderizar de frente (câmera ortográfica, 3/4 de leve, fundo transparente, Workbench ou EEVEE com luz da esquerda) em PNG de 512 px, salvar em `public/enemies/<id>.png`. Une os dois mundos de verdade e reaproveita o dia de Blender. Alternativa mais barata: SVG facetado desenhado à mão, como o esqueleto da página de propostas.
+**Decidido:** desenhados em SVG à mão (não render do Blender), em `src/ui/art/sprites.ts`, uma entrada por `id` do `enemies.json`. Inimigo sem entrada aparece como uma sombra genérica de olhos amarelos, então dá para criar inimigo no JSON antes da arte.
 
-Em qualquer caso: inimigo olha para a esquerda (para o jogador), olhos ou ponto focal em `--c-brasa`, sombra elíptica preta 35% no chão. Animação no código: respirar (escala Y 1 → 1.03, 2 s), avançar 12 px ao atacar, piscar branco ao levar dano.
+Regras do traço:
+- Contorno `--ink` de 6 (viewBox de ~250 px), detalhes internos de 3 a 4. O filtro `#rough` treme o traço.
+- Uma sombra dura do lado direito, no tom `-d` da cor. Sem degradê no corpo.
+- Cabeça e olhos grandes, silhueta clara. Assustador e simpático ao mesmo tempo.
+- Inimigos olham para a esquerda, o jogador para a direita. Sombra elíptica preta 45% no chão.
+- Elite e chefe têm um halo roxo leve. Chefe é bem maior que os outros.
+- Partes que respiram ficam num `<g class="breathe">`; brilhos em `class="glow"`.
+
+Feitos: Mercador (jogador), Esqueleto, Rato Gigante, Cavaleiro Ossudo (elite), Rei Ossudo (chefe da Cripta).
+
+Cenários em `src/ui/art/scene.ts` (viewBox 1600×900, recortado para caber em qualquer tela). Feito: Cripta (arcos, colunas, tochas, chão de pedra). Floresta Viva e Covil do Dragão vêm depois, com a mesma estrutura.
+
+Tela de combate: `src/ui/combat/render.ts` + `src/ui/theme.css`. Palco 16:9 em telas deitadas; em celular em pé, os inimigos sobem e a mão ocupa a base.
+
 
 ## 7. Cidade 3D
 
@@ -203,10 +217,9 @@ Em ordem de prioridade. Se o dia acabar no meio, o que sobrou fica com placehold
 20. Figurantes: `npc_aldeao_1`, `npc_aldeao_2`
 
 **P4 — Se sobrar tempo**
-21. Inimigos para render 2D (se a seção 6 for aprovada): `esqueleto`, `rato_gigante` primeiro.
-22. Variações do kit: `kit_parede_madeira`, `kit_janela_sacada`.
+21. Variações do kit: `kit_parede_madeira`, `kit_janela_sacada`.
 
-## 9. Juice (para a T14)
+## 9. Juice (T14, feita pelo Claude)
 
 | Momento | Efeito | Duração |
 |---|---|---|

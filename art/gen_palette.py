@@ -27,10 +27,17 @@ for r,row in enumerate(GRID):
 if len(sys.argv) > 2: open(sys.argv[2],"w").write("\n".join(rows))
 # palette.ts
 town = {n:h for row in GRID for n,h in row if not n.startswith("reservado")}
-DUN = {"fundo":"#15121c","painel":"#231d2b","painel_2":"#342a3d","texto":"#efe6d8","texto_suave":"#a99fae","brasa":"#e0a050",
-  "dano":"#c8463d","bloqueio":"#6fa3c7","veneno":"#8fbf4a","queimadura":"#e8743a","magia":"#a879d6","cura":"#7fd09a","ouro":"#e0a84a"}
-RAR = {"common":"#b9ae9f","uncommon":"#7fb069","rare":"#5f9fd6","legendary":"#e0a84a"}
-TYPE = {"attack":"#c8463d","defense":"#6fa3c7","skill":"#a879d6"}
+# Dungeon "Cripta em nanquim" (2D ilustrado). Ver docs/ARTE.md seção 2.3.
+DUN = {
+  "ink":"#1a1220","page":"#0e0b13","paper":"#f3e6c8","paper-d":"#d9c59e","text":"#efe6d8","soft":"#a99fae",
+  "stone-far":"#1e2340","stone-mid":"#2b3358","stone-near":"#3a4570","floor":"#454b6e","floor-l":"#5f668e","void":"#11142a",
+  "torch":"#ffb347","flame":"#ff7a2a","flame-core":"#ffe08a",
+  "bone":"#efe3c8","bone-d":"#c3b393","fur":"#8a6a8f","fur-d":"#654a6b","belly":"#d9b8c4","eye":"#ffd23f",
+  "cloak":"#4f8f5a","cloak-d":"#356b42","skin":"#e4b48c","skin-d":"#c08a66","wood":"#8a5a3c","wood-d":"#5a3a2a","wood-l":"#9c6a48","lamp":"#ffd27a","steel":"#e8eef5","rust":"#b8b2a6","helm":"#6f7590",
+  "atk":"#d9483b","atk-d":"#9e2c24","def":"#3f8fd0","def-d":"#25619a","skl":"#9a5fd6","skl-d":"#6a3aa3",
+  "hp":"#e04a3f","block":"#4aa3e0","poison":"#8fcf3f","burn":"#ff7a2a","weak":"#b89ad9","strength":"#ff9f43","gold":"#f2b43a",
+}
+RAR = {"common":"#cfc3ad","uncommon":"#7fcf6a","rare":"#5fb0f0","legendary":"#f2b43a"}
 SCENE = {"ceu":"#f2d8a8","neblina":"#e9c99a","sol":"#ffd9a0","sombra_ambiente":"#5a4a66","chao_ambiente":"#6f8f4e"}
 def hx(h): return "0x"+h[1:]
 ts = ["// Gerado por art/gen_palette.py (paleta Âmbar e Musgo, ver docs/ARTE.md). Não edite à mão.",
@@ -41,9 +48,8 @@ ts = ["// Gerado por art/gen_palette.py (paleta Âmbar e Musgo, ver docs/ARTE.md
 open(f"{repo}/src/ui/palette.ts","w").write("\n".join(ts))
 css = ["/* Tokens de cor e fonte do jogo. Gerado por art/gen_palette.py, ver docs/ARTE.md. Não edite à mão.",
 "   O theme.css importa este arquivo. Componentes usam só estas variáveis, nunca hex solto. */","",":root {",
-"  /* Dungeon, combate e menus (DOM 2D) */"]+[f"  --c-{k.replace('_','-')}: {v};" for k,v in DUN.items()]+[
-"","  /* Raridade: cor da borda da carta e do nome do item */"]+[f"  --rarity-{k}: {v};" for k,v in RAR.items()]+[
-"","  /* Tipo de carta: cor do rótulo e da arte */"]+[f"  --type-{k}: {v};" for k,v in TYPE.items()]+[
+"  /* Dungeon, combate e menus: Cripta em nanquim (DOM 2D) */"]+[f"  --{k}: {v};" for k,v in DUN.items()]+[
+"","  /* Raridade: losango da carta e nome do item */"]+[f"  --rarity-{k}: {v};" for k,v in RAR.items()]+[
 "","  /* Cidade e loja (painéis DOM por cima do 3D) */"]+[f"  --town-{k.replace('_','-')}: {v};" for k,v in town.items()]+[
 "","  /* Fontes (Google Fonts, carregadas no index.html) */",
 '  --font-display: "Grenze Gotisch", "Palatino Linotype", Georgia, serif;',

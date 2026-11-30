@@ -2,31 +2,58 @@
    O theme.css importa este arquivo. Componentes usam só estas variáveis, nunca hex solto. */
 
 :root {
-  /* Dungeon, combate e menus (DOM 2D) */
-  --c-fundo: #15121c;
-  --c-painel: #231d2b;
-  --c-painel-2: #342a3d;
-  --c-texto: #efe6d8;
-  --c-texto-suave: #a99fae;
-  --c-brasa: #e0a050;
-  --c-dano: #c8463d;
-  --c-bloqueio: #6fa3c7;
-  --c-veneno: #8fbf4a;
-  --c-queimadura: #e8743a;
-  --c-magia: #a879d6;
-  --c-cura: #7fd09a;
-  --c-ouro: #e0a84a;
+  /* Dungeon, combate e menus: Cripta em nanquim (DOM 2D) */
+  --ink: #1a1220;
+  --page: #0e0b13;
+  --paper: #f3e6c8;
+  --paper-d: #d9c59e;
+  --text: #efe6d8;
+  --soft: #a99fae;
+  --stone-far: #1e2340;
+  --stone-mid: #2b3358;
+  --stone-near: #3a4570;
+  --floor: #454b6e;
+  --floor-l: #5f668e;
+  --void: #11142a;
+  --torch: #ffb347;
+  --flame: #ff7a2a;
+  --flame-core: #ffe08a;
+  --bone: #efe3c8;
+  --bone-d: #c3b393;
+  --fur: #8a6a8f;
+  --fur-d: #654a6b;
+  --belly: #d9b8c4;
+  --eye: #ffd23f;
+  --cloak: #4f8f5a;
+  --cloak-d: #356b42;
+  --skin: #e4b48c;
+  --skin-d: #c08a66;
+  --wood: #8a5a3c;
+  --wood-d: #5a3a2a;
+  --wood-l: #9c6a48;
+  --lamp: #ffd27a;
+  --steel: #e8eef5;
+  --rust: #b8b2a6;
+  --helm: #6f7590;
+  --atk: #d9483b;
+  --atk-d: #9e2c24;
+  --def: #3f8fd0;
+  --def-d: #25619a;
+  --skl: #9a5fd6;
+  --skl-d: #6a3aa3;
+  --hp: #e04a3f;
+  --block: #4aa3e0;
+  --poison: #8fcf3f;
+  --burn: #ff7a2a;
+  --weak: #b89ad9;
+  --strength: #ff9f43;
+  --gold: #f2b43a;
 
-  /* Raridade: cor da borda da carta e do nome do item */
-  --rarity-common: #b9ae9f;
-  --rarity-uncommon: #7fb069;
-  --rarity-rare: #5f9fd6;
-  --rarity-legendary: #e0a84a;
-
-  /* Tipo de carta: cor do rótulo e da arte */
-  --type-attack: #c8463d;
-  --type-defense: #6fa3c7;
-  --type-skill: #a879d6;
+  /* Raridade: losango da carta e nome do item */
+  --rarity-common: #cfc3ad;
+  --rarity-uncommon: #7fcf6a;
+  --rarity-rare: #5fb0f0;
+  --rarity-legendary: #f2b43a;
 
   /* Cidade e loja (painéis DOM por cima do 3D) */
   --town-reboco: #e8d9bc;
