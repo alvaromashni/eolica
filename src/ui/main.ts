@@ -22,6 +22,12 @@ async function bootstrap(): Promise<void> {
     return;
   }
 
+  if (new URLSearchParams(window.location.search).get('cena') === 'personagens') {
+    const { createCharacterPreview } = await import('./world/characterPreview');
+    await createCharacterPreview(root);
+    return;
+  }
+
   if (new URLSearchParams(window.location.search).get('cena') === 'loja') {
     const { createWorldPreview } = await import('./world/preview');
     await createWorldPreview(root);

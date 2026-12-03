@@ -22,7 +22,7 @@ const port = 4174;
 const baseUrl = `http://127.0.0.1:${port}`;
 const projectDir = fileURLToPath(new URL('..', import.meta.url));
 const outputDir = path.join(projectDir, 'art', 'screens', 'world-v2');
-const shots = process.argv.includes('--geometry') ? ['planta'] : ['fachada', 'avenida', 'portao', 'ferreiro', 'torre', 'vitrine', 'planta', 'interior', 'balcao'];
+const shots = process.argv.includes('--geometry') ? ['planta'] : ['fachada', 'avenida', 'portao', 'ferreiro', 'torre', 'vitrine', 'planta', 'interior', 'balcao', 'personagens'];
 const results = {};
 
 async function waitForServer(child) {
@@ -88,7 +88,8 @@ try {
       await page.screenshot({ path: path.join(outputDir, `${shot}.png`), fullPage: false });
       console.log(`${shot}: ${metrics.fps}; ${metrics.calls}; ${metrics.triangles}`);
       results[shot] = metrics;
-      if (Number(metrics.calls.replace(/\D/g, '')) > 50 || Number(metrics.triangles.replace(/\D/g, '')) > 60_000) {
+      // World geometry stays below 60k; close skinned characters add up to 80k.
+      if (Number(metrics.calls.replace(/\D/g, '')) > 50 || Number(metrics.triangles.replace(/\D/g, '')) > 140_000) {
         throw new Error(`${shot}: scene exceeds draw/triangle budget`);
       }
     }

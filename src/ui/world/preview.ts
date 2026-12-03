@@ -29,7 +29,7 @@ import { createTouchInput } from '../controls/touch';
 import { createWorldScene } from './scene';
 import type { NpcHandle } from './scene';
 
-type ShotName = 'fachada' | 'interior' | 'balcao' | 'avenida' | 'planta' | 'portao' | 'ferreiro' | 'torre' | 'vitrine';
+type ShotName = 'fachada' | 'interior' | 'balcao' | 'avenida' | 'planta' | 'portao' | 'ferreiro' | 'torre' | 'vitrine' | 'personagens';
 
 interface Shot {
   label: string;
@@ -41,6 +41,7 @@ interface Shot {
 }
 
 const SHOTS: Record<ShotName, Shot> = {
+  personagens: { label: 'personagens · luz da vila', position: [3, 1.6, 7], target: [3, 1.05, 2.5], doorOpen: false, counterCustomer: false, npcs: false },
   portao: { label: 'muralha e dungeon', position: [10, 1.6, 5.5], target: [16.1, 2.2, 5.5], doorOpen: false, counterCustomer: false, npcs: false },
   ferreiro: { label: 'oficina do ferreiro', position: [3.5, 1.6, 5.3], target: [5.5, 1.8, 9.4], doorOpen: false, counterCustomer: false, npcs: false },
   torre: { label: 'torre do mago', position: [5.6, 2.2, 5.5], target: [8.5, 3.8, -1.4], doorOpen: false, counterCustomer: false, npcs: false },
@@ -276,6 +277,12 @@ export async function createWorldPreview(root: HTMLElement): Promise<void> {
     }
   };
   syncNpcsToScene();
+  if (explicitShot === 'personagens') {
+    ['mago', 'nobre', 'aventureiro', 'colecionador'].forEach((id, index) => {
+      const handle = scene.spawnNpc(id);
+      scene.moveNpc(handle, { x: 1.2 + index * 1.2, z: 2.5 }, 0, false);
+    });
+  }
 
   const itemIds = [
     'pocao_menor',

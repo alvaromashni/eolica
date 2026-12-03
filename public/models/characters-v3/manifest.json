@@ -1,0 +1,59 @@
+{
+  "source": "art/concept/characters-v3",
+  "pipeline": "ImageGen references / local Hunyuan3D-2mini / Blender 4.5",
+  "lodDistance": 10,
+  "characters": [
+    {
+      "file": "npc_aventureiro.glb",
+      "bytes": 1945996,
+      "bones": 18,
+      "animations": [
+        "Idle",
+        "Walk"
+      ],
+      "meshes": {
+        "tmpwzxjk4ke.ply.001": 4478,
+        "tmpwzxjk4ke.ply": 15998
+      }
+    },
+    {
+      "file": "npc_colecionador.glb",
+      "bytes": 2123840,
+      "bones": 18,
+      "animations": [
+        "Idle",
+        "Walk"
+      ],
+      "meshes": {
+        "tmpcu7c3l38.ply.001": 4480,
+        "tmpcu7c3l38.ply": 16000
+      }
+    },
+    {
+      "file": "npc_mago.glb",
+      "bytes": 1997236,
+      "bones": 18,
+      "animations": [
+        "Idle",
+        "Walk"
+      ],
+      "meshes": {
+        "tmpa6q3br73.ply.001": 4479,
+        "tmpa6q3br73.ply": 16000
+      }
+    },
+    {
+      "file": "npc_nobre.glb",
+      "bytes": 1956008,
+      "bones": 18,
+      "animations": [
+        "Idle",
+        "Walk"
+      ],
+      "meshes": {
+        "tmphp8hy_h9.ply.001": 4479,
+        "tmphp8hy_h9.ply": 15999
+      }
+    }
+  ]
+}
