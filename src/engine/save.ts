@@ -71,6 +71,13 @@ function validProfile(profile: unknown, data: SaveReferenceData): profile is Pro
     if (!isRecord(profile.upgradeLevels)) return false;
     if (!Object.values(profile.upgradeLevels).every((level) => isFiniteInteger(level, 0))) return false;
   }
+  if (profile.defeatedBosses !== undefined) {
+    if (!isStringArray(profile.defeatedBosses)) return false;
+    if (!profile.defeatedBosses.every((id) => data.dungeonsById.has(id))) return false;
+  }
+  if (profile.runsCompleted !== undefined && !isFiniteInteger(profile.runsCompleted, 0)) return false;
+  if (profile.runsLost !== undefined && !isFiniteInteger(profile.runsLost, 0)) return false;
+  if (profile.lastAppliedRunKey !== undefined && typeof profile.lastAppliedRunKey !== 'string') return false;
   return true;
 }
 
@@ -84,6 +91,9 @@ function validCity(city: unknown, data: SaveReferenceData): city is CityState {
   }
   if (city.screen === 'city' && city.openMenu !== null) return false;
   if (city.screen !== 'city' && city.openMenu !== city.screen) return false;
+  if (!isStringArray(city.newlyUnlockedDungeons) || !city.newlyUnlockedDungeons.every((id) => data.dungeonsById.has(id))) {
+    return false;
+  }
   if (city.lastRunSummary !== null) {
     const summary = city.lastRunSummary;
     if (!isRecord(summary)) return false;
@@ -91,6 +101,9 @@ function validCity(city: unknown, data: SaveReferenceData): city is CityState {
     if (!isFiniteInteger(summary.goldEarned, 0)) return false;
     if (!isStringArray(summary.equippedCardIds) || !validCardIds(summary.equippedCardIds, data)) return false;
     if (!isStringArray(summary.soldItemIds) || !validItemIds(summary.soldItemIds, data)) return false;
+    if (!isStringArray(summary.unlockedDungeonIds) || !summary.unlockedDungeonIds.every((id) => data.dungeonsById.has(id))) {
+      return false;
+    }
   }
   if (city.lastShopResult !== null) {
     const result = city.lastShopResult;
@@ -190,6 +203,25 @@ export function migrateSaveVersion(
 
   const profile = isRecord(value.profile) ? value.profile : null;
   if (!profile) return null;
+
+  const rawCity = isRecord(value.city) ? value.city : null;
+  const migratedCity = rawCity
+    ? {
+        ...rawCity,
+        newlyUnlockedDungeons: isStringArray(rawCity.newlyUnlockedDungeons)
+          ? rawCity.newlyUnlockedDungeons
+          : [],
+        lastRunSummary: isRecord(rawCity.lastRunSummary)
+          ? {
+              ...rawCity.lastRunSummary,
+              unlockedDungeonIds: isStringArray(rawCity.lastRunSummary.unlockedDungeonIds)
+                ? rawCity.lastRunSummary.unlockedDungeonIds
+                : [],
+            }
+          : null,
+      }
+    : createCityState();
+
   return {
     migrated: true,
     value: {
@@ -197,8 +229,11 @@ export function migrateSaveVersion(
       profile: {
         ...profile,
         stock: isStringArray(profile.stock) ? profile.stock : [],
+        defeatedBosses: isStringArray(profile.defeatedBosses) ? profile.defeatedBosses : [],
+        runsCompleted: isFiniteInteger(profile.runsCompleted, 0) ? profile.runsCompleted : 0,
+        runsLost: isFiniteInteger(profile.runsLost, 0) ? profile.runsLost : 0,
       },
-      city: value.city ?? createCityState(),
+      city: migratedCity,
       shop: value.shop ?? null,
       run: value.run ?? null,
     },

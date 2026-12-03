@@ -1,38 +1,249 @@
 [
-  { "id": "golpe", "name": "Golpe", "type": "attack", "cost": 1, "rarity": "common",
-    "target": "enemy", "effects": [{ "kind": "damage", "value": 6 }], "source": "starter",
-    "description": "Causa 6 de dano." },
-  { "id": "defesa", "name": "Defesa", "type": "defense", "cost": 1, "rarity": "common",
-    "target": "self", "effects": [{ "kind": "block", "value": 5 }], "source": "starter",
-    "description": "Ganha 5 de bloqueio." },
-  { "id": "investida", "name": "Investida", "type": "attack", "cost": 2, "rarity": "common",
-    "target": "enemy", "effects": [{ "kind": "damage", "value": 9 }, { "kind": "weak", "value": 1 }], "source": "starter",
-    "description": "Causa 9 de dano e aplica 1 de Fraqueza." },
-  { "id": "foco", "name": "Foco", "type": "skill", "cost": 0, "rarity": "uncommon",
-    "target": "self", "effects": [{ "kind": "draw", "value": 2 }], "source": "shop",
-    "description": "Compra 2 cartas." },
-  { "id": "espada_flamejante", "name": "Espada Flamejante", "type": "attack", "cost": 2, "rarity": "rare",
-    "target": "enemy", "effects": [{ "kind": "damage", "value": 12 }, { "kind": "burn", "value": 3 }], "source": "item",
-    "description": "Causa 12 de dano e aplica 3 de Queimadura." },
-  { "id": "varredura", "name": "Varredura", "type": "attack", "cost": 1, "rarity": "common",
-    "target": "all_enemies", "effects": [{ "kind": "damage", "value": 4 }], "source": "shop",
-    "description": "Causa 4 de dano a todos os inimigos." },
-  { "id": "escudo_de_tabuas", "name": "Escudo de Tábuas", "type": "defense", "cost": 2, "rarity": "common",
-    "target": "self", "effects": [{ "kind": "block", "value": 11 }], "source": "shop",
-    "description": "Ganha 11 de bloqueio." },
-  { "id": "adaga_envenenada", "name": "Adaga Envenenada", "type": "attack", "cost": 1, "rarity": "common",
-    "target": "enemy", "effects": [{ "kind": "damage", "value": 3 }, { "kind": "poison", "value": 3 }], "source": "shop",
-    "description": "Causa 3 de dano e aplica 3 de Veneno." },
-  { "id": "grito_de_guerra", "name": "Grito de Guerra", "type": "skill", "cost": 1, "rarity": "uncommon",
-    "target": "self", "effects": [{ "kind": "strength", "value": 2 }], "source": "shop",
-    "description": "Ganha 2 de Força." },
-  { "id": "tocha", "name": "Tocha", "type": "attack", "cost": 1, "rarity": "uncommon",
-    "target": "enemy", "effects": [{ "kind": "damage", "value": 5 }, { "kind": "burn", "value": 2 }], "source": "shop",
-    "description": "Causa 5 de dano e aplica 2 de Queimadura." },
-  { "id": "martelo_de_osso", "name": "Martelo de Osso", "type": "attack", "cost": 2, "rarity": "uncommon",
-    "target": "enemy", "effects": [{ "kind": "damage", "value": 14 }], "source": "shop",
-    "description": "Causa 14 de dano." },
-  { "id": "decreto_real", "name": "Decreto Real", "type": "skill", "cost": 1, "rarity": "legendary",
-    "target": "self", "effects": [{ "kind": "strength", "value": 2 }, { "kind": "block", "value": 8 }], "source": "item",
-    "description": "Ganha 2 de Força e 8 de bloqueio." }
+  {
+    "id": "golpe",
+    "name": "Golpe",
+    "type": "attack",
+    "cost": 1,
+    "rarity": "common",
+    "target": "enemy",
+    "effects": [{ "kind": "damage", "value": 6 }],
+    "source": "starter",
+    "description": "Causa 6 de dano.",
+    "upgrade": {
+      "effects": [{ "kind": "damage", "value": 9 }],
+      "description": "Causa 9 de dano."
+    }
+  },
+  {
+    "id": "defesa",
+    "name": "Defesa",
+    "type": "defense",
+    "cost": 1,
+    "rarity": "common",
+    "target": "self",
+    "effects": [{ "kind": "block", "value": 5 }],
+    "source": "starter",
+    "description": "Ganha 5 de bloqueio.",
+    "upgrade": {
+      "effects": [{ "kind": "block", "value": 8 }],
+      "description": "Ganha 8 de bloqueio."
+    }
+  },
+  {
+    "id": "investida",
+    "name": "Investida",
+    "type": "attack",
+    "cost": 2,
+    "rarity": "common",
+    "target": "enemy",
+    "effects": [{ "kind": "damage", "value": 9 }, { "kind": "weak", "value": 1 }],
+    "source": "starter",
+    "description": "Causa 9 de dano e aplica 1 de Fraqueza.",
+    "upgrade": {
+      "effects": [{ "kind": "damage", "value": 12 }, { "kind": "weak", "value": 2 }],
+      "description": "Causa 12 de dano e aplica 2 de Fraqueza."
+    }
+  },
+  {
+    "id": "foco",
+    "name": "Foco",
+    "type": "skill",
+    "cost": 0,
+    "rarity": "uncommon",
+    "target": "self",
+    "effects": [{ "kind": "draw", "value": 2 }],
+    "source": "shop",
+    "description": "Compra 2 cartas.",
+    "upgrade": {
+      "effects": [{ "kind": "draw", "value": 3 }],
+      "description": "Compra 3 cartas."
+    }
+  },
+  {
+    "id": "espada_flamejante",
+    "name": "Espada Flamejante",
+    "type": "attack",
+    "cost": 2,
+    "rarity": "rare",
+    "target": "enemy",
+    "effects": [{ "kind": "damage", "value": 12 }, { "kind": "burn", "value": 3 }],
+    "source": "item",
+    "description": "Causa 12 de dano e aplica 3 de Queimadura.",
+    "upgrade": {
+      "effects": [{ "kind": "damage", "value": 15 }, { "kind": "burn", "value": 4 }],
+      "description": "Causa 15 de dano e aplica 4 de Queimadura."
+    }
+  },
+  {
+    "id": "varredura",
+    "name": "Varredura",
+    "type": "attack",
+    "cost": 1,
+    "rarity": "common",
+    "target": "all_enemies",
+    "effects": [{ "kind": "damage", "value": 4 }],
+    "source": "shop",
+    "description": "Causa 4 de dano a todos os inimigos.",
+    "upgrade": {
+      "effects": [{ "kind": "damage", "value": 7 }],
+      "description": "Causa 7 de dano a todos os inimigos."
+    }
+  },
+  {
+    "id": "escudo_de_tabuas",
+    "name": "Escudo de Tábuas",
+    "type": "defense",
+    "cost": 2,
+    "rarity": "common",
+    "target": "self",
+    "effects": [{ "kind": "block", "value": 11 }],
+    "source": "shop",
+    "description": "Ganha 11 de bloqueio.",
+    "upgrade": {
+      "effects": [{ "kind": "block", "value": 15 }],
+      "description": "Ganha 15 de bloqueio."
+    }
+  },
+  {
+    "id": "adaga_envenenada",
+    "name": "Adaga Envenenada",
+    "type": "attack",
+    "cost": 1,
+    "rarity": "common",
+    "target": "enemy",
+    "effects": [{ "kind": "damage", "value": 3 }, { "kind": "poison", "value": 3 }],
+    "source": "shop",
+    "description": "Causa 3 de dano e aplica 3 de Veneno.",
+    "upgrade": {
+      "effects": [{ "kind": "damage", "value": 5 }, { "kind": "poison", "value": 4 }],
+      "description": "Causa 5 de dano e aplica 4 de Veneno."
+    }
+  },
+  {
+    "id": "grito_de_guerra",
+    "name": "Grito de Guerra",
+    "type": "skill",
+    "cost": 1,
+    "rarity": "uncommon",
+    "target": "self",
+    "effects": [{ "kind": "strength", "value": 2 }],
+    "source": "shop",
+    "description": "Ganha 2 de Força.",
+    "upgrade": {
+      "cost": 0,
+      "description": "Ganha 2 de Força."
+    }
+  },
+  {
+    "id": "tocha",
+    "name": "Tocha",
+    "type": "attack",
+    "cost": 1,
+    "rarity": "uncommon",
+    "target": "enemy",
+    "effects": [{ "kind": "damage", "value": 5 }, { "kind": "burn", "value": 2 }],
+    "source": "shop",
+    "description": "Causa 5 de dano e aplica 2 de Queimadura.",
+    "upgrade": {
+      "effects": [{ "kind": "damage", "value": 7 }, { "kind": "burn", "value": 3 }],
+      "description": "Causa 7 de dano e aplica 3 de Queimadura."
+    }
+  },
+  {
+    "id": "martelo_de_osso",
+    "name": "Martelo de Osso",
+    "type": "attack",
+    "cost": 2,
+    "rarity": "uncommon",
+    "target": "enemy",
+    "effects": [{ "kind": "damage", "value": 14 }],
+    "source": "shop",
+    "description": "Causa 14 de dano.",
+    "upgrade": {
+      "effects": [{ "kind": "damage", "value": 18 }],
+      "description": "Causa 18 de dano."
+    }
+  },
+  {
+    "id": "decreto_real",
+    "name": "Decreto Real",
+    "type": "skill",
+    "cost": 1,
+    "rarity": "legendary",
+    "target": "self",
+    "effects": [{ "kind": "strength", "value": 2 }, { "kind": "block", "value": 8 }],
+    "source": "item",
+    "description": "Ganha 2 de Força e 8 de bloqueio."
+  },
+  {
+    "id": "frasco_toxico",
+    "name": "Frasco Tóxico",
+    "type": "skill",
+    "cost": 1,
+    "rarity": "uncommon",
+    "target": "enemy",
+    "effects": [{ "kind": "poison", "value": 5 }],
+    "source": "shop",
+    "description": "Aplica 5 de Veneno.",
+    "upgrade": {
+      "effects": [{ "kind": "poison", "value": 7 }],
+      "description": "Aplica 7 de Veneno."
+    }
+  },
+  {
+    "id": "muralha_viva",
+    "name": "Muralha Viva",
+    "type": "defense",
+    "cost": 2,
+    "rarity": "uncommon",
+    "target": "self",
+    "effects": [{ "kind": "block", "value": 14 }],
+    "source": "shop",
+    "description": "Ganha 14 de bloqueio.",
+    "upgrade": {
+      "effects": [{ "kind": "block", "value": 18 }],
+      "description": "Ganha 18 de bloqueio."
+    }
+  },
+  {
+    "id": "couraca_de_musgo",
+    "name": "Couraça de Musgo",
+    "type": "defense",
+    "cost": 1,
+    "rarity": "uncommon",
+    "target": "self",
+    "effects": [{ "kind": "block", "value": 9 }],
+    "source": "item",
+    "description": "Ganha 9 de bloqueio.",
+    "upgrade": {
+      "effects": [{ "kind": "block", "value": 12 }],
+      "description": "Ganha 12 de bloqueio."
+    }
+  },
+  {
+    "id": "nuvem_de_esporos",
+    "name": "Nuvem de Esporos",
+    "type": "skill",
+    "cost": 1,
+    "rarity": "rare",
+    "target": "all_enemies",
+    "effects": [{ "kind": "poison", "value": 5 }],
+    "source": "item",
+    "description": "Aplica 5 de Veneno a todos os inimigos.",
+    "upgrade": {
+      "effects": [{ "kind": "poison", "value": 7 }],
+      "description": "Aplica 7 de Veneno a todos os inimigos."
+    }
+  },
+  {
+    "id": "bencao_da_raiz",
+    "name": "Bênção da Raiz",
+    "type": "skill",
+    "cost": 1,
+    "rarity": "legendary",
+    "target": "self",
+    "effects": [{ "kind": "block", "value": 12 }, { "kind": "strength", "value": 2 }],
+    "source": "item",
+    "description": "Ganha 12 de bloqueio e 2 de Força."
+  }
 ]

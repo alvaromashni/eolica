@@ -25,5 +25,48 @@
       { "kind": "attack", "value": 8 },
       { "kind": "debuff", "status": "weak", "value": 2 }
     ],
-    "gold": { "min": 60, "max": 80 } }
+    "gold": { "min": 60, "max": 80 } },
+  { "id": "broto_venenoso", "name": "Broto Venenoso", "hp": 24, "dungeon": "floresta_viva", "tier": "normal",
+    "pattern": "cycle",
+    "intents": [
+      { "kind": "debuff", "status": "poison", "value": 3 },
+      { "kind": "attack", "value": 6 },
+      { "kind": "attack", "value": 5 }
+    ],
+    "gold": { "min": 9, "max": 15 } },
+  { "id": "casca_dura", "name": "Casca-Dura", "hp": 32, "dungeon": "floresta_viva", "tier": "normal",
+    "pattern": "cycle",
+    "intents": [
+      { "kind": "block", "value": 10 },
+      { "kind": "attack", "value": 8 },
+      { "kind": "block", "value": 8 }
+    ],
+    "gold": { "min": 10, "max": 16 } },
+  { "id": "espinheiro_bravo", "name": "Espinheiro Bravo", "hp": 38, "dungeon": "floresta_viva", "tier": "normal",
+    "pattern": "cycle",
+    "intents": [
+      { "kind": "buff", "status": "strength", "value": 2 },
+      { "kind": "attack", "value": 9 },
+      { "kind": "attack", "value": 9 }
+    ],
+    "gold": { "min": 12, "max": 18 } },
+  { "id": "ent_guardiao", "name": "Ent Guardião", "hp": 80, "dungeon": "floresta_viva", "tier": "elite",
+    "pattern": "cycle",
+    "intents": [
+      { "kind": "block", "value": 14 },
+      { "kind": "attack", "value": 12 },
+      { "kind": "buff", "status": "strength", "value": 2 },
+      { "kind": "attack", "value": 10 }
+    ],
+    "gold": { "min": 35, "max": 45 } },
+  { "id": "mae_raiz", "name": "Mãe-Raiz", "hp": 150, "dungeon": "floresta_viva", "tier": "boss",
+    "pattern": "cycle",
+    "intents": [
+      { "kind": "block", "value": 16 },
+      { "kind": "debuff", "status": "poison", "value": 4 },
+      { "kind": "attack", "value": 14 },
+      { "kind": "block", "value": 12 },
+      { "kind": "attack", "value": 12 }
+    ],
+    "gold": { "min": 80, "max": 110 } }
 ]

@@ -1,43 +1,58 @@
-# Task atual: T09 — Loop e progressão
+# Task atual: T10 — Controle em primeira pessoa: lógica
 
-**Status:** começa depois do merge do PR da T08.
-**Branch:** `task/09-loop-progressao`
-**Referência:** `GEMINI.md` (fluxo, regras e divisão do trabalho), `ROADMAP.md`, `docs/GDD.md` seções 3, 5.1–5.7 e 6, `LOG.md`, `TASK_ATUAL.md` da T08.
+**Status:** começa depois do merge do PR da T09 (#16).
+**Branch:** `task/10-controle-primeira-pessoa`
+**Referência:** `GEMINI.md` (fluxo, regras e divisão do trabalho), `ROADMAP.md` (decisão de câmera de 30/11), `docs/ARTE.md` seção da câmera (olho a 1,6 m, FOV 70°, mira no centro), `docs/tasks/A02-cena-3d-da-loja.md` seção 4 (API da cena), `LOG.md`.
 
-## Objetivo
-Fechar o loop persistente Cidade → dungeon → mochila → loja → cidade, usando os comandos puros e o save da T08. Implementar a progressão entre dungeons em JSON e completar o conteúdo jogável da Cripta até o chefe, sem acoplar a lógica à futura cidade 3D.
+## Contexto
+A cena 3D da loja e da avenida já existe (A02, arte): `src/ui/world/scene.ts` cria a cena e expõe `WorldScene` (`setCamera`, `pick`, `colliders`, `setDoorOpen`, `spawnNpc`, `moveNpc`...). A rota de prévia `?cena=loja` (`src/ui/world/preview.ts`) usa uma câmera de depuração **sem colisão** (WASD solto, velocidade fixa no código). Esta task troca essa câmera de depuração pela câmera de verdade: movimento, colisão e alcance de interação no motor, testáveis sem Three.js, e uma camada de input que teclado, mouse e toque alimentam do mesmo jeito.
 
-## 1. Loop completo (`src/engine/run.ts`, `src/engine/city.ts`, controladores)
-- O Portão inicia uma run apenas para uma dungeon desbloqueada, usando o `ProfileState` atual.
-- Uma vitória percorre mapa → recompensa → mochila/loot → aplicar resultado ao perfil → loja → `Encerrar loja` → cidade.
-- Uma derrota aplica somente o ouro permitido, perde mochila e cartas temporárias, e volta à cidade sem abrir a loja.
-- O resumo de vitória/derrota continua acessível na cidade; não criar botão de “Nova run” que pule o Portão.
-- O perfil usado pela nova run deve refletir cartas compradas/removidas, melhorias, ouro, estoque e os desbloqueios feitos antes dela.
-- Cada transição deve manter cópias imutáveis e salvar o snapshot no ponto correto; refresh em qualquer etapa deve continuar naquela etapa sem duplicar recompensas, itens ou ouro.
-- A UI continua DOM/CSS 2D ou wireframe nos controladores existentes. Não alterar CSS, `palette.ts`, `art/**`, `render.ts` visual existente ou criar a cidade 3D.
+**Planta atual (metros, ver `src/ui/world/layout.ts`):** a loja ocupa `x = 0..6`, `z = -4..0`; a fachada abre para `+Z`; a porta fica na parede da frente, com dobradiça em `x = 2,5`; calçada em `z ≈ 0..2`; avenida em `x = -14..16`, `z = 3..9`. O balcão, as 3 prateleiras, o baú e a porta têm caixas e `userData { kind, id }` em `scene.ts` (`balcao`, `1`..`3`, `estoque`, `loja_porta`). Use esses números como ponto de partida do JSON.
 
-## 2. Progressão em dados (`src/data/`)
-- Ampliar `dungeons.json` com as dungeons previstas no GDD/roadmap e suas condições de desbloqueio, sempre declaradas em JSON.
-- Usar uma definição de progressão em JSON quando a condição não couber em `Dungeon.unlock`; não duplicar custos, requisitos, HP, ouro, drops ou limites no TypeScript.
-- Manter a Cripta como primeira dungeon e completar sua tabela de encontros, nós, drops, eventos, fogueira e chefe usando os IDs já validados pelo carregador.
-- Adicionar somente cartas, inimigos, itens, eventos e recompensas necessários ao conteúdo da Cripta. Toda referência cruzada inválida deve falhar no carregamento/teste.
-- A progressão deve ser determinística com o RNG serializável e compatível com saves da versão atual e migrações conhecidas.
+**Aviso:** a arte da loja ainda vai mudar (fases de look-dev). Por isso a planta de colisão fica num JSON simples, fácil de reeditar, e não espalhada no código.
 
-## 3. Testes
-- Fixture de loop completo: cidade → Portão → run → vitória → loot → loja → cidade → nova run com o perfil atualizado.
-- Fixture de derrota: mochila perdida, ouro correto, estoque/baralho permanentes preservados e retorno à cidade sem loja.
-- Testar que uma recompensa, drop, venda ou desbloqueio não é aplicado duas vezes após restaurar o snapshot em cada transição.
-- Testar dungeon bloqueada/desbloqueada com suas condições vindas exclusivamente dos JSONs.
-- Testar todas as referências novas de cartas, inimigos, itens, eventos, drops e encontros da Cripta.
-- Testar determinismo com a mesma seed e round-trip do save em mapa, mochila, loot, loja e combate.
-- Testar controladores/UI com ações sem acesso direto ao engine de `localStorage`; a futura cena 3D deverá poder chamar os mesmos comandos.
+## 1. Dados (`src/data/`)
+- `controls.json`: velocidade de caminhada e de corrida (Shift), aceleração, desaceleração, sensibilidade do mouse e do arrasto no toque (yaw e pitch), limite de pitch, altura do olho (1,6), raio do jogador, alcance de interação em metros e ângulo máximo da mira para interação.
+- `world.json`: a planta lógica da loja e da avenida:
+  - `walkable`: retângulos em XZ onde o jogador pode estar (interior da loja, vão da porta, calçada, avenida). O jogador está numa posição válida quando o círculo dele cabe na união desses retângulos.
+  - `blockers`: caixas em XZ dos móveis (balcão, prateleiras, baú, barris) e das paredes internas, se houver.
+  - `interactables`: `{ id, kind, position: {x,y,z}, radius }` para `counter`, `shelf`, `chest` e `door`, com os **mesmos ids** do `userData` da cena.
+  - `spawn`: posição e yaw iniciais (na calçada, olhando para a loja).
+- Validação no carregador (`src/data/index.ts`) e teste: números finitos, retângulos com `min < max`, ids de interativos únicos, `spawn` dentro de `walkable` e fora de `blockers`.
 
-## 4. Pronto quando
+## 2. Motor (`src/engine/firstPerson.ts`)
+Sem DOM, sem Three.js, sem `Date.now()`; todo número vem do JSON.
+- Tipos: `FpState = { position: {x, z}, velocity: {x, z}, yaw, pitch }` (serializável) e `FpInput = { move: {x, y}, look: {dx, dy}, run: boolean, interact: boolean }`, com `move` em `-1..1` (diagonal normalizada para não andar mais rápido).
+- `createFpState(world, config)`: estado inicial no `spawn`.
+- `stepFp(state, input, dt, world, config)`: aplica o olhar (pitch limitado; yaw normalizado em `-π..π`), acelera em direção à velocidade alvo relativa ao yaw, freia sem entrada e resolve a colisão com **deslizamento**: mover em X e em Z separados (ou projetar na parede), sem atravessar caixa nem sair de `walkable`, sem travar em quinas e sem "teleportar" com `dt` grande (limite o `dt` ou faça sub-passos, com o limite no JSON). Retorna um estado novo.
+- `findInteractable(state, world, config, extra?)`: o interativo mais próximo que está a até `alcance` metros **e** dentro do ângulo da mira (yaw e pitch, partindo da altura do olho), ou `null`. `extra` recebe alvos dinâmicos `{ id, kind: 'npc', position, radius }`, que a T10b/T11 vão passar.
+- `getCameraPose(state, config)`: `{ position: {x, y, z}, yaw, pitch }` pronta para `scene.setCamera`. Confira o sinal: a cena usa `camera.rotation.order = 'YXZ'` e `rotation.set(pitch, yaw, 0)` (no Three.js, yaw 0 olha para `-Z`). Escreva um teste que fixa essa convenção.
+- Interação é um **evento**: `stepFp` (ou uma função ao lado) devolve `interacted: { id, kind } | null` só no quadro em que `interact` passou de falso para verdadeiro e havia alvo. Nenhuma regra de loja aqui: abrir menu, pôr item e atender cliente são da T11.
+
+## 3. Input (`src/ui/controls/`)
+Wireframe, sem CSS novo (se precisar de posição para o joystick, use atributos `data-*` e liste em "Para a arte:").
+- `keyboard-mouse.ts`: WASD e setas, Shift para correr, `E` ou clique para interagir, pointer lock no clique no canvas, `Esc` solta. Converte em `FpInput`.
+- `touch.ts`: joystick virtual na metade esquerda (`[data-control="joystick"]`), arrasto na metade direita para olhar, botão `[data-action="interact"]`. Ativa só em toque (`pointerType === 'touch'`).
+- `input.ts`: junta as duas fontes num único `FpInput` por quadro e zera o `look` depois de ler. Funções de conversão puras e testadas (ex.: deslocamento do joystick → `move`, com zona morta no JSON).
+- Ao perder o foco da janela ou trocar de aba, solte todas as teclas (sem jogador andando sozinho).
+
+## 4. Ligar na prévia (`src/ui/world/preview.ts`)
+- Troque a câmera de depuração por: input → `stepFp` → `getCameraPose` → `scene.setCamera`, dentro do loop que já existe.
+- Mostre na HUD de texto que já existe: `mira: <id do motor>` e `cena: <id do scene.pick()>`. Os dois devem bater ao olhar para o balcão, cada prateleira, o baú e a porta. Ao interagir com a porta, chame `scene.setDoorOpen` alternando aberta/fechada (só isso, como prova de evento).
+- `?debug=colisao` desenha as caixas de `world.json` no lugar com linhas simples (`LineSegments`, cor fixa) para conferir com o cenário. É uma ferramenta de depuração, não arte.
+- Não mexa em `scene.ts`, `layout.ts`, CSS, materiais, luz nem modelos. Se a cena precisar expor algo novo, anote em "Para a arte:".
+
+## 5. Testes
+- `firstPerson.test.ts`: andar para a frente, trás e lados segundo o yaw; diagonal não é mais rápida; aceleração e frenagem; corrida; limite de pitch; `dt` grande não atravessa parede; bloquear e deslizar numa parede reta; não travar numa quina; não entrar no balcão; sair da loja pela porta e chegar na avenida; não sair pela parede lateral; `findInteractable` acha o balcão na frente, devolve `null` de costas, fora do alcance e fora do ângulo; escolhe o mais próximo entre dois; evento de interação só na borda de subida; convenção de yaw com `getCameraPose`; determinismo (mesma sequência de entradas → mesmo estado) e round-trip JSON do `FpState`.
+- `src/ui/controls/*.test.ts`: conversões puras de teclado, joystick (zona morta, normalização) e soma das fontes.
+- `src/data/index.test.ts`: validação do `controls.json` e do `world.json`.
+
+## 6. Pronto quando
 - `npm run test`, `npm run typecheck` e `npm run build` passam local e no CI.
-- No preview, o jogador consegue iniciar pela cidade, atravessar o Portão, concluir ou perder a run, vender/equipar, encerrar a loja e voltar à cidade.
-- A segunda run começa com o perfil atualizado e uma dungeon só aparece como disponível quando a progressão em JSON permitir.
-- Refresh na cidade, mapa, mochila, loot, loja e combate continua do mesmo ponto, sem duplicar estado.
-- `LOG.md`, `ROADMAP.md` e `TASK_ATUAL.md` são atualizados no mesmo PR.
+- Em `?cena=loja`: dá para andar da calçada para dentro da loja pela porta, sem atravessar paredes, balcão, prateleiras nem baú, deslizando nas paredes. A HUD mostra `mira` e `cena` iguais para os 4 tipos de interativo. Abrir e fechar a porta com `E` funciona.
+- Testado em 1280×800 com mouse e em 390×844 com toque emulado (Playwright ou DevTools): joystick anda, arrasto olha, botão interage, sem rolagem da página.
+- Prints em `?debug=colisao` de dentro da loja e da calçada no PR, para o Alvinho e a arte conferirem as caixas.
+- `LOG.md`, `ROADMAP.md` (T10 `[x]`) e `TASK_ATUAL.md` (T10b detalhada no mesmo formato, "Começa depois do merge do PR da T10") atualizados no mesmo PR.
 
-## 5. Fora do escopo
-Cidade 3D, loja 3D, NPCs, cena, CSS, animação, modelos, áudio, sincronização em nuvem, login, analytics e qualquer save fora do `localStorage`.
+## 7. Fora do escopo
+Levar o jogador da cidade em menus para a cena 3D no fluxo do jogo (entra com a T10b/T11), NPCs andando por lógica (T10b), regras da loja na cena (T11), cidade com ferreiro, torre e portão em 3D, mãos, hotbar, balões, CSS, materiais, luz, modelos, som e juice.

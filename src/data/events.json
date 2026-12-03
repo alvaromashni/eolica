@@ -1,6 +1,7 @@
 [
   {
     "id": "altar_rachado",
+    "dungeon": "cripta",
     "title": "Altar Rachado",
     "description": "Um altar de pedra manchado brilha fracamente na penumbra. Um martelo de osso repousa sobre ele.",
     "options": [
@@ -19,6 +20,7 @@
   },
   {
     "id": "mercador_perdido",
+    "dungeon": "cripta",
     "title": "Mercador Perdido",
     "description": "Um viajante ferido oferece unguentos raros em troca de moedas, enquanto sua bolsa descansa ao alcance.",
     "options": [
@@ -34,6 +36,28 @@
         "effects": [
           { "kind": "gold", "value": 30 },
           { "kind": "hp", "value": -6 }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "fonte_de_seiva",
+    "dungeon": "floresta_viva",
+    "title": "Fonte de Seiva",
+    "description": "Uma nascente verde-dourada borbulha entre raízes antigas. O cheiro doce renova o fôlego, mas o pólen ao redor queima a pele.",
+    "options": [
+      {
+        "label": "Beber a seiva (+18 HP, perde 1 carta aleatória)",
+        "effects": [
+          { "kind": "hp", "value": 18 },
+          { "kind": "removeRandomCard" }
+        ]
+      },
+      {
+        "label": "Colher pólen venenoso (-6 HP, recebe Frasco Tóxico)",
+        "effects": [
+          { "kind": "hp", "value": -6 },
+          { "kind": "addCard", "cardId": "frasco_toxico" }
         ]
       }
     ]

@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { buildCardsMap } from './cards';
+import { playCard } from './combat';
 import { availableNodes } from './map';
 import {
   canChooseEventOption,
@@ -11,6 +13,7 @@ import {
   resolveBackpackFull,
   restAtCampfire,
   startRun,
+  upgradeAtCampfire,
 } from './run';
 import type { RunState } from './run';
 import { applyRunResult, createProfile } from './profile';
@@ -40,6 +43,10 @@ function createRunFixture(): RunData {
       effects: [{ kind: 'damage', value: 6 }],
       source: 'starter',
       description: '6 dano',
+      upgrade: {
+        effects: [{ kind: 'damage', value: 9 }],
+        description: '9 dano',
+      },
     },
     {
       id: 'starter_def',
@@ -168,6 +175,7 @@ function createRunFixture(): RunData {
   const events: DungeonEvent[] = [
     {
       id: 'altar_rachado',
+      dungeon: 'd1',
       title: 'Altar Rachado',
       description: 'Doar sangue ou seguir.',
       options: [
@@ -186,6 +194,7 @@ function createRunFixture(): RunData {
     },
     {
       id: 'mercador_perdido',
+      dungeon: 'd1',
       title: 'Mercador Perdido',
       description: 'Pagar ou roubar.',
       options: [
@@ -256,7 +265,7 @@ function createRunFixture(): RunData {
 
   return {
     config,
-    cardsById: new Map(cards.map((c) => [c.id, c])),
+    cardsById: buildCardsMap(cards),
     enemiesById: new Map(enemies.map((e) => [e.id, e])),
     itemsById: new Map(items.map((i) => [i.id, i])),
     dungeonsById: new Map([[dungeon.id, dungeon]]),
@@ -369,6 +378,69 @@ describe('motor da run', () => {
     expect(restedLow.ok).toBe(true);
     if (!restedLow.ok) return;
     expect(restedLow.state.hp).toBe(38);
+  });
+
+  it('fogueira cura ou melhora uma carta (nunca as duas), combate usa o valor + e melhoria some na derrota / fica na vitória', () => {
+    const data = createRunFixture();
+    const profile = createProfile(data);
+    const base = startRun(15, 'd1', data, profile);
+    const campfireRun: RunState = {
+      ...base,
+      hp: 40,
+      phase: 'campfire',
+      pending: { kind: 'campfire', healAmount: 18 },
+    };
+
+    const upgraded = upgradeAtCampfire(campfireRun, 0, data);
+    expect(upgraded.ok).toBe(true);
+    if (!upgraded.ok) return;
+    expect(upgraded.state.deck[0]).toBe('starter_hit+');
+    expect(upgraded.state.hp).toBe(40);
+    expect(upgraded.state.phase).toBe('map');
+    // Não pode curar depois de melhorar na mesma fogueira.
+    expect(restAtCampfire(upgraded.state)).toMatchObject({ ok: false, reason: 'wrong_phase' });
+
+    // Combate usa o valor melhorado (9 de dano em vez de 6).
+    const firstNode = availableNodes(upgraded.state.map, null)[0]!;
+    const entered = enterNode(upgraded.state, firstNode.id, data);
+    expect(entered.ok).toBe(true);
+    if (!entered.ok || entered.state.pending?.kind !== 'combat') return;
+    const plusCard = entered.state.pending.combat.hand.find((c) => c.cardId === 'starter_hit+');
+    expect(plusCard).toBeDefined();
+    if (!plusCard) return;
+    const played = playCard(entered.state.pending.combat, plusCard.uid, 0, data);
+    expect(played.ok).toBe(true);
+    if (!played.ok) return;
+    expect(played.state.enemies[0]?.hp).toBe(1); // 10 - 9 = 1
+
+    // Na derrota, melhoria feita na run some do perfil.
+    const defeatedRun: RunState = { ...upgraded.state, phase: 'defeat', hp: 0, pending: null };
+    const afterDefeat = applyRunResult(profile, defeatedRun, [], data);
+    expect(afterDefeat.profile.deck).toEqual(profile.deck);
+
+    // Na vitória, melhoria feita na run permanece no perfil.
+    const wonRun: RunState = { ...upgraded.state, phase: 'victory', pending: null };
+    const afterVictory = applyRunResult(profile, wonRun, [], data);
+    expect(afterVictory.profile.deck[0]).toBe('starter_hit+');
+  });
+
+  it('cartas melhoradas (+) nunca entram no sorteio da recompensa 1 entre 3', () => {
+    const data = createRunFixture();
+    const run = startRun(19, 'd1', data);
+    const firstNode = availableNodes(run.map, null)[0]!;
+    const entered = enterNode(run, firstNode.id, data);
+    if (!entered.ok || entered.state.pending?.kind !== 'combat') throw new Error('expected combat');
+
+    const finished = finishCombat(
+      entered.state,
+      { ...entered.state.pending.combat, outcome: 'victory', goldReward: 10 },
+      data,
+    );
+    expect(finished.ok).toBe(true);
+    if (!finished.ok || finished.state.pending?.kind !== 'reward') return;
+    for (const id of finished.state.pending.cardIds) {
+      expect(data.cardsById.get(id)?.upgraded).not.toBe(true);
+    }
   });
 
   it('baú adiciona ouro no intervalo do JSON e volta para o mapa', () => {

@@ -108,5 +108,60 @@
     "set": null,
     "cardId": "decreto_real",
     "description": "Pesada demais para um crânio, valiosa demais para um plebeu."
+  },
+  {
+    "id": "seiva_pegajosa",
+    "name": "Seiva Pegajosa",
+    "dungeon": "floresta_viva",
+    "rarity": "common",
+    "baseValue": 35,
+    "tags": ["consumivel", "magico"],
+    "set": null,
+    "cardId": null,
+    "description": "Gruda nos dedos, no balcão e na bolsa de quem compra."
+  },
+  {
+    "id": "semente_ancestral",
+    "name": "Semente Ancestral",
+    "dungeon": "floresta_viva",
+    "rarity": "common",
+    "baseValue": 45,
+    "tags": ["joia"],
+    "set": "reliquias_da_floresta",
+    "cardId": null,
+    "description": "Peça de um conjunto. Se regar demais, toma conta da vitrine."
+  },
+  {
+    "id": "broquel_de_casca",
+    "name": "Broquel de Casca",
+    "dungeon": "floresta_viva",
+    "rarity": "uncommon",
+    "baseValue": 150,
+    "tags": ["armadura"],
+    "set": null,
+    "cardId": "couraca_de_musgo",
+    "description": "Mais duro que ferro, mas ainda dá broto na primavera."
+  },
+  {
+    "id": "espinho_real",
+    "name": "Espinho Real",
+    "dungeon": "floresta_viva",
+    "rarity": "rare",
+    "baseValue": 360,
+    "tags": ["arma", "magico"],
+    "set": "reliquias_da_floresta",
+    "cardId": "nuvem_de_esporos",
+    "description": "Peça de um conjunto. Só de olhar já dá vontade de espirrar."
+  },
+  {
+    "id": "coracao_da_mae_raiz",
+    "name": "Coração da Mãe-Raiz",
+    "dungeon": "floresta_viva",
+    "rarity": "legendary",
+    "baseValue": 1100,
+    "tags": ["joia", "magico"],
+    "set": null,
+    "cardId": "bencao_da_raiz",
+    "description": "Ainda pulsa devagar — nobres e magos disputam a tapa."
   }
 ]

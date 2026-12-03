@@ -10,11 +10,16 @@ import {
   enemies,
   enemiesById,
   events,
+  gameData,
   items,
   itemsById,
   shop,
   saveConfig,
+  validateDungeonUnlocks,
 } from './index';
+import { isCardUpgraded } from '../engine/cards';
+import { generateDungeonMap } from '../engine/map';
+import { enterNode, startRun } from '../engine/run';
 import { validateShopData } from '../engine/shop';
 import { validateCityData } from '../engine/city';
 
@@ -152,5 +157,66 @@ describe('integridade dos dados JSON', () => {
 
   it('valida clientes, filtros, tags, conjuntos e números da economia da loja', () => {
     expect(() => validateShopData({ itemsById, customers, shop })).not.toThrow();
+  });
+
+  it('gera cartas + para cartas melhoráveis, nunca coloca + no startingDeck nem nas ofertas e valida unlock.dungeonId', () => {
+    expect(cardsById.get('golpe+')?.upgraded).toBe(true);
+    expect(cardsById.get('golpe+')?.baseId).toBe('golpe');
+    expect(cardsById.has('decreto_real+')).toBe(false);
+    expect(cardsById.has('bencao_da_raiz+')).toBe(false);
+
+    for (const id of config.startingDeck) {
+      expect(isCardUpgraded(cardsById.get(id)!)).toBe(false);
+    }
+    for (const offer of [...city.blacksmith.offers, ...city.mageTower.offers]) {
+      expect(isCardUpgraded(cardsById.get(offer.cardId)!)).toBe(false);
+    }
+
+    for (const ev of events) {
+      expect(dungeonsById.has(ev.dungeon), `Evento "${ev.id}" referencia dungeon inexistente`).toBe(true);
+    }
+
+    expect(() => validateDungeonUnlocks(dungeons, dungeonsById)).not.toThrow();
+    const invalid = [
+      { ...dungeons[0]!, id: 'quebrada', unlock: { kind: 'bossDefeated' as const, dungeonId: 'fantasma' } },
+    ];
+    expect(() => validateDungeonUnlocks(invalid, dungeonsById)).toThrow(/dungeon inexistente/);
+  });
+
+  it('Floresta Viva é determinística por seed e filtra drops e eventos só dela', () => {
+    const floresta = dungeonsById.get('floresta_viva')!;
+    expect(floresta).toBeDefined();
+    expect(generateDungeonMap(123, floresta)).toEqual(generateDungeonMap(123, floresta));
+
+    const runA = startRun(55, 'floresta_viva', gameData);
+    const runB = startRun(55, 'floresta_viva', gameData);
+    expect(runA).toEqual(runB);
+
+    // Verifica que baús e eventos sorteados na Floresta Viva pertencem somente à Floresta Viva.
+    const chestNode = runA.map.nodes.find((n) => n.type === 'chest');
+    if (chestNode) {
+      const prepared = {
+        ...runA,
+        map: { ...runA.map, currentNodeId: null, nodes: runA.map.nodes.map((n) => n.id === chestNode.id ? { ...n, floor: 0 } : n) },
+      };
+      const entered = enterNode(prepared, chestNode.id, gameData);
+      if (entered.ok && entered.state.pending?.kind === 'chest' && entered.state.pending.itemId) {
+        expect(itemsById.get(entered.state.pending.itemId)?.dungeon).toBe('floresta_viva');
+      }
+    }
+
+    const eventNode = runA.map.nodes.find((n) => n.type === 'event');
+    if (eventNode) {
+      const prepared = {
+        ...runA,
+        map: { ...runA.map, currentNodeId: null, nodes: runA.map.nodes.map((n) => n.id === eventNode.id ? { ...n, floor: 0 } : n) },
+      };
+      const entered = enterNode(prepared, eventNode.id, gameData);
+      if (entered.ok && entered.state.pending?.kind === 'event') {
+        const ev = events.find((e) => e.id === entered.state.pending?.kind && false)
+          ?? events.find((e) => e.id === (entered.state.pending as { eventId: string }).eventId);
+        expect(ev?.dungeon).toBe('floresta_viva');
+      }
+    }
   });
 });

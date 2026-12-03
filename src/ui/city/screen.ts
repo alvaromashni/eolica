@@ -1,15 +1,17 @@
+import { getUpgradedCardId, isCardUpgradable, isCardUpgraded } from '../../engine/cards';
 import {
   buyBlacksmithCard,
   buyCityUpgrade,
   buyMageCard,
   closeCityMenu,
+  getBlacksmithUpgradeCost,
   getCardOffers,
-  getDungeonUnlockCost,
+  getDungeonLockReason,
   getNextCityUpgrade,
   isDungeonUnlocked,
   openCityMenu,
   removeMageCard,
-  unlockDungeon,
+  upgradeBlacksmithCard,
 } from '../../engine/city';
 import type { CityData } from '../../engine/types';
 import type { CityState, CityMenu } from '../../engine/city';
@@ -34,11 +36,13 @@ function reasonText(reason: string): string {
     not_enough_gold: 'Ouro insuficiente.',
     card_not_in_deck: 'Essa carta não está no seu baralho.',
     minimum_deck_size: 'Seu baralho já está no limite mínimo.',
+    invalid_index: 'Carta inválida no baralho.',
+    already_upgraded: 'Essa carta já está melhorada.',
+    not_upgradable: 'Essa carta não pode ser melhorada.',
     unknown_upgrade: 'Essa melhoria não existe.',
     upgrade_maxed: 'Essa melhoria já está no nível máximo.',
     unknown_dungeon: 'Essa dungeon não existe.',
     dungeon_locked: 'Essa dungeon ainda está bloqueada.',
-    already_unlocked: 'Essa dungeon já está desbloqueada.',
     invalid_city_data: 'Os dados da cidade estão incompletos.',
   };
   return messages[reason] ?? 'A ação não pôde ser concluída.';
@@ -123,6 +127,14 @@ export function createCityScreen(
     const text = document.createElement('p');
     text.textContent = `Ouro da run: ${city.lastRunSummary.goldEarned} · Cartas equipadas: ${city.lastRunSummary.equippedCardIds.length} · Itens enviados à loja: ${city.lastRunSummary.soldItemIds.length}`;
     section.append(title, text);
+    for (const dungeonId of city.lastRunSummary.unlockedDungeonIds) {
+      const dungeonName = data.dungeonsById.get(dungeonId)?.name ?? dungeonId;
+      const notice = document.createElement('p');
+      notice.dataset.role = 'unlocked-notice';
+      notice.dataset.dungeonId = dungeonId;
+      notice.textContent = `A ${dungeonName} foi liberada!`;
+      section.append(notice);
+    }
     if (city.lastShopResult) {
       const shopText = document.createElement('p');
       shopText.textContent = `Última loja: ${city.lastShopResult.goldEarned} ouro ganho.`;
@@ -159,6 +171,64 @@ export function createCityScreen(
       list.append(row);
     }
     section.append(list);
+
+    const upgradeSection = document.createElement('section');
+    upgradeSection.dataset.menu = 'blacksmith-upgrade';
+    const upgradeTitle = document.createElement('h3');
+    upgradeTitle.textContent = 'Melhorar carta';
+    upgradeSection.append(upgradeTitle);
+
+    const upgradeList = document.createElement('ul');
+    profile.deck.forEach((cardId, deckIndex) => {
+      const card = data.cardsById.get(cardId);
+      if (!card) return;
+      const row = document.createElement('li');
+      row.dataset.cardId = card.id;
+      row.dataset.deckIndex = String(deckIndex);
+      if (isCardUpgraded(card)) {
+        row.dataset.upgraded = 'true';
+      }
+
+      const cost = getBlacksmithUpgradeCost(card, data);
+      const upgraded = cost !== null ? data.cardsById.get(getUpgradedCardId(card.id)) : undefined;
+      const label = document.createElement('span');
+      label.textContent = upgraded && cost !== null
+        ? `${card.name} → ${upgraded.name} (${upgraded.description}) — ${cost} ouro `
+        : `${card.name} `;
+
+      let disabledReason: string | null = null;
+      if (isCardUpgraded(card)) {
+        disabledReason = 'Já melhorada';
+      } else if (!isCardUpgradable(card) || cost === null) {
+        disabledReason = 'Não pode ser melhorada';
+      } else if (profile.gold < cost) {
+        disabledReason = 'Ouro insuficiente';
+      }
+
+      const btn = button(
+        cost !== null ? `Melhorar (${cost} ouro)` : 'Indisponível',
+        'upgrade-card',
+        () => runAction(upgradeBlacksmithCard(profile, city, deckIndex, data)),
+        disabledReason !== null,
+      );
+      btn.dataset.cardId = card.id;
+      btn.dataset.deckIndex = String(deckIndex);
+      if (isCardUpgraded(card)) {
+        btn.dataset.upgraded = 'true';
+      }
+      if (cost !== null) {
+        row.dataset.cost = String(cost);
+        btn.dataset.cost = String(cost);
+      }
+      if (disabledReason !== null) {
+        btn.dataset.disabledReason = disabledReason;
+      }
+
+      row.append(label, btn);
+      upgradeList.append(row);
+    });
+    upgradeSection.append(upgradeList);
+    section.append(upgradeSection);
     return section;
   }
 
@@ -195,6 +265,9 @@ export function createCityScreen(
       if (!card) continue;
       const row = document.createElement('li');
       row.dataset.cardId = card.id;
+      if (isCardUpgraded(card)) {
+        row.dataset.upgraded = 'true';
+      }
       row.textContent = card.name;
       const remove = button(
         'Remover',
@@ -204,6 +277,9 @@ export function createCityScreen(
       );
       remove.dataset.cardId = card.id;
       remove.dataset.cost = String(data.city.mageTower.removeCardCost);
+      if (isCardUpgraded(card)) {
+        remove.dataset.upgraded = 'true';
+      }
       if (profile.gold < data.city.mageTower.removeCardCost) remove.dataset.disabledReason = 'Ouro insuficiente';
       if (profile.deck.length <= data.city.mageTower.minDeckSize) remove.dataset.disabledReason = 'Baralho no limite mínimo';
       row.append(remove);
@@ -253,24 +329,31 @@ export function createCityScreen(
       const row = document.createElement('li');
       row.dataset.dungeonId = dungeon.id;
       const unlocked = isDungeonUnlocked(profile, dungeon);
-      row.textContent = dungeon.name;
+      const isNew = city.newlyUnlockedDungeons.includes(dungeon.id);
+      if (isNew) {
+        row.dataset.new = 'true';
+      }
+
       if (unlocked) {
+        const label = document.createElement('span');
+        label.textContent = isNew ? `${dungeon.name} (Nova!) ` : `${dungeon.name} `;
         const start = button('Iniciar run', 'start-dungeon', () => options.onStartDungeon(dungeon.id));
         start.dataset.dungeonId = dungeon.id;
-        row.append(start);
-      } else {
-        const cost = getDungeonUnlockCost(dungeon, data);
-        const unlock = button('Desbloquear', 'unlock-dungeon', () => {
-          const result = unlockDungeon(profile, city, dungeon.id, data);
-          runAction(result);
-        }, cost === null || profile.gold < cost);
-        unlock.dataset.dungeonId = dungeon.id;
-        if (cost !== null) {
-          unlock.dataset.cost = String(cost);
-          unlock.textContent = `Desbloquear (${cost} ouro)`;
+        if (isNew) {
+          start.dataset.new = 'true';
         }
-        if (cost === null || profile.gold < (cost ?? 0)) unlock.dataset.disabledReason = 'Ouro insuficiente ou dados incompletos';
-        row.append(unlock);
+        row.append(label, start);
+      } else {
+        const lockReason = getDungeonLockReason(profile, dungeon, data) ?? 'Bloqueada';
+        row.dataset.locked = 'true';
+        row.dataset.disabledReason = lockReason;
+        const label = document.createElement('span');
+        label.textContent = `${dungeon.name} — ${lockReason} `;
+        const lockedBtn = button('Bloqueada', 'start-dungeon', () => {}, true);
+        lockedBtn.dataset.dungeonId = dungeon.id;
+        lockedBtn.dataset.locked = 'true';
+        lockedBtn.dataset.disabledReason = lockReason;
+        row.append(label, lockedBtn);
       }
       list.append(row);
     }

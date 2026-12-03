@@ -1,5 +1,6 @@
 import { createBackpack, replaceItem, tryAddItem } from './backpack';
 import type { Backpack } from './backpack';
+import { isCardUpgraded, upgradeCardInDeck } from './cards';
 import { startCombat } from './combat';
 import type { CombatEvent, CombatState } from './combat';
 import { isEquippable } from './equip';
@@ -384,11 +385,12 @@ export function enterNode(run: RunState, nodeId: string, data: RunData): RunActi
     };
   }
 
-  // Evento
-  if (data.events.length === 0) {
-    throw new Error('Nenhum evento cadastrado em RunData.');
+  // Evento filtrado pela dungeon da run.
+  const dungeonEvents = data.events.filter((event) => event.dungeon === dungeon.id);
+  if (dungeonEvents.length === 0) {
+    throw new Error(`Nenhum evento cadastrado para a dungeon "${dungeon.id}".`);
   }
-  const chosenEvent = rng.pick(data.events);
+  const chosenEvent = rng.pick(dungeonEvents);
   return {
     ok: true,
     state: {
@@ -469,7 +471,7 @@ export function finishCombat(
 
   const shopCardIds: string[] = [];
   for (const card of data.cardsById.values()) {
-    if (card.source === 'shop') {
+    if (card.source === 'shop' && !isCardUpgraded(card)) {
       shopCardIds.push(card.id);
     }
   }
@@ -536,6 +538,34 @@ export function restAtCampfire(run: RunState): RunActionResult {
       hp,
       completedNodeIds: markCompleted(run.completedNodeIds, run.currentNodeId),
       deck: [...run.deck],
+      backpack: { capacity: run.backpack.capacity, items: [...run.backpack.items] },
+      lootDecisions: [...run.lootDecisions],
+      phase: 'map',
+      pending: null,
+    },
+  };
+}
+
+export function upgradeAtCampfire(
+  run: RunState,
+  deckIndex: number,
+  data: RunData,
+): RunActionResult {
+  if (run.phase !== 'campfire' || run.pending?.kind !== 'campfire') {
+    return { ok: false, state: run, reason: 'wrong_phase' };
+  }
+
+  const upgraded = upgradeCardInDeck(run.deck, deckIndex, data);
+  if (!upgraded.ok) {
+    return { ok: false, state: run, reason: 'invalid_choice' };
+  }
+
+  return {
+    ok: true,
+    state: {
+      ...run,
+      completedNodeIds: markCompleted(run.completedNodeIds, run.currentNodeId),
+      deck: upgraded.deck,
       backpack: { capacity: run.backpack.capacity, items: [...run.backpack.items] },
       lootDecisions: [...run.lootDecisions],
       phase: 'map',

@@ -1,4 +1,5 @@
 import type { CombatState } from '../../engine/combat';
+import { getUpgradedCardId, isCardUpgradable, isCardUpgraded } from '../../engine/cards';
 import {
   createCityState,
   recordRunSummary,
@@ -20,6 +21,7 @@ import {
   restAtCampfire,
   setLootDecision,
   updateRunCombat,
+  upgradeAtCampfire,
 } from '../../engine/run';
 import type { LootDecision, RunState } from '../../engine/run';
 import type { Item } from '../../engine/types';
@@ -57,7 +59,8 @@ export function createRunScreen(
   initialSeed: number,
   options: RunScreenOptions = {},
 ): RunScreenHandle {
-  void initialSeed;
+  let usedInitialSeed = false;
+  let showCampfireUpgradeList = false;
   let profile: ProfileState = options.initialSnapshot
     ? options.initialSnapshot.profile
     : createProfile(gameData);
@@ -197,6 +200,19 @@ export function createRunScreen(
     if (!res.ok) {
       return;
     }
+    showCampfireUpgradeList = false;
+    state = res.state;
+    persist();
+    redraw();
+  }
+
+  function handleCampfireUpgrade(deckIndex: number): void {
+    if (!state) return;
+    const res = upgradeAtCampfire(state, deckIndex, gameData);
+    if (!res.ok) {
+      return;
+    }
+    showCampfireUpgradeList = false;
     state = res.state;
     persist();
     redraw();
@@ -277,6 +293,7 @@ export function createRunScreen(
       goldEarned: 0,
       equippedCardIds: [],
       soldItemIds: [],
+      unlockedDungeonIds: [],
     }, result);
     persist();
     redraw();
@@ -292,7 +309,13 @@ export function createRunScreen(
 
   function handleStartDungeon(dungeonId: string): void {
     const now = Date.now();
-    const nextSeed = state && now === state.seed ? now + 1 : now;
+    const nextSeed = !usedInitialSeed
+      ? initialSeed
+      : state && now === state.seed
+        ? now + 1
+        : now;
+    usedInitialSeed = true;
+    showCampfireUpgradeList = false;
     const result = startDungeonRun(profile, city, dungeonId, nextSeed, gameData);
     if (!result.ok) {
       cityErrorMessage = 'Não foi possível atravessar o portão.';
@@ -435,6 +458,10 @@ export function createRunScreen(
 
       const cardFace = createCardFace(card, 'deck-card-preview');
       cardFace.disabled = true;
+      if (isCardUpgraded(card)) {
+        li.dataset.upgraded = 'true';
+        cardFace.dataset.upgraded = 'true';
+      }
 
       li.append(head, cardFace, desc);
       list.append(li);
@@ -558,6 +585,10 @@ export function createRunScreen(
     if (!state) return document.createElement('div');
     const healAmount = state.pending?.kind === 'campfire' ? state.pending.healAmount : 0;
     const actualHeal = Math.min(state.maxHp - state.hp, healAmount);
+    const hasUpgradable = state.deck.some((cardId) => {
+      const card = gameData.cardsById.get(cardId);
+      return card ? isCardUpgradable(card) : false;
+    });
 
     const panel = document.createElement('section');
     panel.className = 'encounter-panel';
@@ -571,16 +602,85 @@ export function createRunScreen(
     text.className = 'encounter-text';
     text.textContent =
       actualHeal > 0
-        ? `Descanse junto às brasas para recuperar ${actualHeal} de HP (até ${healAmount}).`
-        : 'Seu HP já está cheio, mas você pode descansar antes de seguir.';
+        ? `Descanse junto às brasas para recuperar ${actualHeal} de HP (até ${healAmount}) ou melhore uma carta do baralho.`
+        : 'Seu HP já está cheio. Você pode descansar ou melhorar uma carta do baralho.';
 
     const restBtn = document.createElement('button');
     restBtn.type = 'button';
     restBtn.className = 'restart-btn';
+    restBtn.dataset.action = 'rest';
     restBtn.textContent = `Descansar (+${actualHeal} HP)`;
     restBtn.addEventListener('click', handleRest);
 
-    panel.append(title, text, restBtn);
+    const upgradeToggleBtn = document.createElement('button');
+    upgradeToggleBtn.type = 'button';
+    upgradeToggleBtn.className = 'secondary-btn';
+    upgradeToggleBtn.dataset.action = 'upgrade-card';
+    upgradeToggleBtn.textContent = showCampfireUpgradeList
+      ? 'Ocultar cartas'
+      : 'Melhorar uma carta';
+    upgradeToggleBtn.disabled = !hasUpgradable;
+    if (!hasUpgradable) {
+      upgradeToggleBtn.dataset.disabledReason = 'Nenhuma carta melhorável no baralho';
+    }
+    upgradeToggleBtn.addEventListener('click', () => {
+      showCampfireUpgradeList = !showCampfireUpgradeList;
+      redraw();
+    });
+
+    panel.append(title, text, restBtn, upgradeToggleBtn);
+
+    if (showCampfireUpgradeList) {
+      const list = document.createElement('ul');
+      list.className = 'deck-list';
+      list.dataset.role = 'campfire-upgrade-list';
+
+      state.deck.forEach((cardId, deckIndex) => {
+        const card = gameData.cardsById.get(cardId);
+        if (!card) return;
+
+        const li = document.createElement('li');
+        li.className = 'deck-list-item';
+        li.dataset.cardId = card.id;
+        li.dataset.deckIndex = String(deckIndex);
+        if (isCardUpgraded(card)) {
+          li.dataset.upgraded = 'true';
+        }
+
+        const upgradable = isCardUpgradable(card);
+        const upgradedCard = upgradable
+          ? gameData.cardsById.get(getUpgradedCardId(card.id))
+          : undefined;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = upgradable ? 'secondary-btn' : 'secondary-btn';
+        btn.dataset.action = 'upgrade-card';
+        btn.dataset.cardId = card.id;
+        btn.dataset.deckIndex = String(deckIndex);
+        if (isCardUpgraded(card)) {
+          btn.dataset.upgraded = 'true';
+        }
+        btn.disabled = !upgradable;
+        if (!upgradable) {
+          btn.dataset.disabledReason = isCardUpgraded(card)
+            ? 'Já melhorada'
+            : 'Não pode ser melhorada';
+        }
+        btn.textContent = upgradedCard
+          ? `${card.name} → ${upgradedCard.name} (${upgradedCard.description})`
+          : `${card.name} (${isCardUpgraded(card) ? 'já melhorada' : 'sem melhoria'})`;
+        if (upgradable) {
+          btn.addEventListener('click', () => handleCampfireUpgrade(deckIndex));
+        }
+
+        li.append(btn);
+        list.append(li);
+      });
+
+      panel.append(list);
+    }
+
     return panel;
   }
 
