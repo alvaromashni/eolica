@@ -13,6 +13,7 @@ import type {
   DungeonEvent,
   Enemy,
   Item,
+  ModelsManifest,
   NpcsConfig,
   RunData,
   ShopConfig,
@@ -32,6 +33,7 @@ import saveJson from './save.json';
 import controlsJson from './controls.json';
 import worldJson from './world.json';
 import npcsJson from './npcs.json';
+import modelsJson from './models.json';
 
 export const config: Config = configJson as Config;
 export const cards: readonly Card[] = cardsJson as Card[];
@@ -46,6 +48,50 @@ export const saveConfig: SaveConfig = saveJson as SaveConfig;
 export const controlsConfig: ControlsConfig = controlsJson as ControlsConfig;
 export const worldConfig: WorldConfig = worldJson as WorldConfig;
 export const npcsConfig: NpcsConfig = npcsJson as NpcsConfig;
+export const modelsManifest: ModelsManifest = modelsJson as ModelsManifest;
+
+export function validateModelsManifest(
+  manifest: ModelsManifest,
+  customerList: readonly Customer[],
+): void {
+  if (!Number.isInteger(manifest.maxConcurrency) || manifest.maxConcurrency < 1) {
+    throw new Error('models.json inválido: "maxConcurrency" deve ser um inteiro >= 1.');
+  }
+  const seenIds = new Set<string>();
+  const seenPaths = new Set<string>();
+  const validGroups = new Set(['npc', 'world', 'prop']);
+
+  for (const entry of manifest.models) {
+    if (!entry.id || seenIds.has(entry.id)) {
+      throw new Error(`models.json inválido: id vazio ou duplicado "${entry.id}".`);
+    }
+    seenIds.add(entry.id);
+    if (!entry.path || seenPaths.has(entry.path)) {
+      throw new Error(`models.json inválido: caminho vazio ou duplicado "${entry.path}".`);
+    }
+    if (!entry.path.startsWith('/models/') || !entry.path.endsWith('.glb')) {
+      throw new Error(
+        `models.json inválido: caminho "${entry.path}" deve começar com "/models/" e terminar com ".glb".`,
+      );
+    }
+    seenPaths.add(entry.path);
+    if (!validGroups.has(entry.group)) {
+      throw new Error(`models.json inválido: grupo inválido "${entry.group}" em "${entry.id}".`);
+    }
+    if (typeof entry.required !== 'boolean') {
+      throw new Error(`models.json inválido: "required" deve ser booleano em "${entry.id}".`);
+    }
+  }
+
+  for (const customer of customerList) {
+    const expectedPath = `/models/${customer.model}`;
+    if (!seenPaths.has(expectedPath)) {
+      throw new Error(
+        `models.json inválido: modelo do cliente "${customer.id}" (${expectedPath}) não está no manifesto.`,
+      );
+    }
+  }
+}
 
 validateControlsConfig(controlsConfig);
 validateWorldConfig(worldConfig, controlsConfig);
@@ -53,6 +99,7 @@ validateDoorsConfig(worldConfig);
 validateNpcsConfig(npcsConfig);
 validateWorldNpcRoutes(worldConfig, npcsConfig);
 validateShop3dWorldConfig(worldConfig, controlsConfig, npcsConfig);
+validateModelsManifest(modelsManifest, customers);
 
 export const cardsById: ReadonlyMap<string, Card> = buildCardsMap(cards);
 

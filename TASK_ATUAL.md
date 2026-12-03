@@ -1,45 +1,53 @@
-# Task atual: T12 — Carregamento do mundo 3D (.glb e código da cena)
+# Task atual: T13 — Conteúdo completo (Covil do Dragão, Floresta completa e balanceamento)
 
-**Status:** pode começar (o PR da T11, #20, já foi mergeado).
-**Branch:** `task/12-carregamento-3d`
-**Referência:** `GEMINI.md` (fluxo, regras e divisão do trabalho), `ROADMAP.md`, `src/ui/loading.ts` e `src/ui/main.ts` (T04), `src/ui/world/hub.ts` e `src/ui/world/shop3d.ts` (T10b/T11), `LOG.md`.
+**Status:** começa depois do merge do PR da T12 (#22).
+**Branch:** `task/13-conteudo-completo`
+**Referência:** `GEMINI.md` (fluxo, regras e divisão do trabalho), `ROADMAP.md`, `docs/GDD.md` seções 5, 6, 9 e 11, `scripts/balance-bot.mjs`, `LOG.md` (T08 e T09).
 
 ## Contexto
-- A tela de carregamento da T04 (`createLoader` + `preload` em `src/ui/loading.ts`) roda no boot, com mínimo de 400 ms, fade e botão "Recarregar" em caso de erro. `public/_headers` já põe cache imutável em `/models/*`.
-- A cena 3D (`src/ui/world/scene.ts`, arquivo da arte) carrega os `.glb` sozinha com `GLTFLoader.loadAsync('/models/<arquivo>')` quando é criada. Hoje ela só carrega os modelos dos clientes (`customers.json > model`); o resto da avenida e da loja é procedural (`village.ts`, `worldArt.ts`). Das 13 peças em `public/models/`, só as 4 `npc_*.glb` são usadas.
-- O hub (`hub.ts`) e a loja 3D (`shop3d.ts`) fazem `import()` dinâmico da cena, então o Three.js fica fora do bundle 2D. Resultado: com `?mundo=3d`, a primeira entrada na cidade fica com tela parada enquanto baixa o código do Three.js e os `.glb`, **sem barra de progresso**.
+Hoje o jogo tem 2 dungeons (`cripta` → `floresta_viva`, liberada pelo chefe), 17 cartas (3 iniciais, 9 de loja, 5 de item), 9 inimigos (6 comuns/elites e 2 chefes), 15 itens (10 da Cripta, 5 da Floresta) e 3 eventos. O escopo do MVP no GDD (seção 11) é: ~25 cartas (12 iniciais ou de loja, 13 vindas de itens), 8 inimigos + 3 chefes, 20 itens (metade convertível), 3 dungeons.
 
-**Objetivo:** com o 3D ligado, baixar o código da cena e os `.glb` usados durante a tela de carregamento do boot, com progresso, e fazer a cena reaproveitar o que já foi baixado. Sem o 3D, o boot não baixa nada a mais.
+O robô da T09 mostrou a Floresta difícil demais: 25% de vitórias, com 129 das 224 mortes em **combates comuns**. Esta task fecha o conteúdo e acerta essa curva.
 
-## 1. Manifesto (`src/data/models.json`)
-- Lista `{ id, path, group: 'npc' | 'world' | 'prop', required: boolean }` só com os `.glb` que a cena usa hoje (os 4 clientes). Deixe as peças do kit fora até a arte voltar a usá-las; anote no PR em "Para a arte:".
-- Validação no carregador e testes: ids e caminhos únicos; caminho começa com `/models/` e termina em `.glb`; todo `customers.json > model` aparece no manifesto; todo arquivo do manifesto existe em `public/models/` (teste com `fs`, só no Vitest).
+**Regras de sempre:** tudo em JSON, nenhum número no TypeScript, todos os números novos são provisórios e vão listados em "Precisa do Alvinho:" no PR.
 
-## 2. Pré-carregamento (`src/ui/world/assetPreload.ts`)
-- `preloadWorld3d({ manifest, fetchModel, importScene, onProgress })`, com dependências injetáveis para testar sem rede nem WebGL:
-  - Baixa os `.glb` com concorrência limitada (número no JSON) e progresso `0..1` por bytes quando `Content-Length` existir, senão por arquivo.
-  - Faz o `import()` do módulo da cena (`./scene`) e conta isso como uma etapa do progresso.
-  - **Reuso:** guarda cada `.glb` no `THREE.Cache` com a mesma URL que o `GLTFLoader` usa (`Cache.enabled = true; Cache.add(url, arrayBuffer)`). Assim a cena não baixa de novo e `scene.ts` não precisa mudar. Escreva um teste que confirma a URL exata usada em `scene.ts` (`/models/` + `customer.model`).
-  - Falha em modelo `required` rejeita; falha em modelo opcional registra `console.warn` e segue.
-  - Chamar duas vezes não baixa de novo.
-- Este arquivo pode importar `three` (é UI), mas o motor (`src/engine`) continua sem Three.js.
+## 1. Covil do Dragão (3ª dungeon)
+- `dungeons.json`: `covil_do_dragao`, com `unlock: { "kind": "bossDefeated", "dungeonId": "floresta_viva" }`, mesmo formato das outras.
+- Tema (GDD 6): **resistência a fogo**. O dragão e seus lacaios aplicam muita Queimadura; o baralho que vence tem bloqueio alto e formas de lidar com Queimadura.
+- **Inimigos:** 2 comuns, 1 elite e o chefe `dragao_anciao` (o objetivo final). Intenções variadas e legíveis: ataque pesado telegrafado, Queimadura, bloqueio e buff de Força.
+- **Itens:** 5 itens do Covil (pelo menos 3 convertíveis), um conjunto de 2 para o Colecionador e o troféu lendário do chefe (`coracao_do_dragao` ou similar), convertível numa carta forte.
+- **Eventos:** 1 evento do Covil e 1 evento novo da Floresta (a Floresta fica com 2).
 
-## 3. Integração (`src/ui/main.ts`, `hub.ts`, `shop3d.ts`)
-- Em `main.ts`, quando `isWorld3dEnabled(...)` for verdadeiro, adicione a etapa "Carregando o mundo" à lista do `preload`, ligada ao progresso da barra. Mantenha os 400 ms mínimos e o fade.
-- Erro em modelo obrigatório mostra a tela de erro da T04 ("Recarregar"), **mas** oferece também "Jogar sem 3D", que recarrega com a cidade em menus (por exemplo, `?mundo=0`, que desliga a flag mesmo com `world3d.enabled: true`). Teste esse caminho.
-- Se o jogador entrar no 3D sem ter passado pelo preload (por exemplo, a flag foi ligada depois), o hub mostra um texto simples "Carregando…" (`[data-role="world-loading"]`) até a cena ficar pronta, sem tela congelada.
-- A cena é criada uma vez e reaproveitada entre cidade 3D e loja 3D quando possível. Se hoje cada uma cria a sua, meça (tempo até o primeiro quadro, no console em modo dev) e anote no LOG; não refatore `scene.ts`.
+## 2. Cartas até ~25
+- Some 8 cartas para chegar a ~25 e fechar a proporção do GDD: as cartas dos itens novos (`source: "item"`) e 2 ou 3 de loja que abram estratégias (ex.: uma de defesa que escala, uma de Queimadura em área, uma de compra/energia).
+- **Efeito novo só se precisar:** se lidar com Queimadura pedir algo que o motor não faz (ex.: `cleanse` que remove Queimadura e Veneno do jogador), acrescente **um** efeito em `combat.ts`, puro, com teste, descrição em português e suporte no formatador de eventos. Não crie status novos.
+- Toda carta de loja e inicial nova tem `upgrade`. Adicione as de loja às ofertas do Ferreiro (ataque/defesa) ou da Torre (habilidade) no `city.json`.
+- Revise os eventos de demanda do `shop.json` para cobrir as tags e conjuntos novos (ex.: um evento para o conjunto do Covil). Não mude a fórmula da loja.
 
-## 4. Testes
-- `assetPreload.test.ts`: progresso crescente terminando em 1; progresso por bytes e por arquivo; concorrência respeitada; segunda chamada sem novo download; `Cache.add` com a URL exata; obrigatório falha, opcional avisa e segue; manifesto vazio resolve na hora.
-- `src/data/index.test.ts`: validação do `models.json` e existência dos arquivos.
-- Teste de `main`/controlador com dependências falsas: com a flag desligada nenhuma etapa 3D é adicionada; com a flag ligada a etapa entra; `?mundo=0` desliga.
+## 3. Fim de jogo
+- Vencer o `dragao_anciao` marca o jogo como zerado: `ProfileState.gameCompleted` (opcional, derivado de `defeatedBosses` ou gravado no mesmo ponto único do `applyRunResult`) e um resumo de vitória final na cidade (`[data-summary="game-completed"]`, wireframe) com runs feitas, perdidas e ouro total.
+- O jogador continua podendo jogar depois (todas as dungeons abertas). Save v2 continua carregando sem migração; se precisar de campo novo, siga o padrão de campo opcional.
 
-## 5. Pronto quando
+## 4. Balanceamento com o robô
+- Estenda `scripts/balance-bot.mjs`:
+  - Simula a **campanha**: Cripta até vencer, depois Floresta, depois Covil, levando o baralho, o ouro e as compras entre as runs (o robô compra 1 carta e 1 melhoria na cidade quando tem ouro, usa a fogueira para melhorar quando o HP está acima de 70%, equipa itens convertíveis de raridade rara ou maior e vende o resto).
+  - Mantém também o modo atual (300 runs por dungeon com um baralho fixo) para comparar com a T09.
+  - Reporta por dungeon: taxa de vitória, HP médio no fim, onde morre (comum/elite/chefe/evento) e, na campanha, quantas runs até vencer cada chefe.
+- **Metas provisórias** (o Alvinho decide no fim): Cripta 70 a 85%; Floresta 45 a 60% com baralho de quem venceu a Cripta; Covil 30 a 45% com baralho de quem venceu a Floresta; em nenhuma dungeon os combates comuns causam mais da metade das mortes. Ajuste HP, dano e pesos de nó **só no JSON** até chegar perto, e explique cada mudança no PR.
+- Na campanha, a média de runs até vencer o dragão deve caber no arco do GDD 9 (mais de 10 minutos de jogo). Calcule com ~3 minutos por run e escreva o resultado no PR.
+
+## 5. Testes
+- `src/data/index.test.ts`: contagens mínimas do MVP (≥ 24 cartas, ≥ 8 inimigos comuns/elites, 3 chefes, ≥ 20 itens com ≥ 10 convertíveis, 3 dungeons, ≥ 1 evento por dungeon); toda referência cruzada (`cardId`, encontros, `drops.boss.itemId`, `set` com pelo menos 2 itens, ofertas da cidade, eventos por dungeon, `unlock.dungeonId`) existe; a cadeia de desbloqueio é Cripta → Floresta → Covil, sem ciclo.
+- `combat.test.ts`: o efeito novo, se houver.
+- `run.test.ts` / `profile.test.ts`: desbloqueio encadeado até o Covil; vencer o dragão marca o jogo como zerado uma vez só; determinismo por seed no Covil.
+- `save.test.ts`: um save v2 de antes desta task carrega igual.
+
+## 6. Pronto quando
 - `npm run test`, `npm run typecheck` e `npm run build` passam local e no CI.
-- No `npm run preview` com `?mundo=3d`: a barra avança durante o download, e na aba Rede do navegador cada `.glb` aparece **uma vez só** (nada é baixado de novo ao entrar na cidade nem na loja 3D). Anote no PR o tamanho total baixado e o tempo de boot com e sem 3D.
-- Sem a flag, nenhum `.glb` nem o chunk do Three.js é baixado no boot (confira na aba Rede).
-- `LOG.md`, `ROADMAP.md` (T12 `[x]`) e `TASK_ATUAL.md` com a próxima task de lógica do roadmap (T13, Conteúdo completo), detalhada no mesmo formato, com o status "Começa depois do merge do PR da T12".
+- `node scripts/balance-bot.mjs` roda sem erro e o PR traz a tabela dos dois modos (por dungeon e campanha), antes e depois dos ajustes.
+- No navegador: com um save que já venceu a Floresta, entrar no Covil, jogar até o dragão, vencer (use `?seed=`) e ver o resumo final na cidade. Sem erro no console.
+- "Para a arte:" lista todos os ids novos (inimigos, cartas, itens) e os `data-*` novos.
+- `LOG.md`, `ROADMAP.md` (T13 `[x]`) e `TASK_ATUAL.md` com a T15 (Áudio) detalhada no mesmo formato, "Começa depois do merge do PR da T13". A T14 é da arte: pule-a.
 
-## 6. Fora do escopo
-Modelagem, troca de peças procedurais por `.glb`, materiais e qualquer mudança em `scene.ts`, `village.ts`, `worldArt.ts`, `layout.ts` ou CSS (arte). Compressão Draco/meshopt (só se a arte pedir). Áudio (T15).
+## 7. Fora do escopo
+Sprites, ícones, ilustrações e CSS (arte), juice (T14), áudio (T15), funcionários (T16), status novos, relíquias e qualquer mudança na fórmula da loja.
