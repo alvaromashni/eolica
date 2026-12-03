@@ -19,4 +19,3 @@ Os prompts completos e o mapeamento por ID estão em [prompts.json](prompts.json
 ## Escopo e dependência de conteúdo
 
 Este PR salva a direção visual aprovada. As cartas ainda não estão integradas à interface do jogo. Os 15 itens da Cripta e Floresta já existem na main; os cinco itens do Covil do Dragão estão no PR #26 (https://github.com/alvaromashni/eolica/pull/26). A prancha antecipa esse conteúdo sem alterar os dados de gameplay.
-
