@@ -1,0 +1,163 @@
+{
+  "units": "meters",
+  "upAxis": "Y in glTF, Z in Blender",
+  "frontAxis": "+Z in glTF, -Y in Blender",
+  "floor": 0,
+  "source": "art/concept/characters-v4",
+  "characters": [
+    {
+      "id": "mago",
+      "file": "mago.glb",
+      "bodyHeight": 1.8,
+      "overallHeight": 2.23,
+      "bounds": {
+        "min": [
+          -0.7078223824501038,
+          -0.26499998569488525,
+          0.0
+        ],
+        "max": [
+          0.5370000004768372,
+          0.26499998569488525,
+          2.2300000190734863
+        ]
+      },
+      "triangles": 1570,
+      "bytes": 116400,
+      "animations": 0,
+      "separateStaff": true
+    },
+    {
+      "id": "nobre",
+      "file": "nobre.glb",
+      "bodyHeight": 1.78,
+      "overallHeight": 2.1162,
+      "bounds": {
+        "min": [
+          -0.48653334379196167,
+          -0.2224999964237213,
+          0.0
+        ],
+        "max": [
+          0.48653334379196167,
+          0.3401777744293213,
+          2.1162221431732178
+        ]
+      },
+      "triangles": 1512,
+      "bytes": 112244,
+      "animations": 0,
+      "separateStaff": false
+    },
+    {
+      "id": "aventureira",
+      "file": "aventureira.glb",
+      "bodyHeight": 1.68,
+      "overallHeight": 1.8107,
+      "bounds": {
+        "min": [
+          -0.4564000070095062,
+          -0.20999999344348907,
+          0.0
+        ],
+        "max": [
+          0.4564000070095062,
+          0.3686666786670685,
+          1.8106666803359985
+        ]
+      },
+      "triangles": 1612,
+      "bytes": 119396,
+      "animations": 0,
+      "separateStaff": false
+    },
+    {
+      "id": "colecionador",
+      "file": "colecionador.glb",
+      "bodyHeight": 1.56,
+      "overallHeight": 1.7767,
+      "bounds": {
+        "min": [
+          -0.46106666326522827,
+          -0.24093332886695862,
+          0.0
+        ],
+        "max": [
+          0.46106666326522827,
+          0.437666654586792,
+          1.7766666412353516
+        ]
+      },
+      "triangles": 2048,
+      "bytes": 153848,
+      "animations": 0,
+      "separateStaff": false
+    },
+    {
+      "id": "elfo",
+      "file": "elfo.glb",
+      "bodyHeight": 1.92,
+      "overallHeight": 1.984,
+      "bounds": {
+        "min": [
+          -0.5216000080108643,
+          -0.23999999463558197,
+          0.0
+        ],
+        "max": [
+          0.5216000080108643,
+          0.3776000142097473,
+          1.9839999675750732
+        ]
+      },
+      "triangles": 1196,
+      "bytes": 90104,
+      "animations": 0,
+      "separateStaff": false
+    },
+    {
+      "id": "goblin",
+      "file": "goblin.glb",
+      "bodyHeight": 1.05,
+      "overallHeight": 1.1142,
+      "bounds": {
+        "min": [
+          -0.3006500005722046,
+          -0.16608667373657227,
+          0.0
+        ],
+        "max": [
+          0.3006500005722046,
+          0.11958333104848862,
+          1.1141666173934937
+        ]
+      },
+      "triangles": 1180,
+      "bytes": 87980,
+      "animations": 0,
+      "separateStaff": false
+    },
+    {
+      "id": "orc",
+      "file": "orc.glb",
+      "bodyHeight": 2.2,
+      "overallHeight": 2.4628,
+      "bounds": {
+        "min": [
+          -0.7492222189903259,
+          -0.30311110615730286,
+          0.0
+        ],
+        "max": [
+          0.7492222189903259,
+          0.2933333218097687,
+          2.462777853012085
+        ]
+      },
+      "triangles": 1240,
+      "bytes": 92532,
+      "animations": 0,
+      "separateStaff": false
+    }
+  ]
+}

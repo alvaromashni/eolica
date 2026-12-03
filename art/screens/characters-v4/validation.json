@@ -1,0 +1,54 @@
+{
+  "checks": "Seven static meshes, metre scale, floor pivots, vertex palette, triangle budget, independent staff and orc/goblin ratio: passed",
+  "characters": [
+    {
+      "id": "mago",
+      "overallHeight": 2.2300000190734863,
+      "bodyHeight": 1.8,
+      "triangles": 1570,
+      "meshes": 2
+    },
+    {
+      "id": "nobre",
+      "overallHeight": 2.1162221431732178,
+      "bodyHeight": 1.78,
+      "triangles": 1512,
+      "meshes": 1
+    },
+    {
+      "id": "aventureira",
+      "overallHeight": 1.8106666803359985,
+      "bodyHeight": 1.68,
+      "triangles": 1612,
+      "meshes": 1
+    },
+    {
+      "id": "colecionador",
+      "overallHeight": 1.7766666412353516,
+      "bodyHeight": 1.56,
+      "triangles": 2048,
+      "meshes": 1
+    },
+    {
+      "id": "elfo",
+      "overallHeight": 1.9839999675750732,
+      "bodyHeight": 1.92,
+      "triangles": 1196,
+      "meshes": 1
+    },
+    {
+      "id": "goblin",
+      "overallHeight": 1.1141666173934937,
+      "bodyHeight": 1.05,
+      "triangles": 1180,
+      "meshes": 1
+    },
+    {
+      "id": "orc",
+      "overallHeight": 2.462777853012085,
+      "bodyHeight": 2.2,
+      "triangles": 1240,
+      "meshes": 1
+    }
+  ]
+}

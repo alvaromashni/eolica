@@ -1,0 +1,19 @@
+.model-studio { height: 100dvh; overflow: hidden; background: #eee6d8; color: #493a2c; font: 14px system-ui, sans-serif; }
+.model-studio canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+.model-studio__toolbar { position: fixed; z-index: 2; top: 12px; left: 12px; right: 12px; padding: 10px 14px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; border: 1px solid #c9bca6; border-radius: 8px; background: #faf5ebf5; box-shadow: 0 2px 8px #493a2c12; }
+.model-studio__toolbar strong, .model-studio__toolbar span { display: block; }
+.model-studio__toolbar div span { color: #75624b; font-size: 12px; margin-top: 2px; }
+.model-studio__toolbar label { display: flex; gap: 8px; align-items: center; }
+.model-studio__toolbar select, .model-studio__toolbar button { min-height: 44px; color: #493a2c; background: #fffaf2; border: 1px solid #bca98d; border-radius: 5px; padding: 7px 12px; font: inherit; cursor: pointer; box-shadow: none; }
+.model-studio__toolbar button:hover, .model-studio__toolbar button[aria-pressed=true] { background: #e7dbc6; }
+.model-studio__toolbar :focus-visible { outline: 2px solid #617b54; outline-offset: 3px; }
+.model-studio__toolbar nav { display: flex; gap: 4px; }
+.model-studio__toolbar [data-role=metrics] { margin-left: auto; font-size: 12px; }
+.model-studio__labels { position: fixed; inset: 0; pointer-events: none; }
+.model-studio__labels span { position: absolute; transform: translate(-50%, 0); white-space: nowrap; font-size: 12px; background: #faf5ebdd; border-radius: 3px; padding: 3px 6px; }
+.model-studio__labels .model-studio__ruler-label { transform: translate(0, -50%); background: transparent; font-size: 11px; }
+.model-studio__reference { position: fixed; right: 16px; bottom: 50px; width: min(330px, 27vw); background: #faf5ebe8; padding: 10px; border: 1px solid #c9bca6; border-radius: 8px; font-size: 12px; }
+.model-studio__reference img { display: block; width: 100%; margin-top: 8px; }
+.model-studio__reference p { margin: 8px 0 0; line-height: 1.5; }
+.model-studio footer { position: fixed; bottom: 12px; left: 16px; font-size: 12px; color: #6d5b46; }
+@media (max-width: 700px) { .model-studio__toolbar { gap: 8px; } .model-studio__toolbar div { width: 100%; } .model-studio__toolbar [data-role=metrics] { display: none; } .model-studio__reference { display: none; } .model-studio__labels span { font-size: 10px; } .model-studio footer { max-width: 80%; } }
