@@ -1,0 +1,19 @@
+{
+  "walkSpeed": 2.4,
+  "runSpeed": 4.2,
+  "acceleration": 18,
+  "deceleration": 16,
+  "mouseSensitivityYaw": 0.0022,
+  "mouseSensitivityPitch": 0.0022,
+  "touchSensitivityYaw": 0.005,
+  "touchSensitivityPitch": 0.004,
+  "maxPitch": 1.35,
+  "eyeHeight": 1.6,
+  "playerRadius": 0.3,
+  "interactDistance": 2.8,
+  "interactMaxAngle": 0.42,
+  "maxStepDt": 0.05,
+  "subStepDistance": 0.12,
+  "joystickDeadzone": 0.15,
+  "joystickMaxRadius": 56
+}

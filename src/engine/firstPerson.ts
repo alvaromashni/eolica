@@ -1,0 +1,338 @@
+import type {
+  ControlsConfig,
+  WorldConfig,
+  WorldInteractable,
+  WorldInteractableKind,
+  WorldRect,
+} from './types';
+
+export interface FpState {
+  position: { x: number; z: number };
+  velocity: { x: number; z: number };
+  yaw: number;
+  pitch: number;
+  interactPressed: boolean;
+}
+
+export interface FpInput {
+  move: { x: number; y: number };
+  look: { dx: number; dy: number };
+  run: boolean;
+  interact: boolean;
+}
+
+export interface FpInteractTarget {
+  id: string;
+  kind: WorldInteractableKind;
+}
+
+export interface FpCameraPose {
+  position: { x: number; y: number; z: number };
+  yaw: number;
+  pitch: number;
+}
+
+export interface FpStepResult {
+  state: FpState;
+  target: FpInteractTarget | null;
+  interacted: FpInteractTarget | null;
+}
+
+const PERIMETER_DIRECTIONS: ReadonlyArray<readonly [number, number]> = Array.from(
+  { length: 8 },
+  (_, index) => {
+    const angle = (index * Math.PI) / 4;
+    return [Math.cos(angle), Math.sin(angle)] as const;
+  },
+);
+
+export function normalizeAngle(angle: number): number {
+  let a = angle;
+  while (a > Math.PI) a -= Math.PI * 2;
+  while (a <= -Math.PI) a += Math.PI * 2;
+  return a;
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
+}
+
+function pointInRect(x: number, z: number, rect: WorldRect): boolean {
+  return x >= rect.minX && x <= rect.maxX && z >= rect.minZ && z <= rect.maxZ;
+}
+
+function pointInAnyRect(x: number, z: number, rects: readonly WorldRect[]): boolean {
+  for (const rect of rects) {
+    if (pointInRect(x, z, rect)) return true;
+  }
+  return false;
+}
+
+function circleIntersectsRect(x: number, z: number, radius: number, rect: WorldRect): boolean {
+  const closestX = clamp(x, rect.minX, rect.maxX);
+  const closestZ = clamp(z, rect.minZ, rect.maxZ);
+  const dx = x - closestX;
+  const dz = z - closestZ;
+  return dx * dx + dz * dz < radius * radius;
+}
+
+export function isPositionValid(
+  x: number,
+  z: number,
+  world: WorldConfig,
+  radius: number,
+): boolean {
+  if (!pointInAnyRect(x, z, world.walkable)) return false;
+  for (const [dx, dz] of PERIMETER_DIRECTIONS) {
+    if (!pointInAnyRect(x + dx * radius, z + dz * radius, world.walkable)) {
+      return false;
+    }
+  }
+  for (const blocker of world.blockers) {
+    if (circleIntersectsRect(x, z, radius, blocker)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+export function getLookDirection(yaw: number, pitch: number): { x: number; y: number; z: number } {
+  const cosPitch = Math.cos(pitch);
+  return {
+    x: -Math.sin(yaw) * cosPitch,
+    y: Math.sin(pitch),
+    z: -Math.cos(yaw) * cosPitch,
+  };
+}
+
+export function getCameraPose(state: FpState, config: ControlsConfig): FpCameraPose {
+  return {
+    position: {
+      x: state.position.x,
+      y: config.eyeHeight,
+      z: state.position.z,
+    },
+    yaw: state.yaw,
+    pitch: state.pitch,
+  };
+}
+
+export function createFpState(world: WorldConfig, config: ControlsConfig): FpState {
+  const pitch = clamp(world.spawn.pitch ?? 0, -config.maxPitch, config.maxPitch);
+  return {
+    position: {
+      x: world.spawn.position.x,
+      z: world.spawn.position.z,
+    },
+    velocity: { x: 0, z: 0 },
+    yaw: normalizeAngle(world.spawn.yaw),
+    pitch,
+    interactPressed: false,
+  };
+}
+
+export function findInteractable(
+  state: FpState,
+  world: WorldConfig,
+  config: ControlsConfig,
+  extra?: readonly WorldInteractable[],
+): FpInteractTarget | null {
+  const eyeX = state.position.x;
+  const eyeY = config.eyeHeight;
+  const eyeZ = state.position.z;
+  const look = getLookDirection(state.yaw, state.pitch);
+
+  const candidates = extra && extra.length > 0
+    ? [...world.interactables, ...extra]
+    : world.interactables;
+
+  let best: FpInteractTarget | null = null;
+  let bestDist = Number.POSITIVE_INFINITY;
+
+  for (const item of candidates) {
+    const vx = item.position.x - eyeX;
+    const vy = item.position.y - eyeY;
+    const vz = item.position.z - eyeZ;
+    const dist = Math.hypot(vx, vy, vz);
+    const surfaceDist = Math.max(0, dist - item.radius);
+    if (surfaceDist > config.interactDistance) continue;
+
+    let angle = 0;
+    if (dist > 1e-6) {
+      const dot = (vx * look.x + vy * look.y + vz * look.z) / dist;
+      if (dot <= 0) continue;
+      angle = Math.acos(clamp(dot, -1, 1));
+    }
+    if (angle > config.interactMaxAngle) continue;
+
+    if (
+      dist < bestDist - 1e-9 ||
+      (Math.abs(dist - bestDist) <= 1e-9 && best !== null && item.id < best.id)
+    ) {
+      bestDist = dist;
+      best = { id: item.id, kind: item.kind };
+    }
+  }
+
+  return best;
+}
+
+export function stepFp(
+  state: FpState,
+  input: FpInput,
+  dt: number,
+  world: WorldConfig,
+  config: ControlsConfig,
+  extra?: readonly WorldInteractable[],
+): FpStepResult {
+  const safeDt = Number.isFinite(dt) && dt > 0 ? Math.min(dt, config.maxStepDt) : 0;
+
+  const yaw = normalizeAngle(state.yaw - input.look.dx);
+  const pitch = clamp(state.pitch - input.look.dy, -config.maxPitch, config.maxPitch);
+
+  let moveX = clamp(input.move.x, -1, 1);
+  let moveY = clamp(input.move.y, -1, 1);
+  const moveLen = Math.hypot(moveX, moveY);
+  if (moveLen > 1) {
+    moveX /= moveLen;
+    moveY /= moveLen;
+  }
+
+  const forwardX = -Math.sin(yaw);
+  const forwardZ = -Math.cos(yaw);
+  const rightX = Math.cos(yaw);
+  const rightZ = -Math.sin(yaw);
+
+  const speed = input.run ? config.runSpeed : config.walkSpeed;
+  const targetVx = (forwardX * moveY + rightX * moveX) * speed;
+  const targetVz = (forwardZ * moveY + rightZ * moveX) * speed;
+
+  let vx = state.velocity.x;
+  let vz = state.velocity.z;
+  const rate = moveLen > 0 ? config.acceleration : config.deceleration;
+  const dvx = targetVx - vx;
+  const dvz = targetVz - vz;
+  const deltaSpeed = Math.hypot(dvx, dvz);
+  const maxDelta = rate * safeDt;
+  if (deltaSpeed <= maxDelta) {
+    vx = targetVx;
+    vz = targetVz;
+  } else if (deltaSpeed > 0) {
+    vx += (dvx / deltaSpeed) * maxDelta;
+    vz += (dvz / deltaSpeed) * maxDelta;
+  }
+
+  let x = state.position.x;
+  let z = state.position.z;
+  const totalDist = Math.hypot(vx * safeDt, vz * safeDt);
+  const subSteps = totalDist > 0
+    ? Math.max(1, Math.ceil(totalDist / config.subStepDistance))
+    : 1;
+  const stepDt = safeDt / subSteps;
+
+  for (let i = 0; i < subSteps; i += 1) {
+    if (vx !== 0) {
+      const nextX = x + vx * stepDt;
+      if (isPositionValid(nextX, z, world, config.playerRadius)) {
+        x = nextX;
+      } else {
+        vx = 0;
+      }
+    }
+    if (vz !== 0) {
+      const nextZ = z + vz * stepDt;
+      if (isPositionValid(x, nextZ, world, config.playerRadius)) {
+        z = nextZ;
+      } else {
+        vz = 0;
+      }
+    }
+  }
+
+  const nextState: FpState = {
+    position: { x: x === 0 ? 0 : x, z: z === 0 ? 0 : z },
+    velocity: { x: vx === 0 ? 0 : vx, z: vz === 0 ? 0 : vz },
+    yaw,
+    pitch,
+    interactPressed: input.interact,
+  };
+
+  const target = findInteractable(nextState, world, config, extra);
+  const interacted = input.interact && !state.interactPressed ? target : null;
+
+  return { state: nextState, target, interacted };
+}
+
+export function validateControlsConfig(config: ControlsConfig): void {
+  const positiveFields: Array<[string, number]> = [
+    ['walkSpeed', config.walkSpeed],
+    ['runSpeed', config.runSpeed],
+    ['acceleration', config.acceleration],
+    ['deceleration', config.deceleration],
+    ['mouseSensitivityYaw', config.mouseSensitivityYaw],
+    ['mouseSensitivityPitch', config.mouseSensitivityPitch],
+    ['touchSensitivityYaw', config.touchSensitivityYaw],
+    ['touchSensitivityPitch', config.touchSensitivityPitch],
+    ['maxPitch', config.maxPitch],
+    ['eyeHeight', config.eyeHeight],
+    ['playerRadius', config.playerRadius],
+    ['interactDistance', config.interactDistance],
+    ['interactMaxAngle', config.interactMaxAngle],
+    ['maxStepDt', config.maxStepDt],
+    ['subStepDistance', config.subStepDistance],
+    ['joystickMaxRadius', config.joystickMaxRadius],
+  ];
+
+  for (const [name, value] of positiveFields) {
+    if (!Number.isFinite(value) || value <= 0) {
+      throw new Error(`controls.json inválido: "${name}" deve ser finito e > 0.`);
+    }
+  }
+  if (config.runSpeed < config.walkSpeed) {
+    throw new Error('controls.json inválido: "runSpeed" deve ser >= "walkSpeed".');
+  }
+  if (config.maxPitch >= Math.PI / 2) {
+    throw new Error('controls.json inválido: "maxPitch" deve ser < π/2.');
+  }
+  if (!Number.isFinite(config.joystickDeadzone) || config.joystickDeadzone < 0 || config.joystickDeadzone >= 1) {
+    throw new Error('controls.json inválido: "joystickDeadzone" deve estar em [0, 1).');
+  }
+}
+
+export function validateWorldConfig(world: WorldConfig, controls: ControlsConfig): void {
+  const validateRect = (rect: WorldRect, group: string): void => {
+    const nums = [rect.minX, rect.maxX, rect.minZ, rect.maxZ];
+    if (!nums.every((n) => Number.isFinite(n))) {
+      throw new Error(`world.json inválido: retângulo "${rect.id}" em ${group} contém número inválido.`);
+    }
+    if (rect.minX >= rect.maxX || rect.minZ >= rect.maxZ) {
+      throw new Error(`world.json inválido: retângulo "${rect.id}" em ${group} precisa ter min < max.`);
+    }
+  };
+
+  if (world.walkable.length === 0) {
+    throw new Error('world.json inválido: "walkable" não pode ser vazio.');
+  }
+  for (const rect of world.walkable) validateRect(rect, 'walkable');
+  for (const rect of world.blockers) validateRect(rect, 'blockers');
+
+  const seenIds = new Set<string>();
+  for (const item of world.interactables) {
+    if (!item.id || seenIds.has(item.id)) {
+      throw new Error(`world.json inválido: interativo com id duplicado ou vazio "${item.id}".`);
+    }
+    seenIds.add(item.id);
+    const coords = [item.position.x, item.position.y, item.position.z, item.radius];
+    if (!coords.every((n) => Number.isFinite(n)) || item.radius <= 0) {
+      throw new Error(`world.json inválido: interativo "${item.id}" com posição/raio inválido.`);
+    }
+  }
+
+  const { x, z } = world.spawn.position;
+  if (!Number.isFinite(x) || !Number.isFinite(z) || !Number.isFinite(world.spawn.yaw)) {
+    throw new Error('world.json inválido: spawn com coordenadas inválidas.');
+  }
+  if (!isPositionValid(x, z, world, controls.playerRadius)) {
+    throw new Error('world.json inválido: spawn fora de walkable ou colidindo com blocker.');
+  }
+}

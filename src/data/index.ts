@@ -1,8 +1,10 @@
 import { buildCardsMap } from '../engine/cards';
+import { validateControlsConfig, validateWorldConfig } from '../engine/firstPerson';
 import type {
   Card,
   CityConfig,
   Config,
+  ControlsConfig,
   Customer,
   Dungeon,
   DungeonEvent,
@@ -10,6 +12,7 @@ import type {
   Item,
   RunData,
   ShopConfig,
+  WorldConfig,
 } from '../engine/types';
 import type { SaveConfig } from '../engine/save';
 import configJson from './config.json';
@@ -22,6 +25,8 @@ import customersJson from './customers.json';
 import shopJson from './shop.json';
 import cityJson from './city.json';
 import saveJson from './save.json';
+import controlsJson from './controls.json';
+import worldJson from './world.json';
 
 export const config: Config = configJson as Config;
 export const cards: readonly Card[] = cardsJson as Card[];
@@ -33,6 +38,11 @@ export const customers: readonly Customer[] = customersJson as Customer[];
 export const shop: ShopConfig = shopJson as ShopConfig;
 export const city: CityConfig = cityJson as CityConfig;
 export const saveConfig: SaveConfig = saveJson as SaveConfig;
+export const controlsConfig: ControlsConfig = controlsJson as ControlsConfig;
+export const worldConfig: WorldConfig = worldJson as WorldConfig;
+
+validateControlsConfig(controlsConfig);
+validateWorldConfig(worldConfig, controlsConfig);
 
 export const cardsById: ReadonlyMap<string, Card> = buildCardsMap(cards);
 

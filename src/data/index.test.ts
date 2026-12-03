@@ -4,6 +4,7 @@ import {
   cardsById,
   city,
   config,
+  controlsConfig,
   customers,
   dungeons,
   dungeonsById,
@@ -16,8 +17,10 @@ import {
   shop,
   saveConfig,
   validateDungeonUnlocks,
+  worldConfig,
 } from './index';
 import { isCardUpgraded } from '../engine/cards';
+import { validateControlsConfig, validateWorldConfig } from '../engine/firstPerson';
 import { generateDungeonMap } from '../engine/map';
 import { enterNode, startRun } from '../engine/run';
 import { validateShopData } from '../engine/shop';
@@ -218,5 +221,12 @@ describe('integridade dos dados JSON', () => {
         expect(ev?.dungeon).toBe('floresta_viva');
       }
     }
+  });
+
+  it('valida controls.json e world.json (retângulos, ids únicos e spawn válido)', () => {
+    expect(() => validateControlsConfig(controlsConfig)).not.toThrow();
+    expect(() => validateWorldConfig(worldConfig, controlsConfig)).not.toThrow();
+    const ids = worldConfig.interactables.map((item) => item.id);
+    expect(ids).toEqual(expect.arrayContaining(['balcao', '1', '2', '3', 'estoque', 'loja_porta']));
   });
 });
