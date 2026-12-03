@@ -1,21 +1,19 @@
 import {
   ACESFilmicToneMapping,
+  AmbientLight,
   BackSide,
   Box3,
   BoxGeometry,
   BufferGeometry,
   CanvasTexture,
   Color,
-  ConeGeometry,
   CylinderGeometry,
   DataTexture,
   DirectionalLight,
   DoubleSide,
-  Euler,
   Fog,
   Group,
   HemisphereLight,
-  Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshToonMaterial,
@@ -23,24 +21,24 @@ import {
   Object3D,
   PCFSoftShadowMap,
   PerspectiveCamera,
-  PlaneGeometry,
   PointLight,
-  Quaternion,
   Raycaster,
   RedFormat,
   Scene,
   SRGBColorSpace,
   Texture,
   Vector2,
-  Vector3,
   WebGLRenderer,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import customers from '../../data/customers.json';
-import { itemArt } from '../art/itemArt';
-import { TOWN, SCENE } from '../palette';
-import { KitPlacement, Vec3, WORLD_LAYOUT } from './layout';
+import { TOWN } from '../palette';
+import { Vec3, WORLD_LAYOUT } from './layout';
+import worldConfig from '../../data/world.json';
+import { createVillage } from './village';
+import { ART, ring, WorldArt } from './worldArt';
+import { createWorldMerchandise } from './worldMerchandise';
 
 export interface NpcHandle {
   readonly id: string;
@@ -83,7 +81,7 @@ interface NpcInternal extends NpcHandle {
 }
 
 interface ItemSlot {
-  mesh: Mesh<PlaneGeometry, MeshBasicMaterial>;
+  mesh: Group;
   itemId: string | null;
 }
 
@@ -101,7 +99,7 @@ function cssColor(token: string, fallback: number): number {
 }
 
 function createGradientMap(): DataTexture {
-  const texture = new DataTexture(new Uint8Array([58, 148, 255]), 3, 1, RedFormat);
+  const texture = new DataTexture(new Uint8Array([92, 140, 185, 225, 255]), 5, 1, RedFormat);
   texture.magFilter = NearestFilter;
   texture.minFilter = NearestFilter;
   texture.generateMipmaps = false;
@@ -150,13 +148,6 @@ function createOutline(mesh: Mesh, ink: number): void {
   mesh.add(outline);
 }
 
-function matrixForPlacement(placement: KitPlacement): Matrix4 {
-  const position = new Vector3(...placement.position);
-  const rotation = new Quaternion().setFromEuler(new Euler(0, placement.rotationY ?? 0, 0));
-  const scale = new Vector3(...(placement.scale ?? [1, 1, 1]));
-  return new Matrix4().compose(position, rotation, scale);
-}
-
 function getFirstMesh(root: Object3D): Mesh | null {
   let found: Mesh | null = null;
   root.traverse((child) => {
@@ -165,80 +156,55 @@ function getFirstMesh(root: Object3D): Mesh | null {
   return found;
 }
 
-function createItemSvg(itemId: string): string {
-  const names = [
-    'ink', 'paper', 'paper-d', 'hp', 'wood', 'wood-d', 'wood-l', 'bone', 'bone-d', 'rust',
-    'steel', 'gold', 'flame', 'flame-core', 'poison', 'skl', 'skl-d', 'weak', 'strength',
-  ];
-  const styles = names
-    .map((name) => `--${name}:${getComputedStyle(document.documentElement).getPropertyValue(`--${name}`).trim()};`)
-    .join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><style>:root{${styles}}</style>${itemArt(itemId)}</svg>`;
-}
-
-function createItemTexture(itemId: string): Promise<CanvasTexture> {
-  return new Promise((resolve, reject) => {
-    const image = new Image();
-    image.decoding = 'async';
-    image.onload = () => {
-      const canvas = document.createElement('canvas');
-      canvas.width = 128;
-      canvas.height = 128;
-      const context = canvas.getContext('2d');
-      if (!context) {
-        reject(new Error('Canvas 2D indisponível para a arte do item.'));
-        return;
-      }
-      context.imageSmoothingEnabled = false;
-      context.drawImage(image, 0, 0, 128, 128);
-      const texture = new CanvasTexture(canvas);
-      configureTexture(texture);
-      resolve(texture);
-    };
-    image.onerror = () => reject(new Error(`Não foi possível rasterizar ${itemId}.`));
-    image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(createItemSvg(itemId))}`;
-  });
-}
-
-export async function createWorldScene(canvas: HTMLCanvasElement): Promise<WorldScene> {
+export async function createWorldScene(canvas: HTMLCanvasElement, options: { fieldOfView?: number } = {}): Promise<WorldScene> {
   const gradientMap = createGradientMap();
   const ink = cssColor(INK_CSS_TOKEN, TOWN.madeira_escura);
   const scene = new Scene();
-  scene.background = new Color(SCENE.ceu);
+  const skyCanvas = document.createElement('canvas'); skyCanvas.width = 16; skyCanvas.height = 256;
+  const skyContext = skyCanvas.getContext('2d');
+  if (skyContext) {
+    const sky = skyContext.createLinearGradient(0, 0, 0, 256);
+    sky.addColorStop(0, '#69afe5'); sky.addColorStop(0.65, '#b8d7e5'); sky.addColorStop(1, '#dce3ce');
+    skyContext.fillStyle = sky; skyContext.fillRect(0, 0, 16, 256);
+  }
+  const skyTexture = new CanvasTexture(skyCanvas); skyTexture.colorSpace = SRGBColorSpace;
+  scene.background = skyContext ? skyTexture : new Color(0x8fc6ec);
   // A névoa esconde as pontas da avenida sem lavar a leitura da fachada.
-  scene.fog = new Fog(SCENE.neblina, 16, 36);
+  scene.fog = new Fog(0xc6d6ce, 35, 95);
 
-  const camera = new PerspectiveCamera(70, 16 / 9, 0.05, 70);
+  const camera = new PerspectiveCamera(options.fieldOfView ?? 70, 16 / 9, 0.05, 130);
   camera.rotation.order = 'YXZ';
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: false });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFSoftShadowMap;
   renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.95;
+  renderer.toneMappingExposure = 1.1;
   renderer.outputColorSpace = SRGBColorSpace;
 
-  const hemisphere = new HemisphereLight(SCENE.ceu, SCENE.sombra_ambiente, 1.15);
-  scene.add(hemisphere);
+  const hemisphere = new HemisphereLight(0xb8d9ee, 0x776447, 1.6);
+  scene.add(hemisphere, new AmbientLight(0xffe3b8, 0.6));
 
-  const sun = new DirectionalLight(SCENE.sol, 2.8);
-  sun.position.set(-6, 8, 4);
+  const sun = new DirectionalLight(0xffe5b9, 2.7);
+  sun.position.set(-8, 14, 10);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.normalBias = 0.025;
+  sun.shadow.bias = -0.0001;
   sun.shadow.camera.near = 1;
-  sun.shadow.camera.far = 40;
-  sun.shadow.camera.left = -14;
-  sun.shadow.camera.right = 14;
+  sun.shadow.camera.far = 55;
+  sun.shadow.camera.left = -18;
+  sun.shadow.camera.right = 18;
   sun.shadow.camera.top = 14;
   sun.shadow.camera.bottom = -12;
   sun.target.position.set(3, 0, -1);
   scene.add(sun, sun.target);
 
-  const warmPoint = new PointLight(TOWN.lampiao, 3.2, 8, 2);
-  warmPoint.position.set(3, 2.35, -0.35);
+  const warmPoint = new PointLight(0xffb655, 6, 8, 2);
+  warmPoint.position.set(1.2, 1.6, -0.1);
   warmPoint.castShadow = false;
   scene.add(warmPoint);
-  const lampPoint = new PointLight(TOWN.lampiao, 1.8, 6, 2);
+  const lampPoint = new PointLight(0xffcf87, 9, 7, 2);
   lampPoint.position.set(3, 2.6, -1.8);
   lampPoint.castShadow = false;
   scene.add(lampPoint);
@@ -247,16 +213,9 @@ export async function createWorldScene(canvas: HTMLCanvasElement): Promise<World
   world.name = 'loja-world';
   scene.add(world);
 
-  // Base contínua sob a rua, as calçadas e as casas. A faixa de pedra fica
-  // um pouco acima dela; assim não há recorte para o fundo bege aparecer.
-  const terrain = new Mesh(
-    new BoxGeometry(38, 0.12, 28),
-    createToonMaterial(gradientMap, null, TOWN.terra),
-  );
-  terrain.position.set(1, -0.08, 4.5);
-  terrain.name = 'terreno-continuo';
-  terrain.receiveShadow = true;
-  world.add(terrain);
+  world.add(createVillage());
+  const forgeLight = new PointLight(0xffa033, 3, 4, 2);
+  forgeLight.position.set(4.4, 1.1, 9.1); scene.add(forgeLight);
 
   const loader = new GLTFLoader();
   const assets = new Map<string, ModelAsset>();
@@ -285,43 +244,13 @@ export async function createWorldScene(canvas: HTMLCanvasElement): Promise<World
     return asset;
   };
 
-  const placements = [...WORLD_LAYOUT.store.kit, ...WORLD_LAYOUT.neighbors, ...WORLD_LAYOUT.road];
-  const requiredModels = new Set(placements.map((placement) => placement.model));
-  requiredModels.add('loja_porta.glb');
-  for (const customer of customers) requiredModels.add(customer.model);
-  await Promise.all([...requiredModels].map((fileName) => loadAsset(fileName)));
-
-  const staticGroups = new Map<number, { geometries: BufferGeometry[]; asset: ModelAsset }>();
-  for (const placement of placements) {
-    const tint = placement.tint ?? 0xffffff;
-    const asset = assets.get(placement.model);
-    if (!asset) continue;
-    const group = staticGroups.get(tint) ?? { geometries: [], asset };
-    const geometry = asset.geometry.clone();
-    geometry.applyMatrix4(matrixForPlacement(placement));
-    group.geometries.push(geometry);
-    staticGroups.set(tint, group);
-  }
-  for (const [tint, group] of staticGroups) {
-    const mergedGeometry = mergeGeometries(group.geometries, false);
-    group.geometries.forEach((geometry) => geometry.dispose());
-    if (!mergedGeometry) throw new Error('Não foi possível mesclar a geometria do kit modular.');
-    const mesh = new Mesh(
-      mergedGeometry,
-      createToonMaterial(gradientMap, group.asset.map, tint, group.asset.side, group.asset.transparent, group.asset.opacity),
-    );
-    mesh.name = `kit-estatico:${tint}`;
-    // O kit recebe a sombra do sol, mas não projeta uma sombra própria por peça:
-    // isso mantém a avenida dentro do orçamento de draw calls.
-    mesh.castShadow = false;
-    mesh.receiveShadow = true;
-    world.add(mesh);
-  }
+  await Promise.all(customers.map(customer => loadAsset(customer.model)));
 
   const colliders: Array<{ min: [number, number, number]; max: [number, number, number] }> = [
     { min: [-0.15, 0, -4.2], max: [0.15, 3, -0.1] },
     { min: [5.85, 0, -4.2], max: [6.15, 3, -0.1] },
     { min: [-0.1, 0, -4.2], max: [6.1, 3, -3.8] },
+    ...worldConfig.blockers.map(b => ({ min: [b.minX, 0, b.minZ] as [number, number, number], max: [b.maxX, 1.2, b.maxZ] as [number, number, number] })),
   ];
 
   const floor = new Mesh(
@@ -358,7 +287,6 @@ export async function createWorldScene(canvas: HTMLCanvasElement): Promise<World
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     if (interactive) mesh.userData = interactive;
-    createOutline(mesh, ink);
     parent.add(mesh);
     return mesh;
   };
@@ -375,7 +303,7 @@ export async function createWorldScene(canvas: HTMLCanvasElement): Promise<World
   counter.position.set(4.72, 0, -2.35);
   counter.traverse((object) => { if (object instanceof Mesh) object.castShadow = false; });
   world.add(counter);
-  colliders.push({ min: [4.25, 0, -3.5], max: [5.2, 1.1, -1.2] });
+
 
   const shelfSlots = new Map<number, ItemSlot>();
   const shelfGroups: Group[] = [];
@@ -393,10 +321,13 @@ export async function createWorldScene(canvas: HTMLCanvasElement): Promise<World
       return geometry;
     });
     const supportGeometries = levels.map((levelHeight) => {
-      const geometry = new BoxGeometry(0.58, 0.38, 0.1);
-      geometry.translate(0, levelHeight + 0.22, 0.08);
+      const geometry = new BoxGeometry(0.3, 0.05, 0.28);
+      geometry.translate(0, levelHeight + 0.08, 0.06);
       return geometry;
     });
+    const back = new BoxGeometry(1.65, 2.45, 0.075); back.translate(0, 1.22, -0.24);
+    boardGeometries.push(back);
+    for (const xx of [-0.81, 0.81]) { const side = new BoxGeometry(0.09, 2.5, 0.48); side.translate(xx, 1.25, 0); boardGeometries.push(side); }
     const shelfGeometry = mergeGeometries([...boardGeometries, ...supportGeometries], false);
     [...boardGeometries, ...supportGeometries].forEach((geometry) => geometry.dispose());
     if (!shelfGeometry) throw new Error('Não foi possível mesclar a geometria da vitrine.');
@@ -408,11 +339,8 @@ export async function createWorldScene(canvas: HTMLCanvasElement): Promise<World
     shelfGroup.add(shelfMesh);
     for (let level = 0; level < levels.length; level += 1) {
       const levelHeight = levels[level] ?? 0;
-      const itemMesh = new Mesh(
-        new PlaneGeometry(0.48, 0.48),
-        new MeshBasicMaterial({ transparent: true, opacity: 0, side: DoubleSide }),
-      );
-      itemMesh.position.set(0, levelHeight + 0.42, 0.22);
+      const itemMesh = new Group();
+      itemMesh.position.set(0, levelHeight + 0.12, 0.06);
       itemMesh.visible = false;
       itemMesh.userData = { kind: 'shelf', id: String(shelf * 3 + level) };
       shelfGroup.add(itemMesh);
@@ -430,7 +358,7 @@ export async function createWorldScene(canvas: HTMLCanvasElement): Promise<World
   chest.position.set(5.1, 0, -1.05);
   chest.traverse((object) => { if (object instanceof Mesh) object.castShadow = false; });
   world.add(chest);
-  colliders.push({ min: [4.55, 0, -1.5], max: [5.65, 0.75, -0.6] });
+
 
   const barrelPositions: ReadonlyArray<readonly [number, number, number]> = [[1.05, 0.37, -1.15], [5.0, 0.37, -1.95]];
   for (const [index, position] of barrelPositions.entries()) {
@@ -442,71 +370,34 @@ export async function createWorldScene(canvas: HTMLCanvasElement): Promise<World
     barrel.name = `barril-${index}`;
     barrel.castShadow = false;
     barrel.receiveShadow = true;
-    createOutline(barrel, ink);
     world.add(barrel);
   }
 
-  const lamp = new Group();
-  lamp.name = 'lampiao-pendurado';
-  const chain = new Mesh(
-    new CylinderGeometry(0.025, 0.025, 0.36, 6),
-    createToonMaterial(gradientMap, null, TOWN.madeira_escura),
-  );
-  chain.position.y = 2.79;
-  lamp.add(chain);
-  const lampBody = new Mesh(
-    new ConeGeometry(0.15, 0.26, 6),
-    createToonMaterial(gradientMap, null, TOWN.lampiao),
-  );
-  lampBody.position.y = 2.57;
-  lampBody.castShadow = false;
-  createOutline(lampBody, ink);
-  lamp.add(lampBody);
-  lamp.position.set(3, 0, -1.75);
-  world.add(lamp);
+  const fittings = new WorldArt();
+  for (let i = 0; i < 24; i++) fittings.solid.box([0.24, 0.02, 3.8], [0.13 + i * 0.25, 0.01, -2], i % 3 ? 0x93673f : 0xa2774a);
+  for (const x of [0.17, 5.83]) {
+    for (let i = 0; i < 16; i++) fittings.solid.box([0.04, 1.02, 0.23], [x, 0.51, -0.15 - i * 0.24], i % 2 ? 0x926747 : 0x825b3a);
+    fittings.solid.box([0.08, 0.09, 3.9], [x, 1.05, -2], ART.timber);
+  }
+  for (const z of [-0.4, -1.9, -3.7]) fittings.block([5.7, 0.17, 0.16], [3, 2.71, z], ART.timber);
+  fittings.solid.box([1.45, 0.02, 1.7], [3, 0.04, -1.9], 0x734c4d);
+  for (const x of [2.32, 3.68]) fittings.solid.box([0.04, 0.025, 1.6], [x, 0.052, -1.9], ART.gold);
+  for (let i = 0; i < 10; i++) fittings.block([0.04, 0.78, 0.18], [4.34, 0.44, -3.25 + i * 0.19], i % 2 ? 0x966a42 : 0xa87a4c);
+  fittings.block([0.82, 0.06, 2.17], [4.72, 1.08, -2.35], ART.edge);
+  for (const z of [-2.8, -2.5]) { fittings.solid.cylinder([4.72, 1.2, z], 0.04, 0.04, 0.2, 0xead4a4); fittings.crystal([4.72, 1.3, z], [0.018, 0.05, 0.018], ART.light); }
+  for (let i = 0; i < 6; i++) fittings.book([0.42 + i * 0.15, 0.74, -3.35], [0x76424b, 0x526880, 0x5f6f43][i % 3]!);
+  fittings.lantern(3, 2.45, -1.75);
+  fittings.solid.beam([3, 2.9, -1.75], [3, 2.65, -1.5], 0.03, ART.iron);
+  world.add(fittings.finish('interior-tabuas-vigas-decoracao', false));
 
-  const windowMaterial = createToonMaterial(gradientMap, null, TOWN.lampiao, DoubleSide, true, 0.85);
-  windowMaterial.emissive.set(TOWN.lampiao);
-  windowMaterial.emissiveIntensity = 0.18;
-  // As seis vidraças usam o mesmo material; uma geometria mesclada evita seis
-  // chamadas separadas sem perder o brilho quente das janelas.
-  const glowPlacements: ReadonlyArray<{ position: Vec3; rotationY?: number; size?: Vec3 }> = [
-    { position: [1, 1.82, 0.034] },
-    { position: [5, 1.82, 0.034] },
-    { position: [0.034, 1.82, -1.0], rotationY: -Math.PI / 2 },
-    { position: [5.966, 1.82, -3.0], rotationY: Math.PI / 2 },
-    { position: [1, 1.82, -3.774], rotationY: Math.PI },
-    { position: [5, 1.82, -3.774], rotationY: Math.PI },
-  ];
-  const glowGeometries = glowPlacements.map(({ position, rotationY = 0, size = [0.8, 1.0, 1] }) => {
-    const geometry = new PlaneGeometry(size[0], size[1]);
-    const transform = new Matrix4().makeRotationY(rotationY);
-    transform.setPosition(new Vector3(...position));
-    geometry.applyMatrix4(transform);
-    return geometry;
-  });
-  const glowGeometry = mergeGeometries(glowGeometries, false);
-  glowGeometries.forEach((geometry) => geometry.dispose());
-  if (!glowGeometry) throw new Error('Não foi possível mesclar os vidros emissivos.');
-  const glowWindows = new Mesh(glowGeometry, windowMaterial);
-  glowWindows.name = 'vidros-lampiao';
-  glowWindows.renderOrder = 1;
-  world.add(glowWindows);
-
-  const doorAsset = assets.get('loja_porta.glb');
-  if (!doorAsset) throw new Error('Modelo da porta não carregado.');
-  const doorPivot = new Group();
-  doorPivot.name = 'loja-porta-pivot-dobradica';
-  doorPivot.position.set(DOOR_HINGE_X, 0, 0.06);
-  doorPivot.userData = { kind: 'door', id: 'loja_porta' };
-  const doorMesh = new Mesh(
-    doorAsset.geometry,
-    createToonMaterial(gradientMap, doorAsset.map, 0xffffff, doorAsset.side, doorAsset.transparent, doorAsset.opacity),
-  );
-  doorMesh.castShadow = false;
-  doorMesh.userData = { kind: 'door', id: 'loja_porta' };
-  doorPivot.add(doorMesh);
-  world.add(doorPivot);
+  const doorPivot = new Group(); doorPivot.position.set(DOOR_HINGE_X, 0, 0.06);
+  doorPivot.name = 'loja-porta-pivot-dobradica'; doorPivot.userData = { kind: 'door', id: 'loja_porta' };
+  const doorArt = new WorldArt();
+  for (let i = 0; i < 6; i++) doorArt.block([0.158, 2.18, 0.13], [0.081 + i * 0.164, 1.09, 0], i % 2 ? 0x9c6c3c : 0xa77643);
+  for (const y of [0.39, 1.65]) { doorArt.block([0.84, 0.09, 0.04], [0.48, y, 0.087], ART.iron); for (const x of [0.12, 0.78]) doorArt.solid.orb([x, y, 0.115], [0.02, 0.02, 0.01], 0x7b7f70); }
+  ring(doorArt, [0.79, 1.03, 0.125], 0.07, ART.iron);
+  doorArt.block([0.08, 0.15, 0.03], [0.79, 1.07, 0.1], ART.iron);
+  doorPivot.add(doorArt.finish('porta-madeira-ferragens')); world.add(doorPivot);
   let doorTarget = 0;
 
   const npcs = new Map<string, NpcInternal>();
@@ -515,13 +406,15 @@ export async function createWorldScene(canvas: HTMLCanvasElement): Promise<World
     const asset = assets.get(customer.model);
     if (asset) npcAssets.set(customer.id, asset);
   }
+  let nextNpcId = 0;
   const spawnNpc = (customerId: string): NpcHandle => {
     const customer = customers.find((entry) => entry.id === customerId);
     const asset = npcAssets.get(customerId);
     if (!customer || !asset) throw new Error(`Cliente sem modelo: ${customerId}`);
     const root = new Group();
-    root.name = `npc-${customerId}`;
-    root.userData = { kind: 'npc', id: customerId };
+    const id = `${customerId}-${nextNpcId++}`;
+    root.name = `npc-${id}`;
+    root.userData = { kind: 'npc', id };
     const height = asset.bounds.max.y - asset.bounds.min.y;
     const scale = NPC_HEIGHT / height;
     const mesh = new Mesh(
@@ -540,8 +433,8 @@ export async function createWorldScene(canvas: HTMLCanvasElement): Promise<World
     createOutline(mesh, ink);
     root.add(mesh);
     world.add(root);
-    const handle: NpcInternal = { id: customerId, root, walking: false, walkTime: 0, baseY: 0 };
-    npcs.set(customerId, handle);
+    const handle: NpcInternal = { id, root, walking: false, walkTime: 0, baseY: 0 };
+    npcs.set(id, handle);
     return handle;
   };
 
@@ -622,29 +515,29 @@ export async function createWorldScene(canvas: HTMLCanvasElement): Promise<World
     const npc = npcs.get(handle.id);
     if (!npc) return;
     world.remove(npc.root);
+    npc.root.traverse(node => {
+      if (!(node instanceof Mesh)) return;
+      const materials = Array.isArray(node.material) ? node.material : [node.material];
+      materials.forEach(material => material.dispose());
+    });
     npcs.delete(handle.id);
   };
   const setShelfItem = (slot: number, itemId: string | null): void => {
     const item = shelfSlots.get(slot);
     if (!item) return;
-    item.itemId = itemId;
-    item.mesh.visible = Boolean(itemId);
-    item.mesh.userData.id = itemId ?? `slot-${slot}`;
-    if (!itemId) return;
-    void createItemTexture(itemId).then((texture) => {
-      if (item.itemId !== itemId) {
-        texture.dispose();
-        return;
-      }
-      item.mesh.material.map = texture;
-      item.mesh.material.opacity = 1;
-      item.mesh.material.needsUpdate = true;
-    });
+    if (item.itemId === itemId) return;
+    for (const child of [...item.mesh.children]) {
+      child.traverse(node => { if (node instanceof Mesh) { node.geometry.dispose(); const materials = Array.isArray(node.material) ? node.material : [node.material]; materials.forEach(m => m.dispose()); } });
+      item.mesh.remove(child);
+    }
+    item.itemId = itemId; item.mesh.visible = Boolean(itemId);
+    if (itemId) item.mesh.add(createWorldMerchandise(itemId));
   };
   const setDoorOpen = (open: boolean): void => {
     doorTarget = open ? -Math.PI / 2 : 0;
   };
   const pick = (): { kind: 'shelf' | 'counter' | 'door' | 'npc' | 'chest'; id: string } | null => {
+    camera.updateMatrixWorld(); world.updateMatrixWorld(true);
     raycaster.setFromCamera(screenCenter, camera);
     const roots = [...interactiveRoots, ...Array.from(npcs.values(), (npc) => npc.root)];
     const hit = raycaster.intersectObjects(roots, true)[0];
@@ -673,6 +566,8 @@ export async function createWorldScene(canvas: HTMLCanvasElement): Promise<World
     if (frameRequest) cancelAnimationFrame(frameRequest);
     document.removeEventListener('visibilitychange', handleVisibility);
     gradientMap.dispose();
+    skyTexture.dispose();
+    for (const asset of assets.values()) { asset.geometry.dispose(); asset.map?.dispose(); }
     renderer.dispose();
     scene.traverse((object) => {
       if (!(object instanceof Mesh)) return;

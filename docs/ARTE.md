@@ -149,17 +149,22 @@ Tela de combate: `src/ui/combat/render.ts` + `src/ui/theme.css`. Palco 16:9 em t
 
 ## 7. Cidade 3D
 
+**Mundo aprovado — dezembro/2026.** Referência: `art/concept/world-v2/aprovado.png`. `village.ts` constrói um bairro de aproximadamente 30 × 9 m, com loja, oficina do ferreiro do lado oposto, torre de pedra, jardins cercados, muralha e arco da dungeon. Uma faixa de casas, árvores, colinas e castelo preenche o horizonte sem ampliar a área navegável. `worldArt.ts` contém materiais/peças e `worldMerchandise.ts` contém itens de estoque em 3D; `meshBatch.ts` agrupa as peças por material.
+
+A entrada da loja e os móveis mantêm suas coordenadas. A entrada do ferreiro passou para `(5.5, 1.2, 9.24)`; sua integração está coberta por `hub.test.ts`. Colisões de objetos e muralhas vivem em `src/data/world.json`, compartilhadas com a cena. A arte dos personagens é a anterior e fica para uma rodada própria.
+
 ### 7.1 Câmera
 **Primeira pessoa andando livre** na cidade e na loja (decisão do Alvinho, 30/11). Altura do olho 1,6 m, FOV 70°, mira no centro da tela. A lógica de movimento e colisão é da T10; a cena (A02) só recebe posição e direção da câmera. Mãos estilizadas no canto inferior quando houver item na mão.
 
-### 7.2 Luz
-- `DirectionalLight` cor `SCENE.sol`, intensidade ~2.2, vinda da **esquerda e de cima** (posição relativa ≈ (-6, 8, 4)), ângulo de fim de tarde. Única luz com sombra (`shadow.mapSize` 1024, sombra suave PCF).
-- `HemisphereLight` com céu `SCENE.ceu` e chão `SCENE.sombra_ambiente`, intensidade ~0.9. É ela que deixa a sombra fria e levemente roxa.
-- Janelas e lampiões usam a célula `lampiao` com `emissive` igual à cor (brilho falso, sem luz real). No máximo 2 ou 3 `PointLight` reais (porta da loja, portão da dungeon).
-- `THREE.Fog` com `SCENE.neblina` para sumir as pontas da avenida.
-- Materiais: `MeshStandardMaterial` com `roughness` 1, `metalness` 0, `flatShading: true`, textura `palette.png` com `NearestFilter`.
+### 7.2 Luz e materiais atuais
+- Sol branco-quente, intensidade 2.7, posição `(-8, 14, 10)`, única luz com sombra (2048, PCF suave, bias contra artefatos).
+- Hemisfério azul claro / chão castanho (1.6) e preenchimento ambiente quente (0.6). Céu em gradiente, neblina de 35 a 95 m.
+- Três luzes pontuais: vitrine, interior e forja. Vidraças e lampiões emissivos da vila são agrupados numa única chamada de desenho.
+- Ambiente: `MeshStandardMaterial`, cores por vértice, roughness 0.9, flat shading. Frascos usam uma casca de vidro de opacidade 0.24 e líquido sólido, sem refração de tela. Sem textura projetada nos objetos.
+- Telhas individuais com sobreposição; telhas da loja têm seção curva. Pedra/caixilhos têm espessura e chanfros, onde visíveis. O calçamento usa dez triângulos por pedra e variação determinística. Casas distantes têm volumes simplificados e telhados fechados.
+- As capturas e as regressões de `scripts/capture-world-v2.mjs` verificam o orçamento de 50 draw calls e 60 mil triângulos. Registros em `art/screens/world-v2/metrics.json`.
 
-### 7.3 Kit modular e medidas (Blender)
+### 7.3 Kit modular original e medidas (fontes preservadas)
 - **1 unidade = 1 metro.** Escala aplicada (Ctrl+A) antes de exportar.
 - **Grid de 2 m.** Paredes têm 2 m de largura, **pé-direito de 3 m** por andar, espessura 0.2 m.
 - **Origem** de cada peça no **canto inferior esquerdo da face da frente**, no chão (z = 0). Assim tudo encaixa no grid sem ajuste.

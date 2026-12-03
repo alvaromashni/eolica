@@ -29,7 +29,7 @@ import { createTouchInput } from '../controls/touch';
 import { createWorldScene } from './scene';
 import type { NpcHandle } from './scene';
 
-type ShotName = 'fachada' | 'interior' | 'balcao' | 'avenida' | 'planta';
+type ShotName = 'fachada' | 'interior' | 'balcao' | 'avenida' | 'planta' | 'portao' | 'ferreiro' | 'torre' | 'vitrine';
 
 interface Shot {
   label: string;
@@ -41,10 +41,14 @@ interface Shot {
 }
 
 const SHOTS: Record<ShotName, Shot> = {
+  portao: { label: 'muralha e dungeon', position: [10, 1.6, 5.5], target: [16.1, 2.2, 5.5], doorOpen: false, counterCustomer: false, npcs: false },
+  ferreiro: { label: 'oficina do ferreiro', position: [3.5, 1.6, 5.3], target: [5.5, 1.8, 9.4], doorOpen: false, counterCustomer: false, npcs: false },
+  torre: { label: 'torre do mago', position: [5.6, 2.2, 5.5], target: [8.5, 3.8, -1.4], doorOpen: false, counterCustomer: false, npcs: false },
+  vitrine: { label: 'vitrine e materiais', position: [1.28, 1.5, 2.25], target: [1.28, 1.45, -0.05], doorOpen: false, counterCustomer: false, npcs: false },
   fachada: {
     label: 'fachada · avenida',
-    position: [3, 1.72, 8.9],
-    target: [3, 1.52, -0.1],
+    position: [-1.35, 2.6, 7.3],
+    target: [2.5, 2.9, -0.5],
     doorOpen: false,
     counterCustomer: false,
     npcs: true,
@@ -67,16 +71,16 @@ const SHOTS: Record<ShotName, Shot> = {
   },
   avenida: {
     label: 'avenida · vizinhança',
-    position: [14.5, 2.35, 7.3],
-    target: [-5.5, 1.55, 8.4],
+    position: [2.2, 1.6, 4.6],
+    target: [16, 2.0, 5.5],
     doorOpen: false,
     counterCustomer: false,
     npcs: true,
   },
   planta: {
     label: 'planta · conferência de volumes',
-    position: [6, 12.5, 5],
-    target: [2, 0, -1],
+    position: [4, 20, 21],
+    target: [1.5, 0, 2.8],
     doorOpen: false,
     counterCustomer: false,
     npcs: false,
@@ -222,7 +226,7 @@ export async function createWorldPreview(root: HTMLElement): Promise<void> {
   const shot = SHOTS[shotName];
   if (!container || !canvas || !shot) throw new Error('Canvas da prévia 3D não encontrado.');
 
-  const scene = await createWorldScene(canvas);
+  const scene = await createWorldScene(canvas, { fieldOfView: explicitShot === 'fachada' ? 60 : explicitShot === 'vitrine' ? 48 : 70 });
   const shotLabel = root.querySelector<HTMLElement>('[data-role="world-shot"]');
   const shotParam = root.querySelector<HTMLElement>('[data-role="world-shot-param"]');
   if (shotLabel) shotLabel.textContent = explicitShot ? shot.label : 'primeira pessoa · calçada';
@@ -366,7 +370,7 @@ export async function createWorldPreview(root: HTMLElement): Promise<void> {
       syncNpcsToScene();
 
       const pose = getCameraPose(fpState, controlsConfig);
-      scene.setCamera(pose.position, pose.yaw, pose.pitch);
+      scene.setCamera(explicitShot ? { ...pose.position, y: shot.position[1] } : pose.position, pose.yaw, pose.pitch);
       debugOverlay?.render(pose.position, pose.yaw, pose.pitch);
 
       const picked = scene.pick();

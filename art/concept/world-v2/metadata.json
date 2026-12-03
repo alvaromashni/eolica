@@ -1,0 +1,15 @@
+{
+  "status": "approved_by_user",
+  "source": "built-in image_gen",
+  "reference": "art/concept/loja_fachada.png",
+  "purpose": "Preproduction board; guides layout and material polish, not an implemented-game screenshot.",
+  "implementation": "src/ui/world/village.ts",
+  "scope": [
+    "compact commercial lane",
+    "opposite blacksmith",
+    "wizard tower",
+    "continuous wall and dungeon gate",
+    "layered skyline",
+    "recognisable shop wares"
+  ]
+}

@@ -10,6 +10,14 @@
     { "id": "calcada_e_avenida", "minX": -14.0, "maxX": 16.0, "minZ": 0.2, "maxZ": 9.0 }
   ],
   "blockers": [
+    { "id": "muralha_leste_norte", "minX": 15.69, "maxX": 16.8, "minZ": -7.2, "maxZ": 3.85 },
+    { "id": "muralha_leste_sul", "minX": 15.69, "maxX": 16.8, "minZ": 7.15, "maxZ": 14.6 },
+    { "id": "fachada_floreira_esquerda", "minX": 0.58, "maxX": 1.78, "minZ": 0.42, "maxZ": 0.83 },
+    { "id": "fachada_floreira_direita", "minX": 4.27, "maxX": 5.13, "minZ": 0.34, "maxZ": 0.73 },
+    { "id": "fachada_barril_esquerdo", "minX": -0.86, "maxX": -0.1, "minZ": -0.13, "maxZ": 0.63 },
+    { "id": "fachada_barril_direito", "minX": 6.12, "maxX": 6.88, "minZ": -0.28, "maxZ": 0.48 },
+    { "id": "ferreiro_bigorna", "minX": 5.11, "maxX": 5.89, "minZ": 8.95, "maxZ": 9.55 },
+    { "id": "ferreiro_forja", "minX": 4.07, "maxX": 4.73, "minZ": 8.9, "maxZ": 9.6 },
     { "id": "balcao", "minX": 4.25, "maxX": 5.2, "minZ": -3.5, "maxZ": -1.2 },
     { "id": "bau", "minX": 4.55, "maxX": 5.65, "minZ": -1.5, "maxZ": -0.6 },
     { "id": "prateleira_1", "minX": 0.12, "maxX": 1.78, "minZ": -3.58, "maxZ": -3.12 },
@@ -62,7 +70,7 @@
       "name": "Ferreiro",
       "kind": "building",
       "menu": "blacksmith",
-      "position": { "x": -3.5, "y": 1.2, "z": 0.1 },
+      "position": { "x": 5.5, "y": 1.2, "z": 9.24 },
       "radius": 1.0
     },
     {
