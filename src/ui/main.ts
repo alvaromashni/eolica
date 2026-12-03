@@ -1,8 +1,10 @@
 import './theme.css';
-import { gameData, saveConfig } from '../data';
+import { gameData, modelsManifest, saveConfig } from '../data';
+import { buildFallbackUrlWithout3d, buildPreloadTasks } from './bootstrap';
 import { loadGameSnapshot, saveGameSnapshot } from './save-storage';
 import { createLoader, preload } from './loading';
 import { createRunScreen } from './run/screen';
+import { isWorld3dEnabled } from './world/hub';
 
 function parseSeedFromUrl(): number {
   const params = new URLSearchParams(window.location.search);
@@ -40,34 +42,47 @@ async function bootstrap(): Promise<void> {
     return;
   }
 
-  const loader = createLoader(root);
-  const ok = await preload(
-    [
-      {
-        label: 'Carregando dados',
-        run: async () => {
-          if (
-            gameData.cardsById.size === 0 ||
-            gameData.enemiesById.size === 0 ||
-            gameData.dungeonsById.size === 0 ||
-            gameData.customers.length === 0 ||
-            gameData.shop.events.length === 0
-          ) {
-            throw new Error('Dados iniciais não carregados.');
-          }
-        },
-      },
-      {
-        label: 'Carregando fontes',
-        run: async () => {
-          if ('fonts' in document && document.fonts?.ready) {
-            await document.fonts.ready;
-          }
-        },
-      },
-    ],
-    loader,
+  const world3dActive = isWorld3dEnabled(gameData.config, window.location.search);
+  const loader = createLoader(
+    root,
+    world3dActive
+      ? {
+          onPlayWithout3d: () => {
+            window.location.href = buildFallbackUrlWithout3d(window.location.href);
+          },
+        }
+      : undefined,
   );
+
+  const tasks = buildPreloadTasks({
+    config: gameData.config,
+    search: window.location.search,
+    checkData: async () => {
+      if (
+        gameData.cardsById.size === 0 ||
+        gameData.enemiesById.size === 0 ||
+        gameData.dungeonsById.size === 0 ||
+        gameData.customers.length === 0 ||
+        gameData.shop.events.length === 0
+      ) {
+        throw new Error('Dados iniciais não carregados.');
+      }
+    },
+    waitForFonts: async () => {
+      if ('fonts' in document && document.fonts?.ready) {
+        await document.fonts.ready;
+      }
+    },
+    loadWorld3d: async (onProgress) => {
+      const { preloadWorld3d } = await import('./world/assetPreload');
+      await preloadWorld3d({
+        manifest: modelsManifest,
+        onProgress,
+      });
+    },
+  });
+
+  const ok = await preload(tasks, loader);
 
   if (ok) {
     let storage: Storage | undefined;

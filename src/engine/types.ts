@@ -406,6 +406,20 @@ export interface WorldConfig {
   shopPoints?: WorldShopPoints;
 }
 
+export type ModelAssetGroup = 'npc' | 'world' | 'prop';
+
+export interface ModelManifestEntry {
+  id: string;
+  path: string;
+  group: ModelAssetGroup;
+  required: boolean;
+}
+
+export interface ModelsManifest {
+  maxConcurrency: number;
+  models: ModelManifestEntry[];
+}
+
 export interface NpcsConfig {
   maxConcurrent: number;
   initialCount: number;

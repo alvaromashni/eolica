@@ -14,10 +14,12 @@ import {
   gameData,
   items,
   itemsById,
+  modelsManifest,
   npcsConfig,
   shop,
   saveConfig,
   validateDungeonUnlocks,
+  validateModelsManifest,
   worldConfig,
 } from './index';
 import { isCardUpgraded } from '../engine/cards';
@@ -247,5 +249,22 @@ describe('integridade dos dados JSON', () => {
     expect((worldConfig.doors ?? []).map((d) => d.id)).toContain('loja_porta');
     expect((worldConfig.npcRoutes ?? []).length).toBeGreaterThanOrEqual(3);
     expect(config.world3d?.enabled).toBe(false);
+  });
+
+  it('valida models.json e confirma que todo arquivo do manifesto existe em public/models/', async () => {
+    expect(() => validateModelsManifest(modelsManifest, customers)).not.toThrow();
+    expect(modelsManifest.models).toHaveLength(4);
+    const fsName = 'node:fs';
+    const fs = (await import(/* @vite-ignore */ fsName)) as { existsSync(path: URL): boolean };
+    for (const entry of modelsManifest.models) {
+      const fileUrl = new URL(`../../public${entry.path}`, import.meta.url);
+      expect(fs.existsSync(fileUrl), `Arquivo ausente no disco: ${fileUrl.pathname}`).toBe(true);
+    }
+    expect(() =>
+      validateModelsManifest(
+        { ...modelsManifest, models: [{ ...modelsManifest.models[0]!, path: '/wrong/a.obj' }] },
+        customers,
+      ),
+    ).toThrow(/models\.json inválido/);
   });
 });
