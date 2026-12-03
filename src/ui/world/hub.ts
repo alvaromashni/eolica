@@ -23,6 +23,10 @@ import type {
 } from '../../engine/types';
 import { createCityScreen } from '../city/screen';
 import type { CityScreenHandle } from '../city/screen';
+import { createFootstepTracker, diffDoorEvents } from '../audio/audio';
+import type { AudioController } from '../audio/audio';
+import { createAudioControls } from '../audio/controls';
+import type { AudioControlsHandle } from '../audio/controls';
 import { createCombinedInput } from '../controls/input';
 import type { InputSource } from '../controls/input';
 import { createKeyboardMouseInput } from '../controls/keyboard-mouse';
@@ -48,6 +52,7 @@ export interface City3dHubOptions {
     config: ControlsConfig,
   ) => InputSource;
   autoStartLoop?: boolean;
+  audio?: AudioController;
 }
 
 export interface City3dHubHandle extends CityScreenHandle {
@@ -134,6 +139,19 @@ export function createCity3dHub(
   const hudStats = document.createElement('p');
   hudStats.dataset.role = 'city-3d-stats';
   hud.append(hudStats);
+
+  let audioControls: AudioControlsHandle | null = null;
+  if (options.audio) {
+    audioControls = createAudioControls(options.audio);
+    audioControls.element.style.pointerEvents = 'auto';
+    hud.append(audioControls.element);
+  }
+  const footsteps = options.audio
+    ? createFootstepTracker(
+        options.audio.getConfig().settings.stepDistance,
+        options.audio.getConfig().settings.runStepMultiplier,
+      )
+    : null;
 
   const crosshair = document.createElement('div');
   crosshair.dataset.role = 'crosshair';
@@ -263,6 +281,7 @@ export function createCity3dHub(
         options.onStartDungeon(dungeonId);
       },
       errorMessage: options.errorMessage,
+      audio: options.audio,
     });
   }
 
@@ -346,6 +365,10 @@ export function createCity3dHub(
     const npcCircles = getNpcCollisionCircles(npcsState, npcsConfig);
     const extraInteractables = npcInteractables(npcsState, npcsConfig);
 
+    const prevX = fpState.position.x;
+    const prevZ = fpState.position.z;
+    const prevDoors = doorsState;
+
     const fpStep = stepFp(
       fpState,
       frameInput,
@@ -360,6 +383,13 @@ export function createCity3dHub(
     );
     fpState = fpStep.state;
     currentTarget = fpStep.target;
+
+    if (
+      footsteps &&
+      footsteps.update(fpState.position.x - prevX, fpState.position.z - prevZ, frameInput.run)
+    ) {
+      options.audio?.handleEvents('world', [{ kind: 'step' }]);
+    }
 
     if (fpStep.interacted) {
       if (fpStep.interacted.kind === 'door') {
@@ -381,6 +411,10 @@ export function createCity3dHub(
       ...getNpcOccupants(npcsState, npcsConfig),
     ];
     doorsState = stepDoors(doorsState, dt, doorRequests, occupants, worldConfig);
+    const doorEvents = diffDoorEvents(prevDoors, doorsState);
+    if (doorEvents.length > 0) {
+      options.audio?.handleEvents('world', doorEvents);
+    }
 
     updateInteractHint(currentTarget);
     syncScene();
@@ -448,6 +482,8 @@ export function createCity3dHub(
       cancelAnimationFrame(animationFrame);
       window.removeEventListener('resize', onResize);
       window.removeEventListener('keydown', onKeyDown);
+      audioControls?.destroy();
+      audioControls = null;
       destroyMenuOverlay();
       input.destroy();
       if (scene) {

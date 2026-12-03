@@ -40,6 +40,9 @@ import { renderDungeonMap } from '../map/render';
 import { createShopScreen } from '../shop/screen';
 import type { ShopScreenHandle } from '../shop/screen';
 import { controlsConfig, npcsConfig, worldConfig } from '../../data';
+import type { AudioController } from '../audio/audio';
+import { createAudioControls } from '../audio/controls';
+import type { AudioControlsHandle } from '../audio/controls';
 import { createCity3dHub, isWorld3dEnabled } from '../world/hub';
 import { createShop3dScreen } from '../world/shop3d';
 
@@ -50,6 +53,7 @@ export interface RunScreenHandle {
 export interface RunScreenOptions {
   initialSnapshot?: SaveSnapshot;
   onSave?: (snapshot: SaveSnapshot) => void;
+  audio?: AudioController;
 }
 
 function createItemChip(item: Item): HTMLElement {
@@ -79,6 +83,7 @@ export function createRunScreen(
   let activeCombatHandle: CombatScreenHandle | null = null;
   let activeShopHandle: ShopScreenHandle | null = null;
   let activeCityHandle: CityScreenHandle | null = null;
+  let activeAudioControls: AudioControlsHandle | null = null;
   let cityIs3d = false;
   let cityErrorMessage: string | null = null;
 
@@ -111,6 +116,13 @@ export function createRunScreen(
       activeCityHandle = null;
     }
     cityIs3d = false;
+  }
+
+  function cleanupAudioControls(): void {
+    if (activeAudioControls) {
+      activeAudioControls.destroy();
+      activeAudioControls = null;
+    }
   }
 
   function snapshot(): SaveSnapshot {
@@ -161,6 +173,7 @@ export function createRunScreen(
     if (!res.ok) {
       return;
     }
+    options.audio?.handleEvents('ui', [{ kind: 'click' }]);
     state = res.state;
     persist();
     redraw();
@@ -196,6 +209,7 @@ export function createRunScreen(
     if (!res.ok) {
       return;
     }
+    options.audio?.handleEvents('ui', [{ kind: 'click' }]);
     state = res.state;
     persist();
     redraw();
@@ -207,6 +221,7 @@ export function createRunScreen(
     if (!res.ok) {
       return;
     }
+    options.audio?.handleEvents('ui', [{ kind: 'click' }]);
     showCampfireUpgradeList = false;
     state = res.state;
     persist();
@@ -219,6 +234,7 @@ export function createRunScreen(
     if (!res.ok) {
       return;
     }
+    options.audio?.handleEvents('city', [{ kind: 'card_upgraded' }]);
     showCampfireUpgradeList = false;
     state = res.state;
     persist();
@@ -231,6 +247,7 @@ export function createRunScreen(
     if (!res.ok) {
       return;
     }
+    options.audio?.handleEvents('shop', [{ kind: 'sale' }]);
     state = res.state;
     persist();
     redraw();
@@ -396,6 +413,11 @@ export function createRunScreen(
     seedLabel.textContent = state ? `seed: ${state.seed}` : 'Cidade';
 
     right.append(backpackBtn, deckBtn, seedLabel);
+    const is3dActive = (shopState !== null || state === null) && isWorld3dEnabled(gameData.config);
+    if (options.audio && !is3dActive) {
+      activeAudioControls = createAudioControls(options.audio);
+      right.append(activeAudioControls.element);
+    }
     bar.append(left, right);
     return bar;
   }
@@ -1000,6 +1022,10 @@ export function createRunScreen(
     cleanupCombat();
     cleanupShop();
     cleanupCity();
+    cleanupAudioControls();
+
+    const musicTrack = shopState !== null || state === null ? 'city' : 'dungeon';
+    options.audio?.setMusic(musicTrack);
 
     const shell = document.createElement('div');
     shell.className = 'run-shell';
@@ -1027,6 +1053,7 @@ export function createRunScreen(
               shopSlots = next.slots;
               persist();
             },
+            audio: options.audio,
           },
         );
       } else {
@@ -1035,7 +1062,13 @@ export function createRunScreen(
           isGameDataWithShop(gameData),
           shopState,
           handleFinishShop,
-          { onChange: (next) => { shopState = next; persist(); } },
+          {
+            onChange: (next) => {
+              shopState = next;
+              persist();
+            },
+            audio: options.audio,
+          },
         );
       }
     } else if (state === null) {
@@ -1056,6 +1089,7 @@ export function createRunScreen(
             onStateChange: handleCityStateChange,
             onStartDungeon: handleStartDungeon,
             errorMessage: cityErrorMessage,
+            audio: options.audio,
           },
         );
       } else {
@@ -1064,6 +1098,7 @@ export function createRunScreen(
           onStateChange: handleCityStateChange,
           onStartDungeon: handleStartDungeon,
           errorMessage: cityErrorMessage,
+          audio: options.audio,
         });
       }
     } else if (state.phase === 'map') {
@@ -1083,6 +1118,7 @@ export function createRunScreen(
         },
         onFinish: handleCombatFinish,
         onStateChange: handleCombatStateChange,
+        audio: options.audio,
       });
     } else if (state.phase === 'reward') {
       content.append(renderRewardView());
@@ -1119,6 +1155,7 @@ export function createRunScreen(
       cleanupCombat();
       cleanupShop();
       cleanupCity();
+      cleanupAudioControls();
     },
   };
 }

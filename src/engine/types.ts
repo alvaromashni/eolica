@@ -439,3 +439,69 @@ export interface NpcsConfig {
   shopCounterWaitMax?: number | null;
   shopAvenuePassersby?: number;
 }
+
+export type AudioWaveKind = 'sine' | 'triangle' | 'square' | 'sawtooth' | 'noise';
+
+export type AudioFilterKind = 'lowpass' | 'highpass' | 'bandpass';
+
+export interface AudioFilterConfig {
+  type: AudioFilterKind;
+  freq: number;
+}
+
+export interface AudioSfxLayer {
+  wave: AudioWaveKind;
+  freqStart: number;
+  freqEnd: number;
+  attack: number;
+  sustain: number;
+  release: number;
+  gain: number;
+  delay?: number;
+  filter?: AudioFilterConfig;
+}
+
+export interface AudioSfxRecipe {
+  id: string;
+  label: string;
+  pitchJitter: number;
+  layers: AudioSfxLayer[];
+}
+
+export interface AudioMusicVoice {
+  name: string;
+  wave: Exclude<AudioWaveKind, 'noise'>;
+  gain: number;
+  filterFreq: number;
+  attack?: number;
+  release?: number;
+  notes: Array<number | null>;
+}
+
+export type AudioMusicTrackId = 'city' | 'dungeon';
+
+export interface AudioMusicTrack {
+  id: AudioMusicTrackId;
+  label: string;
+  bpm: number;
+  stepsPerBeat: number;
+  voices: AudioMusicVoice[];
+}
+
+export interface AudioSettingsConfig {
+  masterVolume: number;
+  sfxVolume: number;
+  musicVolume: number;
+  storageKey: string;
+  maxVoices: number;
+  crossfadeSeconds: number;
+  stepDistance: number;
+  runStepMultiplier: number;
+}
+
+export interface AudioConfig {
+  settings: AudioSettingsConfig;
+  sfx: AudioSfxRecipe[];
+  events: Record<string, string>;
+  music: Record<AudioMusicTrackId, AudioMusicTrack>;
+}

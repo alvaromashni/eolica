@@ -17,6 +17,7 @@ import type { CityData } from '../../engine/types';
 import type { CityState, CityMenu } from '../../engine/city';
 import { isGameCompleted } from '../../engine/profile';
 import type { ProfileState } from '../../engine/profile';
+import type { AudioController } from '../audio/audio';
 
 export interface CityScreenHandle {
   destroy(): void;
@@ -27,6 +28,7 @@ export interface CityScreenOptions {
   onStartDungeon: (dungeonId: string) => void;
   onError?: (message: string) => void;
   errorMessage?: string | null;
+  audio?: AudioController;
 }
 
 function reasonText(reason: string): string {
@@ -88,23 +90,29 @@ export function createCityScreen(
     render();
   }
 
-  function runAction(result: ReturnType<typeof buyBlacksmithCard>): void {
+  function runAction(
+    result: ReturnType<typeof buyBlacksmithCard>,
+    soundKind: 'purchase' | 'card_upgraded' = 'purchase',
+  ): void {
     if (!result.ok) {
       fail(result.reason);
       return;
     }
+    options.audio?.handleEvents('city', [{ kind: soundKind }]);
     commit(result.state);
   }
 
   function open(menu: CityMenu): void {
     city = openCityMenu(city, menu);
     error = null;
+    options.audio?.handleEvents('ui', [{ kind: 'click' }]);
     options.onStateChange({ profile, city });
   }
 
   function close(): void {
     city = closeCityMenu(city);
     error = null;
+    options.audio?.handleEvents('ui', [{ kind: 'click' }]);
     options.onStateChange({ profile, city });
   }
 
@@ -221,7 +229,7 @@ export function createCityScreen(
       const btn = button(
         cost !== null ? `Melhorar (${cost} ouro)` : 'Indisponível',
         'upgrade-card',
-        () => runAction(upgradeBlacksmithCard(profile, city, deckIndex, data)),
+        () => runAction(upgradeBlacksmithCard(profile, city, deckIndex, data), 'card_upgraded'),
         disabledReason !== null,
       );
       btn.dataset.cardId = card.id;

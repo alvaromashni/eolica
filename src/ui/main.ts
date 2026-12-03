@@ -1,5 +1,6 @@
 import './theme.css';
-import { gameData, modelsManifest, saveConfig } from '../data';
+import { audioConfig, gameData, modelsManifest, saveConfig } from '../data';
+import { createAudio } from './audio/audio';
 import { buildFallbackUrlWithout3d, buildPreloadTasks } from './bootstrap';
 import { loadGameSnapshot, saveGameSnapshot } from './save-storage';
 import { createLoader, preload } from './loading';
@@ -25,6 +26,19 @@ async function bootstrap(): Promise<void> {
   }
 
   const previewParams = new URLSearchParams(window.location.search);
+  if (previewParams.get('sons') === '1') {
+    let storage: Storage | undefined;
+    try {
+      storage = window.localStorage;
+    } catch {
+      storage = undefined;
+    }
+    const audio = createAudio({ config: audioConfig, storage });
+    const { createAudioPreview } = await import('./audio/preview');
+    createAudioPreview(root, audioConfig, audio);
+    return;
+  }
+
   if (previewParams.get('cena') === 'modelos' || (previewParams.get('cena') === 'personagens' && previewParams.get('versao') !== '3')) {
     const { createStaticCharacterPreview } = await import('./world/staticCharacterPreview');
     await createStaticCharacterPreview(root);
@@ -91,12 +105,14 @@ async function bootstrap(): Promise<void> {
     } catch {
       storage = undefined;
     }
+    const audio = createAudio({ config: audioConfig, storage });
     const loaded = loadGameSnapshot(storage, gameData, saveConfig);
     createRunScreen(root, gameData, parseSeedFromUrl(), {
       initialSnapshot: loaded.snapshot ?? undefined,
       onSave: (snapshot) => {
         saveGameSnapshot(storage, snapshot, gameData, saveConfig);
       },
+      audio,
     });
   }
 }

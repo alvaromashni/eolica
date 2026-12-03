@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  audioConfig,
   cards,
   cardsById,
   city,
@@ -18,6 +19,7 @@ import {
   npcsConfig,
   shop,
   saveConfig,
+  validateAudioConfig,
   validateDungeonUnlocks,
   validateModelsManifest,
   worldConfig,
@@ -325,5 +327,86 @@ describe('integridade dos dados JSON', () => {
     expect(startRun(42, 'covil_do_dragao', gameData)).toEqual(
       startRun(42, 'covil_do_dragao', gameData),
     );
+  });
+
+  it('valida audio.json e garante cobertura de todas as ações do GDD 10 e trilhas', () => {
+    expect(() => validateAudioConfig(audioConfig)).not.toThrow();
+
+    const requiredEvents = [
+      'combat.card_played',
+      'combat.damage',
+      'combat.block_gained',
+      'combat.status_applied.burn',
+      'combat.status_applied.poison',
+      'combat.status_applied.weak',
+      'combat.status_applied.strength',
+      'combat.status_cleansed',
+      'combat.enemy_died',
+      'combat.victory',
+      'combat.defeat',
+      'shop.item_placed',
+      'shop.item_removed',
+      'shop.price_changed',
+      'shop.sale',
+      'shop.reaction.instant_buy',
+      'shop.reaction.satisfied',
+      'shop.reaction.haggling',
+      'shop.reaction.too_expensive',
+      'shop.reaction.rejected',
+      'shop3d.customerEntered',
+      'door.open',
+      'door.close',
+      'city.purchase',
+      'card.upgraded',
+      'ui.click',
+      'player.step',
+    ];
+    const sfxIds = new Set(audioConfig.sfx.map((s) => s.id));
+    for (const key of requiredEvents) {
+      const target = audioConfig.events[key];
+      expect(target, `Evento "${key}" ausente em audio.json`).toBeTruthy();
+      expect(sfxIds.has(target!), `Evento "${key}" aponta para sfx inexistente "${target}"`).toBe(true);
+    }
+
+    expect(audioConfig.music.city.voices.length).toBeGreaterThanOrEqual(2);
+    expect(audioConfig.music.dungeon.voices.length).toBeGreaterThanOrEqual(2);
+
+    // Rejeita evento apontando para efeito inexistente
+    expect(() =>
+      validateAudioConfig({
+        ...audioConfig,
+        events: { ...audioConfig.events, 'ui.click': 'inexistente' },
+      }),
+    ).toThrow(/audio\.json inválido/);
+
+    // Rejeita volume fora de [0, 1]
+    expect(() =>
+      validateAudioConfig({
+        ...audioConfig,
+        settings: { ...audioConfig.settings, masterVolume: 1.5 },
+      }),
+    ).toThrow(/audio\.json inválido/);
+
+    // Rejeita frequência inaudível
+    expect(() =>
+      validateAudioConfig({
+        ...audioConfig,
+        sfx: [
+          {
+            ...audioConfig.sfx[0]!,
+            layers: [{ ...audioConfig.sfx[0]!.layers[0]!, freqStart: 5 }],
+          },
+          ...audioConfig.sfx.slice(1),
+        ],
+      }),
+    ).toThrow(/audio\.json inválido/);
+
+    // Rejeita ID duplicado
+    expect(() =>
+      validateAudioConfig({
+        ...audioConfig,
+        sfx: [...audioConfig.sfx, audioConfig.sfx[0]!],
+      }),
+    ).toThrow(/audio\.json inválido/);
   });
 });

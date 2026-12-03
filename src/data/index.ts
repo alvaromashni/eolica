@@ -4,6 +4,7 @@ import { validateControlsConfig, validateWorldConfig } from '../engine/firstPers
 import { validateShop3dWorldConfig } from '../engine/shop3d';
 import { validateNpcsConfig, validateWorldNpcRoutes } from '../engine/townNpcs';
 import type {
+  AudioConfig,
   Card,
   CityConfig,
   Config,
@@ -20,6 +21,7 @@ import type {
   WorldConfig,
 } from '../engine/types';
 import type { SaveConfig } from '../engine/save';
+import audioJson from './audio.json';
 import configJson from './config.json';
 import cardsJson from './cards.json';
 import enemiesJson from './enemies.json';
@@ -49,6 +51,135 @@ export const controlsConfig: ControlsConfig = controlsJson as ControlsConfig;
 export const worldConfig: WorldConfig = worldJson as WorldConfig;
 export const npcsConfig: NpcsConfig = npcsJson as NpcsConfig;
 export const modelsManifest: ModelsManifest = modelsJson as ModelsManifest;
+export const audioConfig: AudioConfig = audioJson as AudioConfig;
+
+const VALID_AUDIO_WAVES = new Set(['sine', 'triangle', 'square', 'sawtooth', 'noise']);
+const VALID_MUSIC_WAVES = new Set(['sine', 'triangle', 'square', 'sawtooth']);
+const VALID_AUDIO_FILTERS = new Set(['lowpass', 'highpass', 'bandpass']);
+
+function isFiniteInRange(value: number, min: number, max: number): boolean {
+  return Number.isFinite(value) && value >= min && value <= max;
+}
+
+export function validateAudioConfig(cfg: AudioConfig): void {
+  const { settings, sfx, events: eventMap, music } = cfg;
+  if (
+    !isFiniteInRange(settings.masterVolume, 0, 1) ||
+    !isFiniteInRange(settings.sfxVolume, 0, 1) ||
+    !isFiniteInRange(settings.musicVolume, 0, 1)
+  ) {
+    throw new Error('audio.json inválido: volumes devem estar entre 0 e 1.');
+  }
+  if (!settings.storageKey || settings.storageKey.trim() === '') {
+    throw new Error('audio.json inválido: "storageKey" não pode ser vazio.');
+  }
+  if (!Number.isInteger(settings.maxVoices) || settings.maxVoices < 1) {
+    throw new Error('audio.json inválido: "maxVoices" deve ser um inteiro >= 1.');
+  }
+  if (!Number.isFinite(settings.crossfadeSeconds) || settings.crossfadeSeconds < 0) {
+    throw new Error('audio.json inválido: "crossfadeSeconds" deve ser finito e >= 0.');
+  }
+  if (!Number.isFinite(settings.stepDistance) || settings.stepDistance <= 0) {
+    throw new Error('audio.json inválido: "stepDistance" deve ser finito e > 0.');
+  }
+  if (!Number.isFinite(settings.runStepMultiplier) || settings.runStepMultiplier <= 0) {
+    throw new Error('audio.json inválido: "runStepMultiplier" deve ser finito e > 0.');
+  }
+
+  if (!Array.isArray(sfx) || sfx.length === 0) {
+    throw new Error('audio.json inválido: "sfx" deve conter pelo menos um efeito.');
+  }
+
+  const seenSfxIds = new Set<string>();
+  for (const recipe of sfx) {
+    if (!recipe.id || seenSfxIds.has(recipe.id)) {
+      throw new Error(`audio.json inválido: id de efeito vazio ou duplicado "${recipe.id}".`);
+    }
+    seenSfxIds.add(recipe.id);
+    if (!recipe.label || recipe.label.trim() === '') {
+      throw new Error(`audio.json inválido: efeito "${recipe.id}" sem rótulo.`);
+    }
+    if (!isFiniteInRange(recipe.pitchJitter, 0, 1)) {
+      throw new Error(`audio.json inválido: pitchJitter fora de [0, 1] em "${recipe.id}".`);
+    }
+    if (!Array.isArray(recipe.layers) || recipe.layers.length === 0) {
+      throw new Error(`audio.json inválido: efeito "${recipe.id}" sem camadas.`);
+    }
+    for (const layer of recipe.layers) {
+      if (!VALID_AUDIO_WAVES.has(layer.wave)) {
+        throw new Error(`audio.json inválido: onda inválida "${layer.wave}" em "${recipe.id}".`);
+      }
+      if (!isFiniteInRange(layer.freqStart, 20, 20000) || !isFiniteInRange(layer.freqEnd, 20, 20000)) {
+        throw new Error(`audio.json inválido: frequência fora da faixa audível (20..20000) em "${recipe.id}".`);
+      }
+      if (
+        !Number.isFinite(layer.attack) || layer.attack < 0 ||
+        !Number.isFinite(layer.sustain) || layer.sustain < 0 ||
+        !Number.isFinite(layer.release) || layer.release <= 0 ||
+        layer.attack + layer.sustain + layer.release <= 0
+      ) {
+        throw new Error(`audio.json inválido: envelope inválido em "${recipe.id}".`);
+      }
+      if (!isFiniteInRange(layer.gain, 0.0001, 1)) {
+        throw new Error(`audio.json inválido: ganho de camada fora de (0, 1] em "${recipe.id}".`);
+      }
+      if (layer.delay !== undefined && (!Number.isFinite(layer.delay) || layer.delay < 0)) {
+        throw new Error(`audio.json inválido: delay negativo em "${recipe.id}".`);
+      }
+      if (layer.filter) {
+        if (!VALID_AUDIO_FILTERS.has(layer.filter.type)) {
+          throw new Error(`audio.json inválido: tipo de filtro inválido em "${recipe.id}".`);
+        }
+        if (!isFiniteInRange(layer.filter.freq, 20, 20000)) {
+          throw new Error(`audio.json inválido: frequência de filtro fora de 20..20000 em "${recipe.id}".`);
+        }
+      }
+    }
+  }
+
+  for (const [eventKey, sfxId] of Object.entries(eventMap)) {
+    if (!eventKey || !seenSfxIds.has(sfxId)) {
+      throw new Error(
+        `audio.json inválido: evento "${eventKey}" aponta para efeito inexistente "${sfxId}".`,
+      );
+    }
+  }
+
+  for (const trackKey of ['city', 'dungeon'] as const) {
+    const track = music[trackKey];
+    if (!track || track.id !== trackKey) {
+      throw new Error(`audio.json inválido: trilha "${trackKey}" ausente ou com id incompatível.`);
+    }
+    if (!Number.isFinite(track.bpm) || track.bpm <= 0) {
+      throw new Error(`audio.json inválido: bpm inválido na trilha "${trackKey}".`);
+    }
+    if (!Number.isInteger(track.stepsPerBeat) || track.stepsPerBeat < 1) {
+      throw new Error(`audio.json inválido: stepsPerBeat inválido na trilha "${trackKey}".`);
+    }
+    if (!Array.isArray(track.voices) || track.voices.length === 0) {
+      throw new Error(`audio.json inválido: trilha "${trackKey}" sem vozes.`);
+    }
+    for (const voice of track.voices) {
+      if (!VALID_MUSIC_WAVES.has(voice.wave)) {
+        throw new Error(`audio.json inválido: onda inválida "${voice.wave}" na trilha "${trackKey}".`);
+      }
+      if (!isFiniteInRange(voice.gain, 0.0001, 1)) {
+        throw new Error(`audio.json inválido: ganho inválido na voz "${voice.name}" de "${trackKey}".`);
+      }
+      if (!isFiniteInRange(voice.filterFreq, 20, 20000)) {
+        throw new Error(`audio.json inválido: filterFreq inválido na voz "${voice.name}" de "${trackKey}".`);
+      }
+      if (!Array.isArray(voice.notes) || voice.notes.length === 0) {
+        throw new Error(`audio.json inválido: voz "${voice.name}" de "${trackKey}" sem notas.`);
+      }
+      for (const note of voice.notes) {
+        if (note !== null && !isFiniteInRange(note, 12, 127)) {
+          throw new Error(`audio.json inválido: nota MIDI inválida (${note}) na trilha "${trackKey}".`);
+        }
+      }
+    }
+  }
+}
 
 export function validateModelsManifest(
   manifest: ModelsManifest,
@@ -100,6 +231,7 @@ validateNpcsConfig(npcsConfig);
 validateWorldNpcRoutes(worldConfig, npcsConfig);
 validateShop3dWorldConfig(worldConfig, controlsConfig, npcsConfig);
 validateModelsManifest(modelsManifest, customers);
+validateAudioConfig(audioConfig);
 
 export const cardsById: ReadonlyMap<string, Card> = buildCardsMap(cards);
 
