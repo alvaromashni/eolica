@@ -12,7 +12,7 @@
   "playerRadius": 0.3,
   "interactDistance": 2.8,
   "interactMaxAngle": 0.42,
-  "maxStepDt": 0.05,
+  "maxStepDt": 0.1,
   "subStepDistance": 0.12,
   "joystickDeadzone": 0.15,
   "joystickMaxRadius": 56
