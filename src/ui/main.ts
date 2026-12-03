@@ -24,7 +24,13 @@ async function bootstrap(): Promise<void> {
     return;
   }
 
-  if (new URLSearchParams(window.location.search).get('cena') === 'personagens') {
+  const previewParams = new URLSearchParams(window.location.search);
+  if (previewParams.get('cena') === 'modelos' || (previewParams.get('cena') === 'personagens' && previewParams.get('versao') !== '3')) {
+    const { createStaticCharacterPreview } = await import('./world/staticCharacterPreview');
+    await createStaticCharacterPreview(root);
+    return;
+  }
+  if (previewParams.get('cena') === 'personagens') {
     const { createCharacterPreview } = await import('./world/characterPreview');
     await createCharacterPreview(root);
     return;

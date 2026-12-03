@@ -5,3 +5,4 @@ dist/
 tmp/
 scripts/__pycache__/
 art/screens/characters-v3/walk-frames/
+art/models/characters-v4/*.blend1
