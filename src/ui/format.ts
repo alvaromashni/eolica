@@ -81,6 +81,19 @@ export function formatEvent(event: CombatEvent, context: FormatEventContext): st
       const targetName = formatActorName(event.target, context);
       return `${targetName} sofreu ${STATUS_LABELS[event.status]} (${event.value})`;
     }
+    case 'status_cleansed': {
+      const targetName = formatActorName(event.target, context);
+      if (event.removedBurn > 0 && event.removedPoison > 0) {
+        return `${targetName} purificou Queimadura e Veneno`;
+      }
+      if (event.removedBurn > 0) {
+        return `${targetName} purificou Queimadura`;
+      }
+      if (event.removedPoison > 0) {
+        return `${targetName} purificou Veneno`;
+      }
+      return `${targetName} purificou efeitos negativos`;
+    }
     case 'card_drawn': {
       const cardName = context.cardsById.get(event.cardId)?.name ?? event.cardId;
       return event.overflow

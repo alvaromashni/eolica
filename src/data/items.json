@@ -163,5 +163,60 @@
     "set": null,
     "cardId": "bencao_da_raiz",
     "description": "Ainda pulsa devagar — nobres e magos disputam a tapa."
+  },
+  {
+    "id": "cinza_vulcanica",
+    "name": "Cinza Vulcânica",
+    "dungeon": "covil_do_dragao",
+    "rarity": "common",
+    "baseValue": 45,
+    "tags": ["consumivel", "fogo"],
+    "set": null,
+    "cardId": null,
+    "description": "Ainda morna dentro do frasco. Alquimistas adoram."
+  },
+  {
+    "id": "escama_rubra",
+    "name": "Escama Rubra",
+    "dungeon": "covil_do_dragao",
+    "rarity": "uncommon",
+    "baseValue": 180,
+    "tags": ["armadura", "fogo"],
+    "set": "reliquias_do_covil",
+    "cardId": "escudo_ignifugo",
+    "description": "Peça de um conjunto. Reflete chamas como se fossem faíscas."
+  },
+  {
+    "id": "brasa_eterna",
+    "name": "Brasa Eterna",
+    "dungeon": "covil_do_dragao",
+    "rarity": "uncommon",
+    "baseValue": 210,
+    "tags": ["joia", "fogo", "magico"],
+    "set": "reliquias_do_covil",
+    "cardId": "chama_interior",
+    "description": "Peça de um conjunto. Nunca se apaga, nem debaixo d'água."
+  },
+  {
+    "id": "lanca_incandescente",
+    "name": "Lança Incandescente",
+    "dungeon": "covil_do_dragao",
+    "rarity": "rare",
+    "baseValue": 440,
+    "tags": ["arma", "fogo", "magico"],
+    "set": null,
+    "cardId": "onda_de_chamas",
+    "description": "Corta o ar deixando um rastro de fagulhas."
+  },
+  {
+    "id": "coracao_do_dragao",
+    "name": "Coração do Dragão",
+    "dungeon": "covil_do_dragao",
+    "rarity": "legendary",
+    "baseValue": 1400,
+    "tags": ["joia", "fogo", "magico"],
+    "set": null,
+    "cardId": "furia_do_dragao",
+    "description": "O troféu supremo do Covil. Brilha como ouro derretido."
   }
 ]

@@ -15,6 +15,7 @@ import {
 } from '../../engine/city';
 import type { CityData } from '../../engine/types';
 import type { CityState, CityMenu } from '../../engine/city';
+import { isGameCompleted } from '../../engine/profile';
 import type { ProfileState } from '../../engine/profile';
 
 export interface CityScreenHandle {
@@ -116,6 +117,18 @@ export function createCityScreen(
     stats.textContent = `Ouro: ${profile.gold} · Baralho: ${profile.deck.length} cartas · Mochila: ${profile.backpackSlots} espaços`;
     header.append(title, stats);
     return header;
+  }
+
+  function renderGameCompletedSummary(): HTMLElement | null {
+    if (!isGameCompleted(profile, data.config)) return null;
+    const section = document.createElement('section');
+    section.dataset.summary = 'game-completed';
+    const title = document.createElement('h2');
+    title.textContent = 'Vitória final — Covil do Dragão purificado!';
+    const text = document.createElement('p');
+    text.textContent = `Runs vencidas: ${profile.runsCompleted ?? 0} · Runs perdidas: ${profile.runsLost ?? 0} · Ouro atual: ${profile.gold}. Todas as dungeons seguem abertas para continuar jogando.`;
+    section.append(title, text);
+    return section;
   }
 
   function renderSummary(): HTMLElement | null {
@@ -382,6 +395,8 @@ export function createCityScreen(
     }
     panel.append(nav);
 
+    const completedSummary = renderGameCompletedSummary();
+    if (completedSummary) panel.append(completedSummary);
     const summary = renderSummary();
     if (summary) panel.append(summary);
     if (city.openMenu === 'blacksmith') panel.append(renderBlacksmith());

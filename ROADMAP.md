@@ -28,7 +28,7 @@ Uma linha = uma tarefa = um PR. Faça em ordem. Detalhes da tarefa em andamento 
 - [x] **T12 — Carregamento dos .glb.** Ligar o `preload` da T04 à lista de modelos de `public/models/`. A troca dos placeholders na cena é da arte.
 
 ## Fase 4 — Conteúdo, áudio e juice
-- [ ] **T13 — Conteúdo completo.** ~25 cartas, 8 inimigos + 3 chefes, 20 itens, Floresta Viva e Covil do Dragão.
+- [x] **T13 — Conteúdo completo.** ~25 cartas, 8 inimigos + 3 chefes, 20 itens, Floresta Viva e Covil do Dragão.
 - [ ] 🎨 **T14 — Juice.** Tela tremendo, números de dano, partículas de moeda, animação das cartas, transição cidade → dungeon. **Arte.**
 - [ ] **T15 — Áudio.** Efeito em toda ação, trilha da cidade e da dungeon, controle de volume.
 - [ ] **T16 — Funcionários (idle).** Balconista e aprendiz. **Cortável.**

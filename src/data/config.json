@@ -8,6 +8,7 @@
     "poison": { "decayPerTurn": 1 },
     "burn": { "decayPerTurn": 1 }
   },
+  "finalDungeonId": "covil_do_dragao",
   "world3d": {
     "enabled": false
   }

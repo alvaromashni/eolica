@@ -8,7 +8,7 @@ export type CardSource = 'starter' | 'shop' | 'item';
 
 export type StatusKind = 'poison' | 'burn' | 'weak' | 'strength';
 
-export type EffectKind = 'damage' | 'block' | 'draw' | StatusKind;
+export type EffectKind = 'damage' | 'block' | 'draw' | 'cleanse' | StatusKind;
 
 export interface Effect {
   kind: EffectKind;
@@ -89,6 +89,7 @@ export interface Config {
     poison: { decayPerTurn: number };
     burn: { decayPerTurn: number };
   };
+  finalDungeonId?: string;
   world3d?: {
     enabled: boolean;
   };

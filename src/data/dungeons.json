@@ -26,7 +26,7 @@
     "name": "Floresta Viva",
     "floors": { "min": 6, "max": 8 },
     "nodesPerFloor": { "min": 2, "max": 3 },
-    "nodeWeights": { "combat": 5, "elite": 1, "chest": 1, "event": 1, "campfire": 1 },
+    "nodeWeights": { "combat": 4, "elite": 1, "chest": 1, "event": 1, "campfire": 1 },
     "encounters": {
       "combat": [
         ["broto_venenoso", "broto_venenoso"],
@@ -46,5 +46,31 @@
     "campfireHealPercent": 0.25,
     "cardRewardCount": 3,
     "unlock": { "kind": "bossDefeated", "dungeonId": "cripta" }
+  },
+  {
+    "id": "covil_do_dragao",
+    "name": "Covil do Dragão",
+    "floors": { "min": 6, "max": 8 },
+    "nodesPerFloor": { "min": 2, "max": 3 },
+    "nodeWeights": { "combat": 4, "elite": 1, "chest": 1, "event": 1, "campfire": 1 },
+    "encounters": {
+      "combat": [
+        ["salamandra_brasa", "salamandra_brasa"],
+        ["guarda_cinzas"],
+        ["salamandra_brasa", "guarda_cinzas"]
+      ],
+      "elite": [["cavaleiro_draconico"]],
+      "boss": ["dragao_anciao"]
+    },
+    "drops": {
+      "combat": { "chance": 0.5, "rarities": ["common", "uncommon"] },
+      "elite": { "chance": 1.0, "rarities": ["uncommon", "rare"] },
+      "chest": { "chance": 1.0, "rarities": ["common", "uncommon", "rare"] },
+      "boss": { "itemId": "coracao_do_dragao" }
+    },
+    "chestGold": { "min": 55, "max": 85 },
+    "campfireHealPercent": 0.25,
+    "cardRewardCount": 3,
+    "unlock": { "kind": "bossDefeated", "dungeonId": "floresta_viva" }
   }
 ]

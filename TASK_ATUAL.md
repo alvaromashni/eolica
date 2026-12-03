@@ -1,53 +1,47 @@
-# Task atual: T13 — Conteúdo completo (Covil do Dragão, Floresta completa e balanceamento)
+# Task atual: T15 — Áudio (efeitos, trilhas procedurais e volume)
 
-**Status:** começa depois do merge do PR da T12 (#22).
-**Branch:** `task/13-conteudo-completo`
-**Referência:** `GEMINI.md` (fluxo, regras e divisão do trabalho), `ROADMAP.md`, `docs/GDD.md` seções 5, 6, 9 e 11, `scripts/balance-bot.mjs`, `LOG.md` (T08 e T09).
+**Status:** começa depois do merge do PR da T13 (#26). A T14 (juice) é da arte e fica de fora.
+**Branch:** `task/15-audio`
+**Referência:** `GEMINI.md` (fluxo, regras e divisão do trabalho), `ROADMAP.md`, `docs/GDD.md` seção 10 (Áudio), `docs/ARTE.md` (tabela de juice, que já cita "som de metal" no bloqueio), `LOG.md`.
 
 ## Contexto
-Hoje o jogo tem 2 dungeons (`cripta` → `floresta_viva`, liberada pelo chefe), 17 cartas (3 iniciais, 9 de loja, 5 de item), 9 inimigos (6 comuns/elites e 2 chefes), 15 itens (10 da Cripta, 5 da Floresta) e 3 eventos. O escopo do MVP no GDD (seção 11) é: ~25 cartas (12 iniciais ou de loja, 13 vindas de itens), 8 inimigos + 3 chefes, 20 itens (metade convertível), 3 dungeons.
+O jogo está mudo. O GDD diz que áudio é onde quase todo jogo de jam perde ponto: efeito em **toda ação** (jogar carta, dano, bloqueio, moeda, porta da loja, passos, balão de cliente) e duas trilhas simples, cidade (acolhedora) e dungeon (tensa). A regra do projeto proíbe assets prontos de terceiros, então tudo é **sintetizado na hora com Web Audio API**, com os parâmetros em JSON. Sem biblioteca externa e sem arquivo de áudio.
 
-O robô da T09 mostrou a Floresta difícil demais: 25% de vitórias, com 129 das 224 mortes em **combates comuns**. Esta task fecha o conteúdo e acerta essa curva.
+O motor já emite eventos para quase tudo: `CombatEvent[]` (`combat.ts`), interações e resultados da loja (`shop.ts` e os eventos de `shop3d.ts`), NPCs (`townNpcs.ts`), portas (`doors.ts`) e passos (posição do jogador em `firstPerson.ts`). O áudio deve **ouvir esses eventos**, não ser chamado espalhado pela UI.
 
-**Regras de sempre:** tudo em JSON, nenhum número no TypeScript, todos os números novos são provisórios e vão listados em "Precisa do Alvinho:" no PR.
+## 1. Dados (`src/data/audio.json`)
+- `settings`: volumes padrão (mestre, efeitos, música), chave do `localStorage`, máximo de vozes simultâneas e tempo de crossfade entre trilhas.
+- `sfx`: cada som com id e receita de síntese: forma de onda ou ruído, frequência inicial e final, envelope (ataque, sustentação, queda), filtro, volume, variação aleatória pequena de tom (para não cansar). Camadas permitidas (ex.: moeda = dois tons curtos).
+- `events`: tabela evento → som, por exemplo `combat.card_played → carta`, `combat.damage → golpe`, `combat.block_gained → metal`, `combat.status_applied.burn → chama`, `combat.status_cleansed → purificar`, `combat.victory`, `combat.defeat`, `shop.sale → moeda`, `shop.reaction.too_expensive → balao_negativo`, `shop3d.customerEntered → sino_porta`, `door.open`, `door.close`, `city.purchase`, `card.upgraded`, `ui.click`, `player.step`. Cubra **todos** os eventos que o GDD 10 lista.
+- `music`: duas trilhas como sequências curtas em loop (tempo, escala, padrões de notas por voz, timbre de cada voz). Cidade em modo maior, calma; dungeon em modo menor, mais grave e lenta. Não precisa ser longa: 8 a 16 compassos em loop.
+- Validação no carregador e testes: ids únicos, todo evento aponta para um som existente, números finitos e dentro de faixas seguras (volume 0..1, frequências audíveis, envelopes positivos).
 
-## 1. Covil do Dragão (3ª dungeon)
-- `dungeons.json`: `covil_do_dragao`, com `unlock: { "kind": "bossDefeated", "dungeonId": "floresta_viva" }`, mesmo formato das outras.
-- Tema (GDD 6): **resistência a fogo**. O dragão e seus lacaios aplicam muita Queimadura; o baralho que vence tem bloqueio alto e formas de lidar com Queimadura.
-- **Inimigos:** 2 comuns, 1 elite e o chefe `dragao_anciao` (o objetivo final). Intenções variadas e legíveis: ataque pesado telegrafado, Queimadura, bloqueio e buff de Força.
-- **Itens:** 5 itens do Covil (pelo menos 3 convertíveis), um conjunto de 2 para o Colecionador e o troféu lendário do chefe (`coracao_do_dragao` ou similar), convertível numa carta forte.
-- **Eventos:** 1 evento do Covil e 1 evento novo da Floresta (a Floresta fica com 2).
+## 2. Áudio (`src/ui/audio/`)
+- `synth.ts`: toca uma receita num `AudioContext` injetável (testável com contexto falso). Respeita o máximo de vozes, sem acumular nós (desconecta ao terminar).
+- `music.ts`: sequenciador simples com agendamento à frente (lookahead no relógio do `AudioContext`, não `setInterval` solto), crossfade ao trocar de trilha, pausa quando a aba fica oculta.
+- `audio.ts`: `createAudio({ config, storage, createContext })` com `handleEvents(source, events)`, `playSfx(id)`, `setMusic('city' | 'dungeon' | 'none')`, volumes e mudo. Desbloqueia o contexto no primeiro `pointerdown`/`keydown`; sem `AudioContext` ou com autoplay bloqueado, fica mudo sem erro.
+- Preferências (volumes e mudo) num adaptador seguro de `localStorage` em `src/ui/`, separado do save do jogo.
 
-## 2. Cartas até ~25
-- Some 8 cartas para chegar a ~25 e fechar a proporção do GDD: as cartas dos itens novos (`source: "item"`) e 2 ou 3 de loja que abram estratégias (ex.: uma de defesa que escala, uma de Queimadura em área, uma de compra/energia).
-- **Efeito novo só se precisar:** se lidar com Queimadura pedir algo que o motor não faz (ex.: `cleanse` que remove Queimadura e Veneno do jogador), acrescente **um** efeito em `combat.ts`, puro, com teste, descrição em português e suporte no formatador de eventos. Não crie status novos.
-- Toda carta de loja e inicial nova tem `upgrade`. Adicione as de loja às ofertas do Ferreiro (ataque/defesa) ou da Torre (habilidade) no `city.json`.
-- Revise os eventos de demanda do `shop.json` para cobrir as tags e conjuntos novos (ex.: um evento para o conjunto do Covil). Não mude a fórmula da loja.
+## 3. Ligação
+- Os controladores que já recebem eventos do motor (`combat/screen.ts`, `run/screen.ts`, `shop/screen.ts`, `city/screen.ts`, `world/hub.ts`, `world/shop3d.ts`) repassam esses eventos para `audio.handleEvents(...)`. Nenhuma regra de jogo muda.
+- Passos: no 3D, um passo a cada N metros andados (N no JSON), mais rápido correndo.
+- Música: cidade e loja usam `city`; mapa e combate usam `dungeon`; troca com crossfade.
+- Controles wireframe sempre visíveis no topo: `[data-role="audio-controls"]` com `[data-action="toggle-mute"]` e dois `input[type=range]` (`[data-role="volume-sfx"]`, `[data-role="volume-music"]`). Tecla `M` alterna o mudo. Sem CSS próprio: anote em "Para a arte:".
+- **Página de audição:** `?sons=1` abre uma lista com todos os efeitos e as duas trilhas, cada um com botão de tocar, para o Alvinho ouvir e ajustar o `audio.json` sem jogar.
 
-## 3. Fim de jogo
-- Vencer o `dragao_anciao` marca o jogo como zerado: `ProfileState.gameCompleted` (opcional, derivado de `defeatedBosses` ou gravado no mesmo ponto único do `applyRunResult`) e um resumo de vitória final na cidade (`[data-summary="game-completed"]`, wireframe) com runs feitas, perdidas e ouro total.
-- O jogador continua podendo jogar depois (todas as dungeons abertas). Save v2 continua carregando sem migração; se precisar de campo novo, siga o padrão de campo opcional.
+## 4. Testes
+- `synth.test.ts`: receita vira os nós e envelopes esperados no contexto falso; limite de vozes; nós desconectados ao terminar.
+- `music.test.ts`: agendamento em loop, crossfade sem duas trilhas tocando cheias, pausa com a aba oculta.
+- `audio.test.ts`: evento mapeado toca o som certo; evento sem mapeamento não quebra; mudo zera o ganho; volumes persistem; sem `AudioContext` fica mudo sem erro; desbloqueio no primeiro gesto.
+- `src/data/index.test.ts`: validação do `audio.json`, incluindo que cada ação do GDD 10 tem som.
 
-## 4. Balanceamento com o robô
-- Estenda `scripts/balance-bot.mjs`:
-  - Simula a **campanha**: Cripta até vencer, depois Floresta, depois Covil, levando o baralho, o ouro e as compras entre as runs (o robô compra 1 carta e 1 melhoria na cidade quando tem ouro, usa a fogueira para melhorar quando o HP está acima de 70%, equipa itens convertíveis de raridade rara ou maior e vende o resto).
-  - Mantém também o modo atual (300 runs por dungeon com um baralho fixo) para comparar com a T09.
-  - Reporta por dungeon: taxa de vitória, HP médio no fim, onde morre (comum/elite/chefe/evento) e, na campanha, quantas runs até vencer cada chefe.
-- **Metas provisórias** (o Alvinho decide no fim): Cripta 70 a 85%; Floresta 45 a 60% com baralho de quem venceu a Cripta; Covil 30 a 45% com baralho de quem venceu a Floresta; em nenhuma dungeon os combates comuns causam mais da metade das mortes. Ajuste HP, dano e pesos de nó **só no JSON** até chegar perto, e explique cada mudança no PR.
-- Na campanha, a média de runs até vencer o dragão deve caber no arco do GDD 9 (mais de 10 minutos de jogo). Calcule com ~3 minutos por run e escreva o resultado no PR.
-
-## 5. Testes
-- `src/data/index.test.ts`: contagens mínimas do MVP (≥ 24 cartas, ≥ 8 inimigos comuns/elites, 3 chefes, ≥ 20 itens com ≥ 10 convertíveis, 3 dungeons, ≥ 1 evento por dungeon); toda referência cruzada (`cardId`, encontros, `drops.boss.itemId`, `set` com pelo menos 2 itens, ofertas da cidade, eventos por dungeon, `unlock.dungeonId`) existe; a cadeia de desbloqueio é Cripta → Floresta → Covil, sem ciclo.
-- `combat.test.ts`: o efeito novo, se houver.
-- `run.test.ts` / `profile.test.ts`: desbloqueio encadeado até o Covil; vencer o dragão marca o jogo como zerado uma vez só; determinismo por seed no Covil.
-- `save.test.ts`: um save v2 de antes desta task carrega igual.
-
-## 6. Pronto quando
+## 5. Pronto quando
 - `npm run test`, `npm run typecheck` e `npm run build` passam local e no CI.
-- `node scripts/balance-bot.mjs` roda sem erro e o PR traz a tabela dos dois modos (por dungeon e campanha), antes e depois dos ajustes.
-- No navegador: com um save que já venceu a Floresta, entrar no Covil, jogar até o dragão, vencer (use `?seed=`) e ver o resumo final na cidade. Sem erro no console.
-- "Para a arte:" lista todos os ids novos (inimigos, cartas, itens) e os `data-*` novos.
-- `LOG.md`, `ROADMAP.md` (T13 `[x]`) e `TASK_ATUAL.md` com a T15 (Áudio) detalhada no mesmo formato, "Começa depois do merge do PR da T13". A T14 é da arte: pule-a.
+- No navegador: uma run inteira com som em carta, dano, bloqueio, status, vitória e derrota; loja com som de colocar item, venda, pechincha e reação; cidade com compra; em `?mundo=3d`, passos, porta e cliente entrando. Mudo e volumes funcionam e persistem ao recarregar. Sem erro no console.
+- Nenhum som estoura nem fica preso tocando; com 10 cartas jogadas seguidas não há acúmulo de vozes.
+- `?sons=1` funciona e está descrita no PR.
+- `CREDITS.md` diz que todo o áudio é sintetizado pelo próprio jogo.
+- `LOG.md`, `ROADMAP.md` (T15 `[x]`) e `TASK_ATUAL.md` com a T16 (Funcionários, cortável) detalhada no mesmo formato, com o status "Começa depois do merge do PR da T15 e só se o Alvinho confirmar que não vai cortar".
 
-## 7. Fora do escopo
-Sprites, ícones, ilustrações e CSS (arte), juice (T14), áudio (T15), funcionários (T16), status novos, relíquias e qualquer mudança na fórmula da loja.
+## 6. Fora do escopo
+Arquivos de áudio, bibliotecas de áudio, juice visual (T14), CSS dos controles, mudanças nas regras do jogo.

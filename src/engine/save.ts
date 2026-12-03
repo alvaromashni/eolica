@@ -78,6 +78,7 @@ function validProfile(profile: unknown, data: SaveReferenceData): profile is Pro
   }
   if (profile.runsCompleted !== undefined && !isFiniteInteger(profile.runsCompleted, 0)) return false;
   if (profile.runsLost !== undefined && !isFiniteInteger(profile.runsLost, 0)) return false;
+  if (profile.gameCompleted !== undefined && typeof profile.gameCompleted !== 'boolean') return false;
   if (profile.lastAppliedRunKey !== undefined && typeof profile.lastAppliedRunKey !== 'string') return false;
   return true;
 }
