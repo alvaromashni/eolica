@@ -4,9 +4,13 @@ export interface Loader {
   showError(message?: string): void;
 }
 
+export interface LoaderOptions {
+  onPlayWithout3d?: () => void;
+}
+
 export interface PreloadTask {
   label: string;
-  run: () => Promise<void>;
+  run: (reportProgress?: (fraction: number) => void) => Promise<void>;
 }
 
 const MIN_DISPLAY_MS = 400;
@@ -19,7 +23,7 @@ function sleep(ms: number): Promise<void> {
   });
 }
 
-export function createLoader(root: HTMLElement): Loader {
+export function createLoader(root: HTMLElement, options?: LoaderOptions): Loader {
   const startedAt = performance.now();
 
   const overlay = document.createElement('section');
@@ -65,6 +69,17 @@ export function createLoader(root: HTMLElement): Loader {
   });
 
   errorBox.append(errorText, reloadBtn);
+  if (options?.onPlayWithout3d) {
+    const fallbackBtn = document.createElement('button');
+    fallbackBtn.type = 'button';
+    fallbackBtn.className = 'loading-reload-btn';
+    fallbackBtn.dataset.action = 'play-without-3d';
+    fallbackBtn.textContent = 'Jogar sem 3D';
+    fallbackBtn.addEventListener('click', () => {
+      options.onPlayWithout3d?.();
+    });
+    errorBox.append(fallbackBtn);
+  }
   card.append(title, track, labelEl, errorBox);
   overlay.append(card);
   root.replaceChildren(overlay);
@@ -117,7 +132,10 @@ export async function preload(
     for (let i = 0; i < total; i += 1) {
       const task = tasks[i]!;
       loader.setProgress(i / total, task.label);
-      await task.run();
+      await task.run((fraction: number) => {
+        const clamped = Math.max(0, Math.min(1, fraction));
+        loader.setProgress((i + clamped) / total, task.label);
+      });
       loader.setProgress((i + 1) / total, task.label);
     }
 

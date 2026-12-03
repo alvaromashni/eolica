@@ -200,6 +200,17 @@ export function createShop3dScreen(
   interactHint.style.pointerEvents = 'none';
   interactHint.style.zIndex = '12';
 
+  const worldLoading = document.createElement('p');
+  worldLoading.dataset.role = 'world-loading';
+  worldLoading.setAttribute('aria-live', 'polite');
+  worldLoading.textContent = 'Carregando…';
+  worldLoading.style.position = 'absolute';
+  worldLoading.style.top = '50%';
+  worldLoading.style.left = '50%';
+  worldLoading.style.transform = 'translate(-50%, -50%)';
+  worldLoading.style.pointerEvents = 'none';
+  worldLoading.style.zIndex = '20';
+
   const panelOverlay = document.createElement('div');
   panelOverlay.dataset.role = 'shop-panel-overlay';
   panelOverlay.hidden = true;
@@ -208,7 +219,7 @@ export function createShop3dScreen(
   panelOverlay.style.overflowY = 'auto';
   panelOverlay.style.zIndex = '30';
 
-  shell.append(canvas, hud, reactionBanner, crosshair, interactHint, panelOverlay);
+  shell.append(canvas, hud, reactionBanner, crosshair, interactHint, worldLoading, panelOverlay);
   root.replaceChildren(shell);
 
   const input: InputSource = options.inputFactory
@@ -749,15 +760,21 @@ export function createShop3dScreen(
       return mod.createWorldScene(targetCanvas);
     });
 
+  const startedAt = typeof performance !== 'undefined' ? performance.now() : 0;
   const ready = factory(canvas).then((createdScene) => {
     if (destroyed) {
       createdScene.dispose();
       return;
     }
     scene = createdScene;
+    worldLoading.hidden = true;
     scene.resize(window.innerWidth, window.innerHeight);
     syncShelvesToScene();
     syncScene();
+    const isDev = (import.meta as { env?: { DEV?: boolean } }).env?.DEV === true;
+    if (isDev && !options.sceneFactory && typeof performance !== 'undefined') {
+      console.info(`[shop-3d] primeiro quadro em ${Math.round(performance.now() - startedAt)}ms`);
+    }
 
     if (options.autoStartLoop !== false) {
       lastTime = performance.now();

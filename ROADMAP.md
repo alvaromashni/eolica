@@ -25,7 +25,7 @@ Uma linha = uma tarefa = um PR. Faça em ordem. Detalhes da tarefa em andamento 
 - [ ] 🎨 **T10a — Cidade 3D: cena.** Three.js, luz, céu, vegetação, caminhada procedural, mãos do jogador, hotbar. **Arte.**
 - [x] **T11 — Loja 3D: lógica.** Ligada à economia da T07: o jogador coloca itens nas prateleiras olhando e clicando, ajusta o preço na etiqueta do item, os clientes entram, andam até o item, reagem ao preço (evento para o balão) e vão ao balcão. Fila e reações como eventos.
 - [ ] 🎨 **T11a — Loja 3D: cena, etiquetas de preço e balões.** **Arte.**
-- [ ] **T12 — Carregamento dos .glb.** Ligar o `preload` da T04 à lista de modelos de `public/models/`. A troca dos placeholders na cena é da arte.
+- [x] **T12 — Carregamento dos .glb.** Ligar o `preload` da T04 à lista de modelos de `public/models/`. A troca dos placeholders na cena é da arte.
 
 ## Fase 4 — Conteúdo, áudio e juice
 - [ ] **T13 — Conteúdo completo.** ~25 cartas, 8 inimigos + 3 chefes, 20 itens, Floresta Viva e Covil do Dragão.

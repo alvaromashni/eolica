@@ -68,7 +68,7 @@ export function isWorld3dEnabled(
 ): boolean {
   const param = new URLSearchParams(search).get('mundo');
   if (param === '3d') return true;
-  if (param === '2d' || param === 'dom') return false;
+  if (param === '0' || param === '2d' || param === 'dom') return false;
   return config.world3d?.enabled === true;
 }
 
@@ -160,6 +160,17 @@ export function createCity3dHub(
   interactHint.style.pointerEvents = 'none';
   interactHint.style.zIndex = '12';
 
+  const worldLoading = document.createElement('p');
+  worldLoading.dataset.role = 'world-loading';
+  worldLoading.setAttribute('aria-live', 'polite');
+  worldLoading.textContent = 'Carregando…';
+  worldLoading.style.position = 'absolute';
+  worldLoading.style.top = '50%';
+  worldLoading.style.left = '50%';
+  worldLoading.style.transform = 'translate(-50%, -50%)';
+  worldLoading.style.pointerEvents = 'none';
+  worldLoading.style.zIndex = '20';
+
   const menuOverlay = document.createElement('div');
   menuOverlay.dataset.role = 'city-menu-overlay';
   menuOverlay.hidden = city.openMenu === null;
@@ -168,7 +179,7 @@ export function createCity3dHub(
   menuOverlay.style.overflowY = 'auto';
   menuOverlay.style.zIndex = '30';
 
-  shell.append(canvas, hud, crosshair, interactHint, menuOverlay);
+  shell.append(canvas, hud, crosshair, interactHint, worldLoading, menuOverlay);
   root.replaceChildren(shell);
 
   const input: InputSource = options.inputFactory
@@ -391,14 +402,20 @@ export function createCity3dHub(
       const mod = await import('./scene');
       return mod.createWorldScene(targetCanvas);
     });
+  const startedAt = typeof performance !== 'undefined' ? performance.now() : 0;
   const ready = factory(canvas).then((createdScene) => {
     if (destroyed) {
       createdScene.dispose();
       return;
     }
     scene = createdScene;
+    worldLoading.hidden = true;
     scene.resize(window.innerWidth, window.innerHeight);
     syncScene();
+    const isDev = (import.meta as { env?: { DEV?: boolean } }).env?.DEV === true;
+    if (isDev && !options.sceneFactory && typeof performance !== 'undefined') {
+      console.info(`[city-3d] primeiro quadro em ${Math.round(performance.now() - startedAt)}ms`);
+    }
 
     if (options.autoStartLoop !== false) {
       lastTime = performance.now();
