@@ -17,7 +17,7 @@
       "boss": { "itemId": "coroa_do_rei_ossudo" }
     },
     "chestGold": { "min": 30, "max": 50 },
-    "campfireHealPercent": 0.3,
+    "campfireHealPercent": 0.25,
     "cardRewardCount": 3,
     "unlock": null
   }

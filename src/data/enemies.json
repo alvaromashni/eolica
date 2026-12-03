@@ -7,7 +7,7 @@
     "pattern": "random",
     "intents": [{ "kind": "attack", "value": 4 }, { "kind": "debuff", "status": "poison", "value": 2 }],
     "gold": { "min": 5, "max": 9 } },
-  { "id": "cavaleiro_ossudo", "name": "Cavaleiro Ossudo", "hp": 48, "dungeon": "cripta", "tier": "elite",
+  { "id": "cavaleiro_ossudo", "name": "Cavaleiro Ossudo", "hp": 60, "dungeon": "cripta", "tier": "elite",
     "pattern": "cycle",
     "intents": [
       { "kind": "attack", "value": 10 },
@@ -16,7 +16,7 @@
       { "kind": "buff", "status": "strength", "value": 2 }
     ],
     "gold": { "min": 25, "max": 35 } },
-  { "id": "rei_ossudo", "name": "Rei Ossudo", "hp": 90, "dungeon": "cripta", "tier": "boss",
+  { "id": "rei_ossudo", "name": "Rei Ossudo", "hp": 120, "dungeon": "cripta", "tier": "boss",
     "pattern": "cycle",
     "intents": [
       { "kind": "buff", "status": "strength", "value": 2 },

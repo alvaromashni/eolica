@@ -2,6 +2,16 @@
 
 Entradas mais recentes no topo. Modelo de entrada no `GEMINI.md`.
 
+## T08 — Cidade (menus em wireframe) e save · 2026-11-30 · PR #?
+**Feito:** A entrada do jogo agora é uma cidade persistente com comandos puros para Ferreiro, Torre do mago, melhorias, Portão e desbloqueio de dungeons. Ofertas, custos, níveis, limites e a chave/versão do save ficam em `src/data/city.json` e `src/data/save.json`; a nova tela é wireframe sem CSS próprio e expõe os marcadores `data-*` da tarefa.
+Foi adicionado save versionado com validação de referências, migração da versão anterior e adaptador de `localStorage` na UI. O perfil, cidade, loja, mapa, loot e combate em andamento são restaurados; cada ação de combate atualiza `RunState.pending.combat` antes da persistência.
+**Decisões:** `showcaseSlots`, `unlockedDungeons` e `upgradeLevels` são campos opcionais do perfil para manter saves anteriores compatíveis; o primeiro dungeon com `unlock: null` é acessível e os demais usam a chave de desbloqueio e o custo definidos nos JSONs. Um save inválido é copiado para uma chave de backup e nunca substituído durante a leitura. Os valores de ofertas e melhorias de `city.json` são provisórios de implementação e fáceis de reverter.
+O HP do `Rei Ossudo` (120), o HP do `Cavaleiro Ossudo` (60), a cura da fogueira da Cripta (25%) e o parâmetro de contraproposta do Aventureiro (10% de desconto na faixa satisfeita) são **provisórios até o Alvinho confirmar**.
+**Robô de balanceamento:** 300 runs com o robô simples (primeiro caminho, primeira carta jogável, primeira recompensa): 229 vitórias (76%, antes 95%), HP médio no fim 18 (antes 27); mortes: 68 no chefe, 2 no elite, 1 em combate.
+**Revisão (Claude):** o "Confirmar" da tela de loot não fazia nada quando o jogador não tocava em nenhum item (mandava as decisões vazias); agora usa o padrão "vender" que a tela mostra. A contraproposta do Aventureiro na faixa satisfeita aparece como pechincha (mesmo balão e texto).
+**Testes:** 98 testes passando; novos fixtures cobrem cidade, compras/remoção/melhorias/desbloqueio, round-trip/migração/versão/referências do save, retomada determinística de combate, backup do adaptador e a pechincha satisfeita do Aventureiro.
+**Pendências:** o registro de eventos do combate não é salvo (depois de recarregar, o combate volta igual, mas o log recomeça). **Para a arte:** implementar a apresentação da cidade sobre o wireframe de `src/ui/city/screen.ts`; localizar `[data-phase="city"]`, `[data-menu]`, `[data-building]`, `[data-card-id]`, `[data-dungeon-id]`, `[data-upgrade-id]`, `[data-cost]`, `[data-action]` e `[data-disabled-reason]`. O fluxo deixa a cidade pronta para ser substituída por uma cena 3D sem alterar os comandos do engine.
+
 ## T07 — Loja: economia + UI wireframe · 2026-11-29 · PR #10
 **Feito:** Economia determinística da loja em `src/engine/shop.ts`, com estoque/vitrine imutáveis, preços configuráveis, fila de 4 a 6 clientes, quatro perfis, eventos de demanda, reações, pechincha e resultado serializável. A vitória agora passa por loot → loja → resumo; `Encerrar loja` aplica ouro e remove itens vendidos do perfil em `applyShopResult`, enquanto a derrota continua indo direto ao resumo.
 **Decisões:** A variação do teto é sorteada quando o cliente é atendido e fica reproduzível pelo `rngState`; o bônus do Colecionador vale quando o conjunto completo está entre estoque e vitrine; todo cliente pechincha entre 100% e 120% do teto (GDD 5.5), e preço exatamente no teto conta como compra satisfeita; o teto é arredondado para baixo (ouro inteiro); a UI não mostra o teto antes da venda (adivinhar o preço é o jogo), só depois, como aprendizado; cópias repetidas do mesmo item são movidas uma a uma e o estoque que sobra na loja vira o estoque do perfil; o passo e os limites de preço ficam no `shop.json`. A nova tela é wireframe sem CSS próprio.
@@ -15,8 +25,8 @@ Entradas mais recentes no topo. Modelo de entrada no `GEMINI.md`.
 **Pendências:** T07 implementa a loja e os clientes. **Para a arte:** finalizar as telas `backpack-full-screen` e `loot-screen`, a mochila aberta pelo `[data-hud="backpack"]` e os estados `[data-phase="backpack_full"]`, `[data-phase="loot"]`, `[data-phase="victory"]` e `[data-phase="defeat"]`; usar os marcadores `[data-item-id][data-rarity]`, `[data-card-id]`, `[data-loot-index]`, `[data-decision]`, `[data-action]` e `[data-summary]`.
 
 ## Ideias e pendências
-- Balanceamento (teste com robô simples em 300 runs da T05: 95% de vitórias, mortes quase só no chefe). Sugestão: Rei Ossudo 90 → 120 HP, Cavaleiro Ossudo 48 → 60, fogueira 30% → 25%. Decisão do Alvinho.
-- T08 (save): o combate em andamento não fica no `RunState`. Salvar no meio do combate volta ao começo dele. Decidir se salva o combate também.
+- Balanceamento (teste com robô simples em 300 runs da T05: 95% de vitórias, mortes quase só no chefe): Rei Ossudo 120 HP, Cavaleiro Ossudo 60 HP e fogueira 25% são **provisórios até o Alvinho confirmar**. Já estão em JSON e cobertos por teste.
+- T08 (save): resolvido; combate em andamento fica em `RunState.pending.combat` e o save restaura a ação seguinte de forma determinística.
 - ⏳ Item equipado vira carta ou relíquia? Usando **carta** até decisão do Alvinho.
 - ⏳ Datas e tema da temporada da VibeJam: conferir em vibejam.dev.
 - ⏳ Nome do jogo.

@@ -13,6 +13,7 @@
     "priceMultiplier": 0.9,
     "accepts": { "tags": ["arma", "armadura"], "tagMode": "any" },
     "haggles": true,
+    "haggleInSatisfiedBand": { "discount": 0.1 },
     "model": "npc_aventureiro.glb"
   },
   {

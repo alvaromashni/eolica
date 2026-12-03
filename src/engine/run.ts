@@ -66,6 +66,114 @@ export type RunActionResult =
   | { ok: true; state: RunState }
   | { ok: false; state: RunState; reason: RunFailureReason };
 
+function cloneCombatState(combat: CombatState): CombatState {
+  return {
+    turn: combat.turn,
+    rngState: combat.rngState,
+    player: {
+      hp: combat.player.hp,
+      maxHp: combat.player.maxHp,
+      block: combat.player.block,
+      energy: combat.player.energy,
+      statuses: { ...combat.player.statuses },
+    },
+    enemies: combat.enemies.map((enemy) => ({
+      uid: enemy.uid,
+      enemyId: enemy.enemyId,
+      name: enemy.name,
+      hp: enemy.hp,
+      maxHp: enemy.maxHp,
+      block: enemy.block,
+      statuses: { ...enemy.statuses },
+      intentIndex: enemy.intentIndex,
+      nextIntent: { ...enemy.nextIntent },
+    })),
+    drawPile: combat.drawPile.map((card) => ({ ...card })),
+    hand: combat.hand.map((card) => ({ ...card })),
+    discardPile: combat.discardPile.map((card) => ({ ...card })),
+    outcome: combat.outcome,
+    goldReward: combat.goldReward,
+  };
+}
+
+export function updateRunCombat(run: RunState, combat: CombatState): RunState {
+  if (run.phase !== 'combat' || run.pending?.kind !== 'combat') {
+    return {
+      ...run,
+      map: {
+        ...run.map,
+        nodes: run.map.nodes.map((node) => ({ ...node, nextIds: [...node.nextIds] })),
+      },
+      deck: [...run.deck],
+      backpack: { capacity: run.backpack.capacity, items: [...run.backpack.items] },
+      lootDecisions: [...run.lootDecisions],
+    };
+  }
+
+  return {
+    ...run,
+    map: {
+      ...run.map,
+      nodes: run.map.nodes.map((node) => ({ ...node, nextIds: [...node.nextIds] })),
+    },
+    deck: [...run.deck],
+    backpack: { capacity: run.backpack.capacity, items: [...run.backpack.items] },
+    lootDecisions: [...run.lootDecisions],
+    pending: {
+      ...run.pending,
+      combat: cloneCombatState(combat),
+      initialEvents: [...run.pending.initialEvents],
+    },
+  };
+}
+
+export function updateRunCombatResult(
+  run: RunState,
+  combat: CombatState,
+): RunActionResult {
+  if (run.phase !== 'combat' || run.pending?.kind !== 'combat') {
+    return { ok: false, state: run, reason: 'wrong_phase' };
+  }
+  return { ok: true, state: updateRunCombat(run, combat) };
+}
+
+export function setLootDecision(
+  run: RunState,
+  index: number,
+  decision: LootDecision,
+  data: RunData,
+): RunActionResult {
+  if (run.phase !== 'loot') {
+    return { ok: false, state: run, reason: 'wrong_phase' };
+  }
+  const itemId = run.backpack.items[index];
+  const item = itemId === undefined ? undefined : data.itemsById.get(itemId);
+  if (!item || (decision !== 'sell' && decision !== 'equip')) {
+    return { ok: false, state: run, reason: 'invalid_choice' };
+  }
+  if (decision === 'equip' && !isEquippable(item)) {
+    return { ok: false, state: run, reason: 'invalid_choice' };
+  }
+  const decisions = [...run.lootDecisions];
+  while (decisions.length < run.backpack.items.length) {
+    decisions.push('sell');
+  }
+  decisions[index] = decision;
+  return {
+    ok: true,
+    state: {
+      ...run,
+      map: {
+        ...run.map,
+        nodes: run.map.nodes.map((node) => ({ ...node, nextIds: [...node.nextIds] })),
+      },
+      deck: [...run.deck],
+      backpack: { capacity: run.backpack.capacity, items: [...run.backpack.items] },
+      lootDecisions: decisions,
+    },
+  };
+}
+
 function markCompleted(completedNodeIds: readonly string[], nodeId: string | null): string[] {
   if (nodeId === null || completedNodeIds.includes(nodeId)) {
     return [...completedNodeIds];

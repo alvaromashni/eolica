@@ -1,4 +1,10 @@
 import type { CombatState } from '../../engine/combat';
+import {
+  createCityState,
+  recordRunSummary,
+  startDungeonRun,
+} from '../../engine/city';
+import type { CityState } from '../../engine/city';
 import { isEquippable } from '../../engine/equip';
 import { applyRunResult, applyShopResult, createProfile } from '../../engine/profile';
 import type { ProfileState, RunResultSummary } from '../../engine/profile';
@@ -12,13 +18,17 @@ import {
   openChest,
   resolveBackpackFull,
   restAtCampfire,
-  startRun,
+  setLootDecision,
+  updateRunCombat,
 } from '../../engine/run';
 import type { LootDecision, RunState } from '../../engine/run';
 import type { Item } from '../../engine/types';
-import type { GameDataWithShop } from '../../engine/types';
+import type { CityData, GameDataWithShop } from '../../engine/types';
 import { isGameDataWithShop, startShop } from '../../engine/shop';
 import type { ShopResult, ShopState } from '../../engine/shop';
+import type { SaveSnapshot } from '../../engine/save';
+import { createCityScreen } from '../city/screen';
+import type { CityScreenHandle } from '../city/screen';
 import { createCardFace } from '../combat/render';
 import { createCombatScreen } from '../combat/screen';
 import type { CombatScreenHandle } from '../combat/screen';
@@ -32,18 +42,27 @@ export interface RunScreenHandle {
   destroy(): void;
 }
 
+export interface RunScreenOptions {
+  initialSnapshot?: SaveSnapshot;
+  onSave?: (snapshot: SaveSnapshot) => void;
+}
+
 function createItemChip(item: Item): HTMLElement {
   return createItemFace(item, { compact: true, extraClass: 'item-chip' });
 }
 
 export function createRunScreen(
   root: HTMLElement,
-  gameData: GameDataWithShop,
-  dungeonId: string,
+  gameData: GameDataWithShop & CityData,
   initialSeed: number,
+  options: RunScreenOptions = {},
 ): RunScreenHandle {
-  let profile: ProfileState = createProfile(gameData);
-  let state: RunState = startRun(initialSeed, dungeonId, gameData, profile);
+  void initialSeed;
+  let profile: ProfileState = options.initialSnapshot
+    ? options.initialSnapshot.profile
+    : createProfile(gameData);
+  let city: CityState = options.initialSnapshot?.city ?? createCityState();
+  let state: RunState | null = options.initialSnapshot?.run ?? null;
   let showDeckModal = false;
   let showBackpackModal = false;
   let draftLootDecisions: LootDecision[] = [];
@@ -52,6 +71,17 @@ export function createRunScreen(
   let lastShopResult: ShopResult | null = null;
   let activeCombatHandle: CombatScreenHandle | null = null;
   let activeShopHandle: ShopScreenHandle | null = null;
+  let activeCityHandle: CityScreenHandle | null = null;
+  let cityErrorMessage: string | null = null;
+
+  if (options.initialSnapshot?.shop) {
+    shopState = options.initialSnapshot.shop;
+  }
+  if (state?.phase === 'loot') {
+    draftLootDecisions = state.lootDecisions.length === state.backpack.items.length
+      ? [...state.lootDecisions]
+      : state.backpack.items.map(() => 'sell');
+  }
 
   function cleanupCombat(): void {
     if (activeCombatHandle) {
@@ -67,42 +97,67 @@ export function createRunScreen(
     }
   }
 
+  function cleanupCity(): void {
+    if (activeCityHandle) {
+      activeCityHandle.destroy();
+      activeCityHandle = null;
+    }
+  }
+
+  function snapshot(): SaveSnapshot {
+    return { profile, city, shop: shopState, run: state };
+  }
+
+  function persist(): void {
+    options.onSave?.(snapshot());
+  }
+
   function getDungeonName(): string {
-    return gameData.dungeonsById.get(state.dungeonId)?.name ?? state.dungeonId;
+    return state ? gameData.dungeonsById.get(state.dungeonId)?.name ?? state.dungeonId : 'Cidade';
   }
 
   function syncDraftLootDecisions(): void {
-    if (state.phase === 'loot') {
-      draftLootDecisions = state.backpack.items.map(() => 'sell');
+    if (state?.phase === 'loot') {
+      draftLootDecisions = state.lootDecisions.length === state.backpack.items.length
+        ? [...state.lootDecisions]
+        : state.backpack.items.map(() => 'sell');
     } else {
       draftLootDecisions = [];
     }
   }
 
   function finalizeRunIntoProfile(): void {
+    if (!state) return;
     const applied = applyRunResult(profile, state, state.lootDecisions, gameData);
     profile = applied.profile;
+    city = recordRunSummary(city, applied.summary);
     lastSummary = applied.summary;
   }
 
   function openShopAfterVictory(): void {
+    if (!state) return;
     const applied = applyRunResult(profile, state, state.lootDecisions, gameData);
     profile = applied.profile;
+    city = recordRunSummary(city, applied.summary);
     lastSummary = applied.summary;
     lastShopResult = null;
     shopState = startShop(state.rngState, profile, isGameDataWithShop(gameData));
+    state = null;
   }
 
   function handleSelectNode(nodeId: string): void {
+    if (!state) return;
     const res = enterNode(state, nodeId, gameData);
     if (!res.ok) {
       return;
     }
     state = res.state;
+    persist();
     redraw();
   }
 
   function handleCombatFinish(finalCombat: CombatState): void {
+    if (!state) return;
     cleanupCombat();
     const res = finishCombat(state, finalCombat, gameData);
     if (!res.ok) {
@@ -111,40 +166,55 @@ export function createRunScreen(
     state = res.state;
     if (state.phase === 'defeat') {
       finalizeRunIntoProfile();
+      state = null;
     } else if (state.phase === 'loot') {
       syncDraftLootDecisions();
     }
+    persist();
     redraw();
   }
 
+  function handleCombatStateChange(combat: CombatState): void {
+    if (!state) return;
+    state = updateRunCombat(state, combat);
+    persist();
+  }
+
   function handleChooseReward(cardId: string | null): void {
+    if (!state) return;
     const res = chooseReward(state, cardId);
     if (!res.ok) {
       return;
     }
     state = res.state;
+    persist();
     redraw();
   }
 
   function handleRest(): void {
+    if (!state) return;
     const res = restAtCampfire(state);
     if (!res.ok) {
       return;
     }
     state = res.state;
+    persist();
     redraw();
   }
 
   function handleOpenChest(): void {
+    if (!state) return;
     const res = openChest(state);
     if (!res.ok) {
       return;
     }
     state = res.state;
+    persist();
     redraw();
   }
 
   function handleResolveBackpackFull(replaceIndex: number | null): void {
+    if (!state) return;
     const res = resolveBackpackFull(state, replaceIndex);
     if (!res.ok) {
       return;
@@ -153,25 +223,38 @@ export function createRunScreen(
     if (state.phase === 'loot') {
       syncDraftLootDecisions();
     }
+    persist();
     redraw();
   }
 
   function handleSetLootDecision(index: number, decision: LootDecision): void {
-    draftLootDecisions[index] = decision;
+    if (!state) return;
+    const res = setLootDecision(state, index, decision, gameData);
+    if (!res.ok) return;
+    state = res.state;
+    draftLootDecisions = [...state.lootDecisions];
+    persist();
     redraw();
   }
 
   function handleConfirmLoot(): void {
-    const res = confirmLoot(state, draftLootDecisions, gameData);
+    if (!state) return;
+    // A tela mostra "vender" como padrão para quem o jogador não tocou.
+    const decisions = state.backpack.items.map(
+      (_, index): LootDecision => draftLootDecisions[index] ?? state!.lootDecisions[index] ?? 'sell',
+    );
+    const res = confirmLoot(state, decisions, gameData);
     if (!res.ok) {
       return;
     }
     state = res.state;
     openShopAfterVictory();
+    persist();
     redraw();
   }
 
   function handleChooseEvent(optionIndex: number): void {
+    if (!state) return;
     const res = chooseEventOption(state, optionIndex, gameData);
     if (!res.ok) {
       return;
@@ -179,22 +262,9 @@ export function createRunScreen(
     state = res.state;
     if (state.phase === 'defeat') {
       finalizeRunIntoProfile();
+      state = null;
     }
-    redraw();
-  }
-
-  function handleNewRun(): void {
-    cleanupCombat();
-    cleanupShop();
-    const now = Date.now();
-    const nextSeed = now === state.seed ? now + 1 : now;
-    showDeckModal = false;
-    showBackpackModal = false;
-    draftLootDecisions = [];
-    lastSummary = null;
-    lastShopResult = null;
-    shopState = null;
-    state = startRun(nextSeed, dungeonId, gameData, profile);
+    persist();
     redraw();
   }
 
@@ -202,6 +272,38 @@ export function createRunScreen(
     profile = applyShopResult(profile, result);
     lastShopResult = result;
     shopState = null;
+    city = recordRunSummary(city, city.lastRunSummary ?? {
+      outcome: 'victory',
+      goldEarned: 0,
+      equippedCardIds: [],
+      soldItemIds: [],
+    }, result);
+    persist();
+    redraw();
+  }
+
+  function handleCityStateChange(next: { profile: ProfileState; city: CityState }): void {
+    profile = next.profile;
+    city = next.city;
+    cityErrorMessage = null;
+    persist();
+    redraw();
+  }
+
+  function handleStartDungeon(dungeonId: string): void {
+    const now = Date.now();
+    const nextSeed = state && now === state.seed ? now + 1 : now;
+    const result = startDungeonRun(profile, city, dungeonId, nextSeed, gameData);
+    if (!result.ok) {
+      cityErrorMessage = 'Não foi possível atravessar o portão.';
+      redraw();
+      return;
+    }
+    profile = result.profile;
+    city = result.city;
+    state = result.run;
+    cityErrorMessage = null;
+    persist();
     redraw();
   }
 
@@ -214,11 +316,13 @@ export function createRunScreen(
 
     const hpStat = document.createElement('span');
     hpStat.className = 'run-stat run-stat-hp';
-    hpStat.textContent = `❤ ${state.hp}/${state.maxHp}`;
+    hpStat.textContent = state
+      ? `❤ ${state.hp}/${state.maxHp}`
+      : 'Cidade';
 
     const goldStat = document.createElement('span');
     goldStat.className = 'run-stat run-stat-gold';
-    goldStat.textContent = `● ${state.gold} ouro`;
+    goldStat.textContent = state ? `● ${state.gold} ouro` : `● ${profile.gold} ouro`;
 
     left.append(hpStat, goldStat);
 
@@ -229,8 +333,11 @@ export function createRunScreen(
     backpackBtn.type = 'button';
     backpackBtn.className = 'run-deck-btn';
     backpackBtn.dataset.hud = 'backpack';
-    backpackBtn.textContent = `Mochila ${state.backpack.items.length}/${state.backpack.capacity}`;
+    backpackBtn.textContent = state
+      ? `Mochila ${state.backpack.items.length}/${state.backpack.capacity}`
+      : `Estoque ${profile.stock.length}`;
     backpackBtn.addEventListener('click', () => {
+      if (!state) return;
       showBackpackModal = !showBackpackModal;
       if (showBackpackModal) {
         showDeckModal = false;
@@ -241,8 +348,9 @@ export function createRunScreen(
     const deckBtn = document.createElement('button');
     deckBtn.type = 'button';
     deckBtn.className = 'run-deck-btn';
-    deckBtn.textContent = `Baralho (${state.deck.length})`;
+    deckBtn.textContent = `Baralho (${state?.deck.length ?? profile.deck.length})`;
     deckBtn.addEventListener('click', () => {
+      if (!state) return;
       showDeckModal = !showDeckModal;
       if (showDeckModal) {
         showBackpackModal = false;
@@ -252,7 +360,7 @@ export function createRunScreen(
 
     const seedLabel = document.createElement('span');
     seedLabel.className = 'seed-badge';
-    seedLabel.textContent = `seed: ${state.seed}`;
+    seedLabel.textContent = state ? `seed: ${state.seed}` : 'Cidade';
 
     right.append(backpackBtn, deckBtn, seedLabel);
     bar.append(left, right);
@@ -260,6 +368,7 @@ export function createRunScreen(
   }
 
   function createDeckModal(): HTMLElement {
+    if (!state) return document.createElement('div');
     const overlay = document.createElement('div');
     overlay.className = 'outcome-overlay';
     overlay.addEventListener('click', (event) => {
@@ -337,6 +446,7 @@ export function createRunScreen(
   }
 
   function createBackpackModal(): HTMLElement {
+    if (!state) return document.createElement('div');
     const overlay = document.createElement('div');
     overlay.className = 'outcome-overlay';
     overlay.addEventListener('click', (event) => {
@@ -407,6 +517,7 @@ export function createRunScreen(
   }
 
   function renderRewardView(): HTMLElement {
+    if (!state) return document.createElement('div');
     const panel = document.createElement('section');
     panel.className = 'encounter-panel';
     panel.dataset.phase = 'reward';
@@ -444,6 +555,7 @@ export function createRunScreen(
   }
 
   function renderCampfireView(): HTMLElement {
+    if (!state) return document.createElement('div');
     const healAmount = state.pending?.kind === 'campfire' ? state.pending.healAmount : 0;
     const actualHeal = Math.min(state.maxHp - state.hp, healAmount);
 
@@ -473,6 +585,7 @@ export function createRunScreen(
   }
 
   function renderChestView(): HTMLElement {
+    if (!state) return document.createElement('div');
     const gold = state.pending?.kind === 'chest' ? state.pending.gold : 0;
     const itemId = state.pending?.kind === 'chest' ? state.pending.itemId : null;
     const item = itemId ? gameData.itemsById.get(itemId) : undefined;
@@ -510,6 +623,7 @@ export function createRunScreen(
   }
 
   function renderBackpackFullView(): HTMLElement {
+    if (!state) return document.createElement('div');
     const panel = document.createElement('section');
     panel.className = 'encounter-panel backpack-full-screen';
     panel.dataset.phase = 'backpack_full';
@@ -572,6 +686,7 @@ export function createRunScreen(
   }
 
   function renderLootView(): HTMLElement {
+    if (!state) return document.createElement('div');
     const panel = document.createElement('section');
     panel.className = 'encounter-panel loot-screen';
     panel.dataset.phase = 'loot';
@@ -656,6 +771,7 @@ export function createRunScreen(
   }
 
   function renderEventView(): HTMLElement {
+    if (!state) return document.createElement('div');
     const panel = document.createElement('section');
     panel.className = 'encounter-panel';
     panel.dataset.phase = 'event';
@@ -675,11 +791,13 @@ export function createRunScreen(
     optionsWrap.className = 'event-options';
 
     if (eventDef) {
+      const run = state;
+      if (!run) return panel;
       eventDef.options.forEach((opt, idx) => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'event-option-btn';
-        const allowed = canChooseEventOption(state, opt);
+        const allowed = canChooseEventOption(run, opt);
         btn.disabled = !allowed;
         btn.textContent = allowed ? opt.label : `${opt.label} (ouro insuficiente)`;
         if (allowed) {
@@ -694,6 +812,7 @@ export function createRunScreen(
   }
 
   function renderSummaryView(): HTMLElement {
+    if (!state) return document.createElement('div');
     const isVictory = state.phase === 'victory';
     const dungeonName = getDungeonName();
 
@@ -756,8 +875,12 @@ export function createRunScreen(
     const restartBtn = document.createElement('button');
     restartBtn.type = 'button';
     restartBtn.className = 'restart-btn';
-    restartBtn.textContent = 'Nova run';
-    restartBtn.addEventListener('click', handleNewRun);
+    restartBtn.textContent = 'Ir para a cidade';
+    restartBtn.addEventListener('click', () => {
+      state = null;
+      persist();
+      redraw();
+    });
 
     panel.append(seedInfo, restartBtn);
     return panel;
@@ -766,6 +889,7 @@ export function createRunScreen(
   function redraw(): void {
     cleanupCombat();
     cleanupShop();
+    cleanupCity();
 
     const shell = document.createElement('div');
     shell.className = 'run-shell';
@@ -780,7 +904,14 @@ export function createRunScreen(
         isGameDataWithShop(gameData),
         shopState,
         handleFinishShop,
+        { onChange: (next) => { shopState = next; persist(); } },
       );
+    } else if (state === null) {
+      activeCityHandle = createCityScreen(content, profile, city, gameData, {
+        onStateChange: handleCityStateChange,
+        onStartDungeon: handleStartDungeon,
+        errorMessage: cityErrorMessage,
+      });
     } else if (state.phase === 'map') {
       content.append(
         renderDungeonMap({
@@ -797,6 +928,7 @@ export function createRunScreen(
           events: state.pending.initialEvents,
         },
         onFinish: handleCombatFinish,
+        onStateChange: handleCombatStateChange,
       });
     } else if (state.phase === 'reward') {
       content.append(renderRewardView());
@@ -831,6 +963,7 @@ export function createRunScreen(
   return {
     destroy(): void {
       cleanupCombat();
+      cleanupCity();
     },
   };
 }

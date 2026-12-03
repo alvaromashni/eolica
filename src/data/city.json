@@ -1,0 +1,40 @@
+{
+  "blacksmith": {
+    "offers": [
+      { "cardId": "varredura", "price": 60 },
+      { "cardId": "escudo_de_tabuas", "price": 70 },
+      { "cardId": "adaga_envenenada", "price": 75 },
+      { "cardId": "tocha", "price": 90 },
+      { "cardId": "martelo_de_osso", "price": 110 }
+    ]
+  },
+  "mageTower": {
+    "offers": [
+      { "cardId": "foco", "price": 55 },
+      { "cardId": "grito_de_guerra", "price": 80 }
+    ],
+    "removeCardCost": 45,
+    "minDeckSize": 1
+  },
+  "upgrades": [
+    {
+      "id": "mochila",
+      "name": "Mochila",
+      "target": "backpackSlots",
+      "levels": [
+        { "level": 1, "value": 8, "cost": 100 },
+        { "level": 2, "value": 10, "cost": 180 }
+      ]
+    },
+    {
+      "id": "vitrine",
+      "name": "Vitrine",
+      "target": "showcaseSlots",
+      "levels": [
+        { "level": 1, "value": 4, "cost": 90 },
+        { "level": 2, "value": 5, "cost": 160 }
+      ]
+    }
+  ],
+  "dungeonUnlocks": {}
+}

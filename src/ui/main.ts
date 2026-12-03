@@ -1,9 +1,8 @@
 import './theme.css';
-import { gameData } from '../data';
+import { gameData, saveConfig } from '../data';
+import { loadGameSnapshot, saveGameSnapshot } from './save-storage';
 import { createLoader, preload } from './loading';
 import { createRunScreen } from './run/screen';
-
-const DEFAULT_DUNGEON_ID = 'cripta';
 
 function parseSeedFromUrl(): number {
   const params = new URLSearchParams(window.location.search);
@@ -53,7 +52,19 @@ async function bootstrap(): Promise<void> {
   );
 
   if (ok) {
-    createRunScreen(root, gameData, DEFAULT_DUNGEON_ID, parseSeedFromUrl());
+    let storage: Storage | undefined;
+    try {
+      storage = window.localStorage;
+    } catch {
+      storage = undefined;
+    }
+    const loaded = loadGameSnapshot(storage, gameData, saveConfig);
+    createRunScreen(root, gameData, parseSeedFromUrl(), {
+      initialSnapshot: loaded.snapshot ?? undefined,
+      onSave: (snapshot) => {
+        saveGameSnapshot(storage, snapshot, gameData, saveConfig);
+      },
+    });
   }
 }
 

@@ -8,6 +8,9 @@ export interface ProfileState {
   gold: number;
   stock: string[];
   backpackSlots: number;
+  showcaseSlots?: number;
+  unlockedDungeons?: string[];
+  upgradeLevels?: Record<string, number>;
 }
 
 export interface RunResultSummary {
@@ -22,13 +25,36 @@ export interface ApplyRunOutput {
   summary: RunResultSummary;
 }
 
-export function createProfile(data: { config: Config }): ProfileState {
-  return {
+export function cloneProfile(profile: ProfileState): ProfileState {
+  const next: ProfileState = {
+    deck: [...profile.deck],
+    gold: profile.gold,
+    stock: [...profile.stock],
+    backpackSlots: profile.backpackSlots,
+  };
+  if (profile.showcaseSlots !== undefined) {
+    next.showcaseSlots = profile.showcaseSlots;
+  }
+  if (profile.unlockedDungeons !== undefined) {
+    next.unlockedDungeons = [...profile.unlockedDungeons];
+  }
+  if (profile.upgradeLevels !== undefined) {
+    next.upgradeLevels = { ...profile.upgradeLevels };
+  }
+  return next;
+}
+
+export function createProfile(data: { config: Config; shop?: { showcaseSize: number } }): ProfileState {
+  const profile: ProfileState = {
     deck: [...data.config.startingDeck],
     gold: 0,
     stock: [],
     backpackSlots: data.config.backpack.startSlots,
   };
+  if (data.shop) {
+    profile.showcaseSlots = data.shop.showcaseSize;
+  }
+  return profile;
 }
 
 export function applyRunResult(
@@ -39,12 +65,7 @@ export function applyRunResult(
 ): ApplyRunOutput {
   if (run.phase === 'defeat') {
     return {
-      profile: {
-        deck: [...profile.deck],
-        gold: profile.gold + run.gold,
-        stock: [...profile.stock],
-        backpackSlots: profile.backpackSlots,
-      },
+      profile: { ...cloneProfile(profile), gold: profile.gold + run.gold },
       summary: {
         outcome: 'defeat',
         goldEarned: run.gold,
@@ -90,10 +111,10 @@ export function applyRunResult(
 
   return {
     profile: {
+      ...cloneProfile(profile),
       deck: nextDeck,
       gold: profile.gold + run.gold,
       stock: nextStock,
-      backpackSlots: profile.backpackSlots,
     },
     summary: {
       outcome: 'victory',
@@ -108,9 +129,8 @@ export function applyShopResult(profile: ProfileState, result: ShopResult): Prof
   // A loja começa com uma cópia do estoque do perfil, então o estoque que sobrou
   // é o novo estoque (inclusive cópias repetidas do mesmo item).
   return {
-    deck: [...profile.deck],
+    ...cloneProfile(profile),
     gold: profile.gold + result.goldEarned,
     stock: [...result.stock],
-    backpackSlots: profile.backpackSlots,
   };
 }

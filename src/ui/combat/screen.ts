@@ -23,6 +23,7 @@ export interface CombatScreenOptions {
     events: CombatEvent[];
   };
   onFinish?: (finalState: CombatState) => void;
+  onStateChange?: (state: CombatState) => void;
 }
 
 export function createCombatScreen(
@@ -114,6 +115,7 @@ export function createCombatScreen(
     }
 
     state = result.state;
+    options?.onStateChange?.(state);
     syncSelectedEnemy();
     onEvents(result.events);
     redraw();
@@ -127,6 +129,7 @@ export function createCombatScreen(
     }
 
     state = result.state;
+    options?.onStateChange?.(state);
     syncSelectedEnemy();
     onEvents(result.events);
     redraw();
