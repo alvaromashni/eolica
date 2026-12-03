@@ -1,0 +1,15 @@
+{
+  "maxConcurrent": 5,
+  "initialCount": 3,
+  "spawnInterval": 3.5,
+  "walkSpeed": 1.45,
+  "npcRadius": 0.32,
+  "waypointThreshold": 0.22,
+  "shelfPause": { "min": 1.8, "max": 3.4 },
+  "counterPause": { "min": 2.0, "max": 3.5 },
+  "avoidDistance": 1.25,
+  "avoidStrength": 1.4,
+  "yieldAfterSeconds": 1.2,
+  "doorTriggerDistance": 1.35,
+  "eyeHeight": 1.3
+}

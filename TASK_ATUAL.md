@@ -1,57 +1,62 @@
-# Task atual: T10b — Cidade 3D: lógica (NPCs, porta e prédios)
+# Task atual: T11 — Loja 3D: lógica (vitrine nas prateleiras, preços e atendimento)
 
-**Status:** começa depois do merge do PR da T10 (#17).
-**Branch:** `task/10b-cidade-3d-logica`
-**Referência:** `GEMINI.md` (fluxo, regras e divisão do trabalho), `ROADMAP.md`, `docs/GDD.md` seções 3, 4 e 5.6, `docs/tasks/A02-cena-3d-da-loja.md` seção 4 (API `WorldScene`), `LOG.md` (T10).
+**Status:** começa depois do merge do PR da T10b (#18).
+**Branch:** `task/11-loja-3d-logica`
+**Referência:** `GEMINI.md` (fluxo, regras e divisão do trabalho), `ROADMAP.md`, `docs/GDD.md` seção 5.5, `docs/tasks/A02-cena-3d-da-loja.md` seção 4 (API `WorldScene`), `LOG.md` (T07, T10 e T10b).
 
 ## Contexto
-A T10 entregou o motor de primeira pessoa (`src/engine/firstPerson.ts`), a planta lógica (`src/data/world.json`), o input (`src/ui/controls/`) e ligou tudo na prévia `?cena=loja`. Os NPCs da prévia ainda andam num loop fixo no código (`createNpcLoop` em `src/ui/world/preview.ts`), a porta fechada não bloqueia ninguém e a cidade do jogo continua só em menus DOM (`src/ui/city/screen.ts`).
+- A economia da loja está pronta e testada em `src/engine/shop.ts` (T07): `startShop`, `placeItem`, `removeItem`, `setPrice`, `serveCustomer(shop, itemId)`, `resolveHaggle`/`acceptCounteroffer`/`refuseCounteroffer`, `finishShop`, `getCurrentCustomer`, `isItemAccepted`. Ela atende **um cliente por vez** (`customerQueue` + `currentCustomerId`), a vitrine é uma lista de ids (`showcase`) limitada por `showcaseSize` (3 no início, até 5 com melhorias) e a reação ao preço é calculada **na hora do `serveCustomer`**.
+- A T10b entregou o hub 3D da cidade atrás da flag (`world3d.enabled` / `?mundo=3d`), portas que bloqueiam (`doors.ts`), NPCs por lógica (`townNpcs.ts`, com eventos `npcEnteredShop`, `npcAtShelf`, `npcAtCounter`, `npcLeftShop`) e prédios como interativos. Hoje, depois do loot de uma vitória, a loja abre em DOM (`src/ui/shop/screen.ts`).
+- Na cena (`src/ui/world/scene.ts`) há **9 espaços** de item: 3 prateleiras (centro em `x = 0,95 + 2,05·p`, `z = -3,35`) com 3 níveis cada (item em `y ≈ 1,10 / 1,80 / 2,50`, `z ≈ -3,13`), slot = `p·3 + nível`, preenchidos com `setShelfItem(slot, itemId | null)`. O `world.json` só conhece as 3 prateleiras.
 
-**O que existe na cena hoje:** a loja (`x 0..6`, `z -4..0`), uma casa vizinha à esquerda com porta em `x ≈ -3,5` e outra à direita com porta em `x ≈ 8,5` (as duas na fachada `z = 0`), casas do outro lado da avenida e a avenida em `x -14..16`, `z 3..9`. **Não existem** modelos de ferreiro, torre do mago nem portão da dungeon: eles serão feitos pela arte depois. Esta task trabalha só com posições lógicas para eles.
+**Regra desta task:** `shop.ts` continua sendo a única fonte das regras e do estado econômico. A loja 3D é uma camada por cima: onde cada item está, por onde o cliente anda e quando o jogador interage. Nenhuma fórmula de teto, reação, pechincha ou conjunto é reescrita.
 
 ## 1. Dados
-- `world.json`:
-  - `buildings`: interativos dos prédios, com `id`, `kind: "building"`, `menu` (`"blacksmith" | "mageTower" | "upgrades" | "gate"`, os mesmos menus de `city.ts`), `position` e `radius`. Posições provisórias: Ferreiro na porta da casa da esquerda, Torre do mago na porta da casa da direita, Portão da dungeon no fim da avenida (`x ≈ 15`, `z ≈ 6`) e Melhorias no balcão da loja.
-  - `doors`: a porta da loja com a caixa que bloqueia a passagem quando fechada (`blockerWhenClosed`) e o tempo de abrir/fechar.
-  - `npcRoutes`: rotas por waypoints em XZ. No mínimo: passear pela avenida (ida e volta nas duas calçadas) e visitar a loja (calçada → porta → um ponto diante da prateleira → balcão → porta → calçada).
-- `npcs.json`: quantos NPCs ao mesmo tempo, intervalo de entrada, velocidade, peso de cada rota, quanto tempo param diante da prateleira e do balcão, distância e força do desvio do jogador e de outro NPC, raio do NPC. Os `customerId` vêm de `customers.json`.
-- `config.json` (ou um `world` dentro dele): `world3d.enabled` (padrão `false`), que liga a cidade 3D dentro do jogo. A URL `?mundo=3d` liga mesmo com `false`, para testar.
-- Validação no carregador + testes: waypoints dentro de `walkable` e fora de `blockers`, rotas da loja passando pelo vão da porta, `menu` válido, `customerId` existente.
+- `world.json`: `shelfSlots` com os 9 espaços (`slot`, `position`, `radius`), alinhados à cena; um `shopSpawn` (posição e yaw atrás do balcão, olhando para a porta); e, em cada rota de cliente da loja, o ponto diante de cada prateleira e o ponto do balcão.
+- `world.json`: os espaços que podem ser usados vêm do `showcaseSize` atual da loja, preenchendo na ordem de `shopSlotOrder` (lista no JSON, ex.: níveis do meio primeiro). Espaços além do limite aparecem bloqueados (`data-locked`).
+- `npcs.json`: tempo que o cliente olha a prateleira, tempo máximo de espera no balcão antes de ir embora (ou `null` para esperar sempre) e quantos passantes continuam na avenida durante a loja.
+- Validação no carregador e testes: 9 espaços únicos `0..8`, `shopSlotOrder` sem repetição, posições dentro da loja, `shopSpawn` válido.
 
-## 2. Porta que bloqueia (`src/engine/firstPerson.ts` e novo `src/engine/doors.ts`)
-- Estado serializável das portas: `{ id, open: boolean, progress: 0..1 }`, função pura `stepDoors(doors, dt, requests)`.
-- `stepFp` recebe blockers dinâmicos (porta fechada ou abrindo/fechando) e não deixa o jogador atravessar a porta enquanto ela não estiver aberta. Interagir com a porta alterna aberta/fechada (como na prévia da T10, agora pelo motor).
-- NPC que chega na porta fechada pede para abrir e espera; a porta fecha sozinha depois de um tempo sem ninguém no vão (tempo no JSON). O jogador nunca fica preso dentro da porta: se ela fechar em cima dele, ela não fecha.
+## 2. Mira nos espaços (`src/engine/firstPerson.ts`)
+Os espaços ficam empilhados (70 cm entre níveis). Escolher o "mais próximo" erra o nível. Para `kind: 'shelfSlot'`, escolha o alvo de **menor ângulo** até a mira, dentro do alcance; para os outros tipos, mantenha a regra atual. Teste com o jogador diante da prateleira olhando para cima, para o meio e para baixo.
 
-## 3. Simulação dos NPCs (`src/engine/townNpcs.ts`)
-- Estado serializável: `{ npcs: [{ uid, customerId, routeId, waypointIndex, position, heading, mode: 'walking' | 'waiting' | 'browsing' | 'atCounter', timer }], spawnTimer, rngState }`.
-- `createTownNpcs(seed, world, config)` e `stepTownNpcs(state, dt, player: {x, z}, doors, world, config)` → `{ state, events, doorRequests }`. Todo sorteio (rota, cliente, tempo) pelo `Rng` com seed.
-- Movimento pelos waypoints com a velocidade do JSON; `heading` virado para onde anda; para e espera quando o jogador ou outro NPC está à frente dentro da distância de desvio; desvia de lado quando dá, sem sair de `walkable` nem entrar em blockers; volta à rota depois.
-- NPC que termina a rota sai pela ponta da avenida e é removido; outro entra conforme o intervalo, sem passar do máximo.
-- `events`: `npcSpawned`, `npcRemoved`, `npcEnteredShop`, `npcLeftShop`, `npcAtShelf`, `npcAtCounter`. Eles vão servir à T11 (loja 3D) e ao áudio; nenhuma regra de venda aqui.
-- Função `npcInteractables(state, config)` que devolve os NPCs como `extra` para `findInteractable` (`kind: 'npc'`, id = `uid`).
-- Colisão jogador × NPC: o jogador não atravessa NPCs (passe os NPCs como blockers circulares ou trate no `stepFp`), mas NPC parado nunca prende o jogador num corredor (se o jogador ficar encostado por mais de N segundos, o NPC dá passagem).
+## 3. Camada da loja 3D (`src/engine/shop3d.ts`)
+Estado serializável `{ shop: ShopState, slots: (string | null)[9], customer: { uid, customerId, phase: 'entering' | 'browsing' | 'toCounter' | 'atCounter' | 'leaving', targetItemId, position, heading, waypointIndex, timer } | null, rngState }`.
+- `startShop3d(shop, world, config)`: distribui os itens que já estão em `shop.showcase` nos espaços pela ordem de `shopSlotOrder`.
+- `placeInSlot(state, slot, itemId, data)` / `removeFromSlot(state, slot, data)` / `setSlotPrice(state, slot, price, data)`: chamam `placeItem`/`removeItem`/`setPrice` de `shop.ts` e mantêm `slots` coerente com `shop.showcase`. Espaço bloqueado, espaço ocupado, item fora do estoque e vitrine cheia falham com motivo.
+- `stepShop3d(state, dt, player, doors, world, config)` → `{ state, events, doorRequests }`:
+  1. Sem cliente e com `currentCustomerId` na fila: o cliente atual entra pela porta (pede para abrir) e anda até a prateleira do item que ele quer.
+  2. **Escolha do item:** entre os itens expostos que `isItemAccepted` aceita para ele, o primeiro pela ordem dos espaços (ou sorteado com o `Rng`, desde que determinístico). Se nenhum serve, ele olha uma prateleira, emite `customerRejected` (balão "Não é o que procuro.") e sai. Use a mesma ação de `shop.ts` que hoje trata a rejeição, para a fila andar igual à loja DOM.
+  3. Depois de olhar (`timer`), vai ao balcão com o item escolhido e emite `customerWaitingAtCounter`.
+  4. Quando o cliente sai pela porta, ele some e o próximo da fila entra.
+- `serveAtCounter(state, data)`: só com cliente `atCounter`; chama `serveCustomer(shop, targetItemId)`, emite `customerReacted { uid, reaction, text, price }` (o balão da arte), tira o item do espaço se vendeu e manda o cliente embora; se a reação for pechincha, entra em `pendingHaggle` e espera `answerHaggle(state, accept, data)` (que chama `resolveHaggle`).
+- Eventos para a UI e a arte: `shelfItemPlaced`, `shelfItemRemoved`, `priceChanged`, `customerEntered`, `customerBrowsing`, `customerRejected`, `customerWaitingAtCounter`, `customerReacted`, `saleCompleted`, `customerLeft`, `queueEmpty`.
+- `finishShop3d(state)` → `ShopResult` via `finishShop`. Pode ser chamado a qualquer momento (o que não foi vendido volta ao estoque, como na loja DOM).
+- Passantes da avenida continuam vindo de `townNpcs.ts`, mas sem rotas que entram na loja durante a fase da loja.
 
-## 4. Cidade 3D no jogo (`src/ui/world/hub.ts` e controladores)
-- Com `world3d.enabled` ou `?mundo=3d`, a fase da cidade no jogo abre a cena 3D (`createWorldScene`) em vez da lista de prédios: input → `stepFp` → `getCameraPose` → `scene.setCamera`; NPCs → `scene.spawnNpc` / `moveNpc` / `removeNpc`; portas → `scene.setDoorOpen`.
-- Mirar num prédio mostra o nome dele num texto simples perto da mira (`[data-role="interact-hint"]`, wireframe). Interagir abre o **mesmo** menu DOM da cidade de hoje (comandos de `city.ts`, telas de `src/ui/city/screen.ts`) por cima do canvas, solta o pointer lock e pausa o movimento. Fechar o menu (botão ou `Esc`) volta ao 3D no mesmo lugar.
-- O Portão abre a seleção de dungeon de sempre; a run, a loja em DOM e o resumo continuam iguais e, ao voltar à cidade, o jogador reaparece no `spawn`.
-- Save: o estado do 3D (posição do jogador, portas, NPCs) **não** precisa ir para o save; ao recarregar, a cidade 3D começa no `spawn`. O resto do save não muda.
-- Sem `world3d.enabled` e sem `?mundo=3d`, o jogo fica exatamente como hoje (plano B do roadmap). A prévia `?cena=loja` passa a usar `townNpcs` em vez do loop fixo.
-- Não mexa em `scene.ts`, `layout.ts`, CSS, materiais, luz nem modelos. Se faltar algo na cena (ex.: marcar onde fica o Portão), anote em "Para a arte:".
+## 4. Controlador (`src/ui/world/shop3d.ts` e `src/ui/run/screen.ts`)
+Com a flag ligada e `shopState !== null`, a loja abre na cena 3D (mesma cena do hub, sem recriar o WebGL se der) com o jogador no `shopSpawn`. Sem a flag, a loja DOM fica idêntica.
+- Espaço vazio + `E`: painel wireframe com os itens do estoque (`[data-item-id]`, `[data-action="place-item"]`). Escolher coloca no espaço (`scene.setShelfItem(slot, itemId)`).
+- Espaço ocupado + `E`: painel da etiqueta com `−`/`+` no passo do `shop.json`, preço atual e base (`[data-slot]`, `[data-item-id]`, `[data-price]`, `[data-action="increase-price" | "decrease-price" | "remove-item"]`).
+- Cliente no balcão (mirar no balcão ou no cliente) + `E`: atende. Reação aparece num texto simples `[data-role="customer-reaction"][data-reaction]`; pechincha abre `[data-action="accept-counteroffer" | "refuse-counteroffer"]`.
+- Painéis abertos soltam o pointer lock e pausam o movimento; `Esc` fecha.
+- HUD mínima em texto: ouro ganho, cliente atual e quantos faltam na fila, evento de demanda ativo.
+- "Encerrar loja": interagir com a porta pelo lado de dentro, ou `[data-action="finish-shop"]` na HUD, pede confirmação se ainda há fila, chama `finishShop3d` → `applyShopResult` → cidade 3D no `spawn`.
+- **Balcão durante a loja:** na fase da loja, mirar no balcão atende cliente; o interativo "Melhorias" (que a T10b pôs no balcão) só vale fora da loja. Garanta que os dois não brigam pela mira.
+- Save: `ShopState` já é salvo; salve também `slots` (onde cada item está) junto. Recarregar no meio da loja volta com os itens nos mesmos espaços e o cliente atual entrando de novo pela porta (posição dos NPCs não precisa ser salva).
+- Não mexer em `scene.ts`, `layout.ts`, CSS, materiais, luz nem modelos. Etiqueta 3D, balão sobre a cabeça e moedas vão em "Para a arte:".
 
 ## 5. Testes
-- `townNpcs.test.ts`: determinismo por seed; avanço de waypoints; rota da loja entra, para na prateleira e no balcão e sai; espera na porta fechada e pede para abrir; desvio do jogador e de outro NPC sem sobrepor; NPC dá passagem ao jogador encostado; máximo de NPCs e intervalo de entrada; remoção no fim da rota; eventos na ordem certa; round-trip JSON do estado.
-- `doors.test.ts` e casos novos em `firstPerson.test.ts`: porta fechada bloqueia, aberta deixa passar, não fecha com alguém no vão, alterna com interação.
-- Teste de controlador sem WebGL (com uma `WorldScene` falsa): interagir com cada prédio abre o menu certo de `city.ts`; fechar volta ao 3D; Portão inicia a run; flag desligada mantém a cidade em menus.
-- `src/data/index.test.ts`: validação de `buildings`, `doors`, `npcRoutes` e `npcs.json`.
+- `shop3d.test.ts`: distribuir a vitrine nos espaços; colocar, retirar e mudar preço por espaço, com todos os motivos de falha e o limite do `showcaseSize`; cliente escolhe item aceito pelo perfil, vai ao balcão e espera; rejeição sai sem balcão; `serveAtCounter` em cada faixa de reação (compra na hora, satisfeito, pechincha aceita e recusada, caro demais) com os **mesmos** resultados de ouro e estoque que a loja DOM para a mesma seed; fila inteira até `queueEmpty`; `finishShop3d` igual ao `finishShop`; determinismo e round-trip JSON.
+- `firstPerson.test.ts`: escolha por ângulo entre espaços empilhados.
+- Teste de controlador sem WebGL (`WorldScene` falsa): colocar item chama `setShelfItem`; atender atualiza ouro e limpa o espaço; encerrar volta à cidade 3D com o perfil atualizado; flag desligada usa a loja DOM.
+- `src/data/index.test.ts`: validação dos dados novos.
 
 ## 6. Pronto quando
 - `npm run test`, `npm run typecheck` e `npm run build` passam local e no CI.
-- Em `?mundo=3d`: começar na calçada, ver 3 ou mais NPCs andando e entrando na loja pela porta, entrar na loja (porta abre e fecha), abrir Ferreiro, Torre, Melhorias e Portão olhando e apertando `E`, comprar uma carta, atravessar o Portão, jogar uma run e voltar à cidade 3D. Sem erro no console.
-- Testado em 1280×800 com mouse e em 390×844 com toque emulado.
-- Sem a flag, o jogo é o mesmo de antes.
-- `LOG.md`, `ROADMAP.md` (T10b `[x]`) e `TASK_ATUAL.md` (T11 detalhada no mesmo formato, "Começa depois do merge do PR da T10b"). Na T11, lembrar: as prateleiras têm 9 espaços na cena (3 por prateleira, `setShelfItem(slot)`), e o motor hoje só conhece as 3 prateleiras; a T11 precisa mirar e escolher o espaço.
+- Em `?mundo=3d`: vencer uma run, cair na loja 3D atrás do balcão, colocar itens mirando nos espaços (inclusive no nível de cima e no de baixo), ajustar preço, ver o cliente entrar, olhar, ir ao balcão e reagir ao ser atendido, aceitar ou recusar uma pechincha, encerrar e voltar à cidade 3D com o ouro certo. Recarregar no meio da loja mantém itens e preços. Sem erro no console em 1280×800 e 390×844 (toque emulado).
+- Sem a flag, a loja DOM continua idêntica.
+- `LOG.md`, `ROADMAP.md` (T11 `[x]`) e `TASK_ATUAL.md` (T12 detalhada, "Começa depois do merge do PR da T11").
 
 ## 7. Fora do escopo
-Modelos e cena do ferreiro, torre e portão (arte), loja 3D com venda, etiquetas e balões (T11/T11a), mãos, hotbar, CSS, luz, céu, vegetação, áudio e juice. Ligar a flag `world3d.enabled` por padrão é decisão do Alvinho, depois que a arte da cidade estiver pronta.
+Etiquetas 3D, balões sobre a cabeça, partículas de moeda e qualquer CSS (T11a, arte), carregamento dos `.glb` (T12), áudio (T15), funcionários (T16) e mudanças na economia ou nos números do `shop.json`.

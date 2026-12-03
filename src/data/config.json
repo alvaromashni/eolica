@@ -7,5 +7,8 @@
     "weak": { "damageMultiplier": 0.75, "decayPerTurn": 1 },
     "poison": { "decayPerTurn": 1 },
     "burn": { "decayPerTurn": 1 }
+  },
+  "world3d": {
+    "enabled": false
   }
 }
