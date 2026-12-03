@@ -291,4 +291,87 @@ describe('motor de primeira pessoa (firstPerson)', () => {
       ),
     ).toThrow(/spawn/);
   });
+
+  it('respeita blockers dinâmicos (porta fechada e círculo de NPC) e detecta prédios', () => {
+    const doorBlocker = {
+      id: 'loja_porta_fechada',
+      minX: 2.45,
+      maxX: 3.55,
+      minZ: -0.15,
+      maxZ: 0.25,
+    };
+    const spawn = createFpState(TEST_WORLD, TEST_CONTROLS);
+
+    // Com a porta fechada, caminhar para frente (-Z) para antes do vão.
+    let state = spawn;
+    for (let i = 0; i < 40; i += 1) {
+      state = stepFp(
+        state,
+        { ...IDLE, move: { x: 0, y: 1 } },
+        0.05,
+        TEST_WORLD,
+        TEST_CONTROLS,
+        undefined,
+        { rects: [doorBlocker] },
+      ).state;
+    }
+    expect(state.position.z).toBeGreaterThanOrEqual(0.25 + TEST_CONTROLS.playerRadius - 1e-5);
+
+    // Sem o blocker da porta (porta aberta), entra na loja normalmente.
+    for (let i = 0; i < 40; i += 1) {
+      state = stepFp(state, { ...IDLE, move: { x: 0, y: 1 } }, 0.05, TEST_WORLD, TEST_CONTROLS).state;
+    }
+    expect(state.position.z).toBeLessThan(-1.0);
+
+    // Blocker circular de NPC impede atravessar o NPC.
+    const streetStart: FpState = {
+      position: { x: 0, z: 4 },
+      velocity: { x: 0, z: 0 },
+      yaw: -Math.PI / 2, // olha para +X
+      pitch: 0,
+      interactPressed: false,
+    };
+    const npcCircle = { x: 1.5, z: 4, radius: 0.32 };
+    let vsNpc = streetStart;
+    for (let i = 0; i < 40; i += 1) {
+      vsNpc = stepFp(
+        vsNpc,
+        { ...IDLE, move: { x: 0, y: 1 } },
+        0.05,
+        TEST_WORLD,
+        TEST_CONTROLS,
+        undefined,
+        { circles: [npcCircle] },
+      ).state;
+    }
+    expect(vsNpc.position.x).toBeLessThanOrEqual(
+      npcCircle.x - (TEST_CONTROLS.playerRadius + npcCircle.radius) + 0.05,
+    );
+
+    // Prédios em world.buildings aparecem em findInteractable.
+    const worldWithBuilding: WorldConfig = {
+      ...TEST_WORLD,
+      buildings: [
+        {
+          id: 'ferreiro',
+          name: 'Ferreiro',
+          kind: 'building',
+          menu: 'blacksmith',
+          position: { x: -3.5, y: 1.2, z: 0.1 },
+          radius: 1.0,
+        },
+      ],
+    };
+    const facingBlacksmith: FpState = {
+      position: { x: -3.5, z: 2.0 },
+      velocity: { x: 0, z: 0 },
+      yaw: 0,
+      pitch: -0.15,
+      interactPressed: false,
+    };
+    expect(findInteractable(facingBlacksmith, worldWithBuilding, TEST_CONTROLS)).toEqual({
+      id: 'ferreiro',
+      kind: 'building',
+    });
+  });
 });

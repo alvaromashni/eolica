@@ -39,6 +39,8 @@ import { formatCardType } from '../format';
 import { renderDungeonMap } from '../map/render';
 import { createShopScreen } from '../shop/screen';
 import type { ShopScreenHandle } from '../shop/screen';
+import { controlsConfig, npcsConfig, worldConfig } from '../../data';
+import { createCity3dHub, isWorld3dEnabled } from '../world/hub';
 
 export interface RunScreenHandle {
   destroy(): void;
@@ -75,6 +77,7 @@ export function createRunScreen(
   let activeCombatHandle: CombatScreenHandle | null = null;
   let activeShopHandle: ShopScreenHandle | null = null;
   let activeCityHandle: CityScreenHandle | null = null;
+  let cityIs3d = false;
   let cityErrorMessage: string | null = null;
 
   if (options.initialSnapshot?.shop) {
@@ -105,6 +108,7 @@ export function createRunScreen(
       activeCityHandle.destroy();
       activeCityHandle = null;
     }
+    cityIs3d = false;
   }
 
   function snapshot(): SaveSnapshot {
@@ -304,7 +308,9 @@ export function createRunScreen(
     city = next.city;
     cityErrorMessage = null;
     persist();
-    redraw();
+    if (!cityIs3d) {
+      redraw();
+    }
   }
 
   function handleStartDungeon(dungeonId: string): void {
@@ -1007,11 +1013,33 @@ export function createRunScreen(
         { onChange: (next) => { shopState = next; persist(); } },
       );
     } else if (state === null) {
-      activeCityHandle = createCityScreen(content, profile, city, gameData, {
-        onStateChange: handleCityStateChange,
-        onStartDungeon: handleStartDungeon,
-        errorMessage: cityErrorMessage,
-      });
+      if (isWorld3dEnabled(gameData.config)) {
+        cityIs3d = true;
+        activeCityHandle = createCity3dHub(
+          content,
+          profile,
+          city,
+          {
+            ...gameData,
+            controlsConfig,
+            worldConfig,
+            npcsConfig,
+          },
+          {
+            seed: initialSeed,
+            onStateChange: handleCityStateChange,
+            onStartDungeon: handleStartDungeon,
+            errorMessage: cityErrorMessage,
+          },
+        );
+      } else {
+        cityIs3d = false;
+        activeCityHandle = createCityScreen(content, profile, city, gameData, {
+          onStateChange: handleCityStateChange,
+          onStartDungeon: handleStartDungeon,
+          errorMessage: cityErrorMessage,
+        });
+      }
     } else if (state.phase === 'map') {
       content.append(
         renderDungeonMap({

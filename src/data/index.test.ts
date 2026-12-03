@@ -14,17 +14,20 @@ import {
   gameData,
   items,
   itemsById,
+  npcsConfig,
   shop,
   saveConfig,
   validateDungeonUnlocks,
   worldConfig,
 } from './index';
 import { isCardUpgraded } from '../engine/cards';
+import { validateDoorsConfig } from '../engine/doors';
 import { validateControlsConfig, validateWorldConfig } from '../engine/firstPerson';
 import { generateDungeonMap } from '../engine/map';
 import { enterNode, startRun } from '../engine/run';
 import { validateShopData } from '../engine/shop';
 import { validateCityData } from '../engine/city';
+import { validateNpcsConfig, validateWorldNpcRoutes } from '../engine/townNpcs';
 
 describe('integridade dos dados JSON', () => {
   it('carrega os lotes iniciais de dados', () => {
@@ -223,10 +226,20 @@ describe('integridade dos dados JSON', () => {
     }
   });
 
-  it('valida controls.json e world.json (retângulos, ids únicos e spawn válido)', () => {
+  it('valida controls.json, world.json e npcs.json (prédios, portas, rotas e spawn)', () => {
     expect(() => validateControlsConfig(controlsConfig)).not.toThrow();
     expect(() => validateWorldConfig(worldConfig, controlsConfig)).not.toThrow();
+    expect(() => validateDoorsConfig(worldConfig)).not.toThrow();
+    expect(() => validateNpcsConfig(npcsConfig)).not.toThrow();
+    expect(() => validateWorldNpcRoutes(worldConfig, npcsConfig)).not.toThrow();
     const ids = worldConfig.interactables.map((item) => item.id);
     expect(ids).toEqual(expect.arrayContaining(['balcao', '1', '2', '3', 'estoque', 'loja_porta']));
+    const buildingMenus = (worldConfig.buildings ?? []).map((b) => b.menu);
+    expect(buildingMenus).toEqual(
+      expect.arrayContaining(['blacksmith', 'mage_tower', 'upgrades', 'gate']),
+    );
+    expect((worldConfig.doors ?? []).map((d) => d.id)).toContain('loja_porta');
+    expect((worldConfig.npcRoutes ?? []).length).toBeGreaterThanOrEqual(3);
+    expect(config.world3d?.enabled).toBe(false);
   });
 });

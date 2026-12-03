@@ -32,6 +32,17 @@ export interface FpCameraPose {
   pitch: number;
 }
 
+export interface FpCircleBlocker {
+  x: number;
+  z: number;
+  radius: number;
+}
+
+export interface FpDynamicBlockers {
+  rects?: readonly WorldRect[];
+  circles?: readonly FpCircleBlocker[];
+}
+
 export interface FpStepResult {
   state: FpState;
   target: FpInteractTarget | null;
@@ -76,11 +87,26 @@ function circleIntersectsRect(x: number, z: number, radius: number, rect: WorldR
   return dx * dx + dz * dz < radius * radius;
 }
 
+function circleIntersectsCircle(
+  ax: number,
+  az: number,
+  aRadius: number,
+  bx: number,
+  bz: number,
+  bRadius: number,
+): boolean {
+  const dx = ax - bx;
+  const dz = az - bz;
+  const minDist = aRadius + bRadius;
+  return dx * dx + dz * dz < minDist * minDist;
+}
+
 export function isPositionValid(
   x: number,
   z: number,
   world: WorldConfig,
   radius: number,
+  dynamicBlockers?: FpDynamicBlockers,
 ): boolean {
   if (!pointInAnyRect(x, z, world.walkable)) return false;
   for (const [dx, dz] of PERIMETER_DIRECTIONS) {
@@ -91,6 +117,49 @@ export function isPositionValid(
   for (const blocker of world.blockers) {
     if (circleIntersectsRect(x, z, radius, blocker)) {
       return false;
+    }
+  }
+  if (dynamicBlockers?.rects) {
+    for (const blocker of dynamicBlockers.rects) {
+      if (circleIntersectsRect(x, z, radius, blocker)) {
+        return false;
+      }
+    }
+  }
+  if (dynamicBlockers?.circles) {
+    for (const circle of dynamicBlockers.circles) {
+      if (circleIntersectsCircle(x, z, radius, circle.x, circle.z, circle.radius)) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+function canMoveTo(
+  fromX: number,
+  fromZ: number,
+  toX: number,
+  toZ: number,
+  world: WorldConfig,
+  radius: number,
+  dynamicBlockers?: FpDynamicBlockers,
+): boolean {
+  if (!isPositionValid(toX, toZ, world, radius, { rects: dynamicBlockers?.rects })) {
+    return false;
+  }
+  if (dynamicBlockers?.circles) {
+    for (const circle of dynamicBlockers.circles) {
+      if (!circleIntersectsCircle(toX, toZ, radius, circle.x, circle.z, circle.radius)) {
+        continue;
+      }
+      // Se já havia sobreposição leve com o círculo, permite se afastar para nunca travar o jogador.
+      const prevDistSq = (fromX - circle.x) ** 2 + (fromZ - circle.z) ** 2;
+      const nextDistSq = (toX - circle.x) ** 2 + (toZ - circle.z) ** 2;
+      const wasOverlapping = prevDistSq < (radius + circle.radius) ** 2;
+      if (!wasOverlapping || nextDistSq <= prevDistSq) {
+        return false;
+      }
     }
   }
   return true;
@@ -142,9 +211,13 @@ export function findInteractable(
   const eyeZ = state.position.z;
   const look = getLookDirection(state.yaw, state.pitch);
 
-  const candidates = extra && extra.length > 0
-    ? [...world.interactables, ...extra]
-    : world.interactables;
+  const candidates: WorldInteractable[] = [...world.interactables];
+  if (world.buildings && world.buildings.length > 0) {
+    candidates.push(...world.buildings);
+  }
+  if (extra && extra.length > 0) {
+    candidates.push(...extra);
+  }
 
   let best: FpInteractTarget | null = null;
   let bestDist = Number.POSITIVE_INFINITY;
@@ -184,6 +257,7 @@ export function stepFp(
   world: WorldConfig,
   config: ControlsConfig,
   extra?: readonly WorldInteractable[],
+  dynamicBlockers?: FpDynamicBlockers,
 ): FpStepResult {
   const safeDt = Number.isFinite(dt) && dt > 0 ? Math.min(dt, config.maxStepDt) : 0;
 
@@ -233,7 +307,7 @@ export function stepFp(
   for (let i = 0; i < subSteps; i += 1) {
     if (vx !== 0) {
       const nextX = x + vx * stepDt;
-      if (isPositionValid(nextX, z, world, config.playerRadius)) {
+      if (canMoveTo(x, z, nextX, z, world, config.playerRadius, dynamicBlockers)) {
         x = nextX;
       } else {
         vx = 0;
@@ -241,7 +315,7 @@ export function stepFp(
     }
     if (vz !== 0) {
       const nextZ = z + vz * stepDt;
-      if (isPositionValid(x, nextZ, world, config.playerRadius)) {
+      if (canMoveTo(x, z, x, nextZ, world, config.playerRadius, dynamicBlockers)) {
         z = nextZ;
       } else {
         vz = 0;
@@ -325,6 +399,21 @@ export function validateWorldConfig(world: WorldConfig, controls: ControlsConfig
     const coords = [item.position.x, item.position.y, item.position.z, item.radius];
     if (!coords.every((n) => Number.isFinite(n)) || item.radius <= 0) {
       throw new Error(`world.json inválido: interativo "${item.id}" com posição/raio inválido.`);
+    }
+  }
+
+  const validBuildingMenus = new Set(['blacksmith', 'mage_tower', 'upgrades', 'gate']);
+  for (const building of world.buildings ?? []) {
+    if (!building.id || seenIds.has(building.id)) {
+      throw new Error(`world.json inválido: prédio com id duplicado ou vazio "${building.id}".`);
+    }
+    seenIds.add(building.id);
+    if (!validBuildingMenus.has(building.menu)) {
+      throw new Error(`world.json inválido: prédio "${building.id}" com menu inválido "${building.menu}".`);
+    }
+    const coords = [building.position.x, building.position.y, building.position.z, building.radius];
+    if (!coords.every((n) => Number.isFinite(n)) || building.radius <= 0) {
+      throw new Error(`world.json inválido: prédio "${building.id}" com posição/raio inválido.`);
     }
   }
 

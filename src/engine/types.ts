@@ -89,6 +89,9 @@ export interface Config {
     poison: { decayPerTurn: number };
     burn: { decayPerTurn: number };
   };
+  world3d?: {
+    enabled: boolean;
+  };
 }
 
 export interface GameData {
@@ -316,13 +319,45 @@ export interface WorldRect {
   maxZ: number;
 }
 
-export type WorldInteractableKind = 'counter' | 'shelf' | 'chest' | 'door' | 'npc';
+export type WorldInteractableKind = 'counter' | 'shelf' | 'chest' | 'door' | 'npc' | 'building';
 
 export interface WorldInteractable {
   id: string;
   kind: WorldInteractableKind;
   position: { x: number; y: number; z: number };
   radius: number;
+}
+
+export type BuildingMenuId = 'blacksmith' | 'mage_tower' | 'upgrades' | 'gate';
+
+export interface WorldBuilding {
+  id: string;
+  name: string;
+  kind: 'building';
+  menu: BuildingMenuId;
+  position: { x: number; y: number; z: number };
+  radius: number;
+}
+
+export interface WorldDoor {
+  id: string;
+  blockerWhenClosed: WorldRect;
+  transitionTime: number;
+  autoCloseDelay: number;
+  initialOpen: boolean;
+}
+
+export interface NpcWaypoint {
+  x: number;
+  z: number;
+  action?: 'door' | 'shelf' | 'counter';
+}
+
+export interface NpcRoute {
+  id: string;
+  kind: 'avenue' | 'shop';
+  weight: number;
+  waypoints: NpcWaypoint[];
 }
 
 export interface WorldConfig {
@@ -334,4 +369,23 @@ export interface WorldConfig {
   walkable: WorldRect[];
   blockers: WorldRect[];
   interactables: WorldInteractable[];
+  buildings?: WorldBuilding[];
+  doors?: WorldDoor[];
+  npcRoutes?: NpcRoute[];
+}
+
+export interface NpcsConfig {
+  maxConcurrent: number;
+  initialCount: number;
+  spawnInterval: number;
+  walkSpeed: number;
+  npcRadius: number;
+  waypointThreshold: number;
+  shelfPause: { min: number; max: number };
+  counterPause: { min: number; max: number };
+  avoidDistance: number;
+  avoidStrength: number;
+  yieldAfterSeconds: number;
+  doorTriggerDistance: number;
+  eyeHeight: number;
 }

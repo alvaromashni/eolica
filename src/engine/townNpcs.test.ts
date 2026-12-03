@@ -1,0 +1,288 @@
+import { describe, expect, it } from 'vitest';
+import { createDoorsState, stepDoors } from './doors';
+import {
+  createTownNpcs,
+  getNpcCollisionCircles,
+  getNpcOccupants,
+  npcInteractables,
+  stepTownNpcs,
+  validateNpcsConfig,
+  validateWorldNpcRoutes,
+} from './townNpcs';
+import type { TownNpcEvent, TownNpcsState } from './townNpcs';
+import type { NpcsConfig, WorldConfig } from './types';
+
+const TEST_NPCS_CONFIG: NpcsConfig = {
+  maxConcurrent: 4,
+  initialCount: 2,
+  spawnInterval: 2.0,
+  walkSpeed: 2.0,
+  npcRadius: 0.32,
+  waypointThreshold: 0.25,
+  shelfPause: { min: 0.3, max: 0.4 },
+  counterPause: { min: 0.3, max: 0.4 },
+  avoidDistance: 1.2,
+  avoidStrength: 1.4,
+  yieldAfterSeconds: 0.6,
+  doorTriggerDistance: 1.35,
+  eyeHeight: 1.3,
+};
+
+const TEST_WORLD: WorldConfig = {
+  spawn: { position: { x: 3.0, z: 2.6 }, yaw: 0, pitch: 0 },
+  walkable: [
+    { id: 'loja_interior', minX: 0.15, maxX: 5.85, minZ: -3.8, maxZ: 0.0 },
+    { id: 'loja_vao_porta', minX: 2.45, maxX: 3.55, minZ: -0.5, maxZ: 0.5 },
+    { id: 'calcada_e_avenida', minX: -14.0, maxX: 16.0, minZ: 0.2, maxZ: 9.0 },
+  ],
+  blockers: [
+    { id: 'balcao', minX: 4.25, maxX: 5.2, minZ: -3.5, maxZ: -1.2 },
+  ],
+  interactables: [
+    { id: 'loja_porta', kind: 'door', position: { x: 3.0, y: 1.15, z: 0.06 }, radius: 0.75 },
+  ],
+  doors: [
+    {
+      id: 'loja_porta',
+      blockerWhenClosed: {
+        id: 'loja_porta_fechada',
+        minX: 2.45,
+        maxX: 3.55,
+        minZ: -0.15,
+        maxZ: 0.25,
+      },
+      transitionTime: 0.3,
+      autoCloseDelay: 3.0,
+      initialOpen: false,
+    },
+  ],
+  npcRoutes: [
+    {
+      id: 'avenida',
+      kind: 'avenue',
+      weight: 1,
+      waypoints: [
+        { x: -4.0, z: 4.0 },
+        { x: 4.0, z: 4.0 },
+      ],
+    },
+    {
+      id: 'visita_loja',
+      kind: 'shop',
+      weight: 1,
+      waypoints: [
+        { x: 3.0, z: 2.0 },
+        { x: 3.0, z: 1.1, action: 'door' },
+        { x: 3.0, z: 0.0 },
+        { x: 3.0, z: -2.0, action: 'shelf' },
+        { x: 3.6, z: -2.0, action: 'counter' },
+        { x: 3.0, z: -0.7, action: 'door' },
+        { x: 3.0, z: 1.4 },
+        { x: 6.0, z: 2.0 },
+      ],
+    },
+  ],
+};
+
+const CUSTOMERS = ['aventureiro', 'mago', 'nobre'];
+
+describe('motor de NPCs da cidade (townNpcs)', () => {
+  it('é determinístico por seed e serializável via JSON.parse(JSON.stringify(state))', () => {
+    const runSim = (seed: number) => {
+      let state = createTownNpcs(seed, TEST_WORLD, TEST_NPCS_CONFIG, CUSTOMERS);
+      let doors = createDoorsState(TEST_WORLD);
+      for (let i = 0; i < 40; i += 1) {
+        const res = stepTownNpcs(state, 0.05, null, doors, TEST_WORLD, TEST_NPCS_CONFIG, CUSTOMERS);
+        state = res.state;
+        doors = stepDoors(doors, 0.05, res.doorRequests, getNpcOccupants(state, TEST_NPCS_CONFIG), TEST_WORLD);
+      }
+      return state;
+    };
+
+    const a = runSim(12345);
+    const b = runSim(12345);
+    expect(a).toEqual(b);
+
+    const restored = JSON.parse(JSON.stringify(a)) as TownNpcsState;
+    expect(restored).toEqual(a);
+  });
+
+  it('percorre rota de loja completa: pede abrir porta fechada, entra, olha prateleira, vai ao balcão, sai e some', () => {
+    const shopOnlyWorld: WorldConfig = {
+      ...TEST_WORLD,
+      npcRoutes: [TEST_WORLD.npcRoutes![1]!],
+    };
+    const cfg: NpcsConfig = { ...TEST_NPCS_CONFIG, maxConcurrent: 1, initialCount: 1 };
+    let state = createTownNpcs(7, shopOnlyWorld, cfg, CUSTOMERS);
+    let doors = createDoorsState(shopOnlyWorld);
+
+    const seenEvents: TownNpcEvent[] = [];
+    let sawDoorRequest = false;
+    let sawWaitingDoor = false;
+
+    for (let i = 0; i < 300; i += 1) {
+      const res = stepTownNpcs(state, 0.05, null, doors, shopOnlyWorld, cfg, CUSTOMERS);
+      state = res.state;
+      seenEvents.push(...res.events);
+      if (res.doorRequests.some((r) => r.doorId === 'loja_porta' && r.action === 'open')) {
+        sawDoorRequest = true;
+      }
+      if (state.npcs.some((n) => n.phase === 'waitingDoor')) {
+        sawWaitingDoor = true;
+      }
+      doors = stepDoors(
+        doors,
+        0.05,
+        res.doorRequests,
+        getNpcOccupants(state, cfg),
+        shopOnlyWorld,
+      );
+      if (seenEvents.some((e) => e.type === 'npcRemoved')) {
+        break;
+      }
+    }
+
+    expect(sawDoorRequest).toBe(true);
+    expect(sawWaitingDoor).toBe(true);
+
+    const types = seenEvents.map((e) => e.type);
+    const enteredIdx = types.indexOf('npcEnteredShop');
+    const shelfIdx = types.indexOf('npcAtShelf');
+    const counterIdx = types.indexOf('npcAtCounter');
+    const leftIdx = types.indexOf('npcLeftShop');
+    const removedIdx = types.indexOf('npcRemoved');
+
+    expect(enteredIdx).toBeGreaterThanOrEqual(0);
+    expect(shelfIdx).toBeGreaterThan(enteredIdx);
+    expect(counterIdx).toBeGreaterThan(shelfIdx);
+    expect(leftIdx).toBeGreaterThan(counterIdx);
+    expect(removedIdx).toBeGreaterThan(leftIdx);
+  });
+
+  it('desvia do jogador parado no caminho sem sobrepor e cede passagem quando pressionado', () => {
+    const avenueWorld: WorldConfig = {
+      ...TEST_WORLD,
+      npcRoutes: [TEST_WORLD.npcRoutes![0]!],
+    };
+    const cfg: NpcsConfig = { ...TEST_NPCS_CONFIG, maxConcurrent: 1, initialCount: 1 };
+    let state: TownNpcsState = {
+      rngState: 99,
+      nextUid: 2,
+      spawnTimer: 0,
+      npcs: [
+        {
+          uid: 'npc_1',
+          customerId: 'aventureiro',
+          routeId: 'avenida',
+          waypointIndex: 1,
+          position: { x: -2.0, z: 4.0 },
+          heading: Math.PI / 2,
+          walking: true,
+          phase: 'walking',
+          pauseTimer: 0,
+          inShop: false,
+          pressTimer: 0,
+          yielding: false,
+        },
+      ],
+    };
+    const doors = createDoorsState(avenueWorld);
+    const player = { x: 0.0, z: 4.0, radius: 0.3 };
+
+    let minDist = Number.POSITIVE_INFINITY;
+    for (let i = 0; i < 80; i += 1) {
+      const res = stepTownNpcs(state, 0.05, player, doors, avenueWorld, cfg, CUSTOMERS);
+      state = res.state;
+      const npc = state.npcs[0];
+      if (!npc) break;
+      const d = Math.hypot(npc.position.x - player.x, npc.position.z - player.z);
+      minDist = Math.min(minDist, d);
+    }
+
+    // Não sobrepõe o raio do jogador e consegue ultrapassá-lo em X.
+    expect(minDist).toBeGreaterThanOrEqual(cfg.npcRadius + player.radius - 0.02);
+    expect(state.npcs[0]?.position.x ?? 5).toBeGreaterThan(player.x);
+
+    // Jogador encostado no NPC parado: após yieldAfterSeconds, o NPC cede passagem (yielding = true) e sai dos blockers.
+    let pausedState: TownNpcsState = {
+      rngState: 99,
+      nextUid: 2,
+      spawnTimer: 0,
+      npcs: [
+        {
+          uid: 'npc_1',
+          customerId: 'mago',
+          routeId: 'avenida',
+          waypointIndex: 1,
+          position: { x: 0.0, z: 4.0 },
+          heading: 0,
+          walking: false,
+          phase: 'browsing',
+          pauseTimer: 10,
+          inShop: false,
+          pressTimer: 0,
+          yielding: false,
+        },
+      ],
+    };
+    const pressingPlayer = { x: 0.0, z: 4.65, radius: 0.3 };
+    expect(getNpcCollisionCircles(pausedState, cfg)).toHaveLength(1);
+    for (let i = 0; i < 20; i += 1) {
+      pausedState = stepTownNpcs(pausedState, 0.05, pressingPlayer, doors, avenueWorld, cfg, CUSTOMERS).state;
+    }
+    expect(pausedState.npcs[0]?.yielding).toBe(true);
+    expect(getNpcCollisionCircles(pausedState, cfg)).toHaveLength(0);
+  });
+
+  it('respeita limite maxConcurrent, spawna no intervalo configurado e expõe npcInteractables', () => {
+    const avenueWorld: WorldConfig = {
+      ...TEST_WORLD,
+      npcRoutes: [TEST_WORLD.npcRoutes![0]!],
+    };
+    const cfg: NpcsConfig = {
+      ...TEST_NPCS_CONFIG,
+      maxConcurrent: 3,
+      initialCount: 1,
+      spawnInterval: 1.0,
+    };
+    let state = createTownNpcs(42, avenueWorld, cfg, CUSTOMERS);
+    const doors = createDoorsState(avenueWorld);
+    expect(state.npcs).toHaveLength(1);
+
+    for (let i = 0; i < 80; i += 1) {
+      state = stepTownNpcs(state, 0.05, null, doors, avenueWorld, cfg, CUSTOMERS).state;
+      expect(state.npcs.length).toBeLessThanOrEqual(cfg.maxConcurrent);
+    }
+
+    expect(state.npcs.length).toBeGreaterThanOrEqual(2);
+    const interactables = npcInteractables(state, cfg);
+    expect(interactables).toHaveLength(state.npcs.length);
+    expect(interactables[0]?.kind).toBe('npc');
+    expect(interactables[0]?.position.y).toBe(cfg.eyeHeight);
+  });
+
+  it('valida npcs.json e rotas em world.json', () => {
+    expect(() => validateNpcsConfig(TEST_NPCS_CONFIG)).not.toThrow();
+    expect(() => validateWorldNpcRoutes(TEST_WORLD, TEST_NPCS_CONFIG)).not.toThrow();
+    expect(() => validateNpcsConfig({ ...TEST_NPCS_CONFIG, walkSpeed: 0 })).toThrow();
+    expect(() =>
+      validateWorldNpcRoutes(
+        {
+          ...TEST_WORLD,
+          npcRoutes: [
+            {
+              id: 'fora',
+              kind: 'avenue',
+              weight: 1,
+              waypoints: [
+                { x: 99, z: 99 },
+                { x: 100, z: 99 },
+              ],
+            },
+          ],
+        },
+        TEST_NPCS_CONFIG,
+      ),
+    ).toThrow(/walkable/);
+  });
+});

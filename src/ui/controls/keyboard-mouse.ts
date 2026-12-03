@@ -37,6 +37,9 @@ export function createKeyboardMouseInput(
     if (MOVEMENT_CODES.has(event.code)) {
       event.preventDefault();
       pressed.add(event.code);
+      if (event.code === 'KeyE' && !event.repeat) {
+        clickInteract = true;
+      }
     }
   };
 

@@ -1,5 +1,7 @@
 import { buildCardsMap } from '../engine/cards';
+import { validateDoorsConfig } from '../engine/doors';
 import { validateControlsConfig, validateWorldConfig } from '../engine/firstPerson';
+import { validateNpcsConfig, validateWorldNpcRoutes } from '../engine/townNpcs';
 import type {
   Card,
   CityConfig,
@@ -10,6 +12,7 @@ import type {
   DungeonEvent,
   Enemy,
   Item,
+  NpcsConfig,
   RunData,
   ShopConfig,
   WorldConfig,
@@ -27,6 +30,7 @@ import cityJson from './city.json';
 import saveJson from './save.json';
 import controlsJson from './controls.json';
 import worldJson from './world.json';
+import npcsJson from './npcs.json';
 
 export const config: Config = configJson as Config;
 export const cards: readonly Card[] = cardsJson as Card[];
@@ -40,9 +44,13 @@ export const city: CityConfig = cityJson as CityConfig;
 export const saveConfig: SaveConfig = saveJson as SaveConfig;
 export const controlsConfig: ControlsConfig = controlsJson as ControlsConfig;
 export const worldConfig: WorldConfig = worldJson as WorldConfig;
+export const npcsConfig: NpcsConfig = npcsJson as NpcsConfig;
 
 validateControlsConfig(controlsConfig);
 validateWorldConfig(worldConfig, controlsConfig);
+validateDoorsConfig(worldConfig);
+validateNpcsConfig(npcsConfig);
+validateWorldNpcRoutes(worldConfig, npcsConfig);
 
 export const cardsById: ReadonlyMap<string, Card> = buildCardsMap(cards);
 

@@ -9,14 +9,25 @@ import {
   Vector3,
   WebGLRenderer,
 } from 'three';
-import { controlsConfig, worldConfig } from '../../data';
+import { controlsConfig, customers, npcsConfig, worldConfig } from '../../data';
+import { createDoorsState, getClosedDoorBlockers, stepDoors } from '../../engine/doors';
+import type { DoorRequest, DoorState } from '../../engine/doors';
 import { createFpState, getCameraPose, isPositionValid, stepFp } from '../../engine/firstPerson';
 import type { FpState } from '../../engine/firstPerson';
+import {
+  createTownNpcs,
+  getNpcCollisionCircles,
+  getNpcOccupants,
+  npcInteractables,
+  stepTownNpcs,
+} from '../../engine/townNpcs';
+import type { TownNpcsState } from '../../engine/townNpcs';
 import type { WorldConfig, WorldRect } from '../../engine/types';
 import { createCombinedInput } from '../controls/input';
 import { createKeyboardMouseInput } from '../controls/keyboard-mouse';
 import { createTouchInput } from '../controls/touch';
-import { createWorldScene, WorldScene } from './scene';
+import { createWorldScene } from './scene';
+import type { NpcHandle } from './scene';
 
 type ShotName = 'fachada' | 'interior' | 'balcao' | 'avenida' | 'planta';
 
@@ -183,38 +194,6 @@ function createCollisionDebugOverlay(
   };
 }
 
-function createNpcLoop(scene: WorldScene, shot: Shot): () => void {
-  if (!shot.npcs) return () => {};
-
-  const walkingA = scene.spawnNpc('aventureiro');
-  const walkingB = scene.spawnNpc('nobre');
-  const entering = scene.spawnNpc('mago');
-  let time = 0;
-
-  return () => {
-    time += 1 / 60;
-    const phase = time % 14;
-    const aX = -12 + (phase / 14) * 26;
-    const bX = 14 - (((phase + 5) % 14) / 14) * 26;
-    if (shot.label.startsWith('fachada')) {
-      scene.moveNpc(walkingA, { x: 3.1, z: 2.9 }, Math.PI, true);
-    } else {
-      scene.moveNpc(walkingA, { x: aX, z: 3.0 }, Math.PI / 2, true);
-    }
-    scene.moveNpc(walkingB, { x: bX, z: 6.8 }, -Math.PI / 2, true);
-
-    if (shot.counterCustomer) {
-      scene.moveNpc(entering, { x: 4.0, z: -1.55 }, 0, false);
-    } else if (shot.label.startsWith('interior')) {
-      scene.moveNpc(entering, { x: 4.8, z: 1.1 }, Math.PI, true);
-    } else {
-      const entryPhase = (phase + 3) % 10;
-      const entryZ = entryPhase < 5 ? 1.0 - entryPhase * 0.62 : -2.1 + (entryPhase - 5) * 0.62;
-      scene.moveNpc(entering, { x: 3.25, z: entryZ }, Math.PI, true);
-    }
-  };
-}
-
 export async function createWorldPreview(root: HTMLElement): Promise<void> {
   document.body.classList.add('world-preview-body');
   root.innerHTML = `
@@ -265,8 +244,35 @@ export async function createWorldPreview(root: HTMLElement): Promise<void> {
     }
   }
 
-  let doorOpen = explicitShot ? shot.doorOpen : true;
-  const loopNpcs = createNpcLoop(scene, shot);
+  const customerIds = customers.map((c) => c.id);
+  let doorsState: DoorState[] = createDoorsState(worldConfig);
+  if (explicitShot && shot.doorOpen) {
+    doorsState = doorsState.map((d) => ({ ...d, open: true, progress: 1 }));
+  }
+  let npcsState: TownNpcsState = shot.npcs
+    ? createTownNpcs(101, worldConfig, npcsConfig, customerIds)
+    : { rngState: 1, nextUid: 1, spawnTimer: 0, npcs: [] };
+  const npcHandles = new Map<string, NpcHandle>();
+  const syncNpcsToScene = (): void => {
+    const active = new Set<string>();
+    for (const npc of npcsState.npcs) {
+      active.add(npc.uid);
+      let handle = npcHandles.get(npc.uid);
+      if (!handle) {
+        handle = scene.spawnNpc(npc.customerId);
+        npcHandles.set(npc.uid, handle);
+      }
+      scene.moveNpc(handle, npc.position, npc.heading, npc.walking);
+    }
+    for (const [uid, handle] of npcHandles.entries()) {
+      if (!active.has(uid)) {
+        scene.removeNpc(handle);
+        npcHandles.delete(uid);
+      }
+    }
+  };
+  syncNpcsToScene();
+
   const itemIds = [
     'pocao_menor',
     'amuleto_de_osso',
@@ -275,7 +281,7 @@ export async function createWorldPreview(root: HTMLElement): Promise<void> {
     'coroa_do_rei_ossudo',
   ];
   itemIds.forEach((itemId, index) => scene.setShelfItem(index, itemId));
-  scene.setDoorOpen(doorOpen);
+  scene.setDoorOpen(doorsState[0]?.open ?? false);
 
   const input = createCombinedInput([
     createKeyboardMouseInput(canvas, controlsConfig),
@@ -321,14 +327,43 @@ export async function createWorldPreview(root: HTMLElement): Promise<void> {
       scene.setCamera(plantaPos, plantaAngles.yaw, plantaAngles.pitch);
       debugOverlay?.render(plantaPos, plantaAngles.yaw, plantaAngles.pitch);
     } else {
+      const playerCircle = {
+        x: fpState.position.x,
+        z: fpState.position.z,
+        radius: controlsConfig.playerRadius,
+      };
+      const npcStep = shot.npcs
+        ? stepTownNpcs(npcsState, delta, playerCircle, doorsState, worldConfig, npcsConfig, customerIds)
+        : { state: npcsState, events: [], doorRequests: [] };
+      npcsState = npcStep.state;
+
+      const doorRequests: DoorRequest[] = [...npcStep.doorRequests];
       const frameInput = input.read();
-      const step = stepFp(fpState, frameInput, delta, worldConfig, controlsConfig);
+      const step = stepFp(
+        fpState,
+        frameInput,
+        delta,
+        worldConfig,
+        controlsConfig,
+        npcInteractables(npcsState, npcsConfig),
+        {
+          rects: getClosedDoorBlockers(doorsState, worldConfig),
+          circles: getNpcCollisionCircles(npcsState, npcsConfig),
+        },
+      );
       fpState = step.state;
 
       if (step.interacted?.kind === 'door') {
-        doorOpen = !doorOpen;
-        scene.setDoorOpen(doorOpen);
+        doorRequests.push({ doorId: step.interacted.id, action: 'toggle' });
       }
+
+      const occupants = [
+        { x: fpState.position.x, z: fpState.position.z, radius: controlsConfig.playerRadius },
+        ...getNpcOccupants(npcsState, npcsConfig),
+      ];
+      doorsState = stepDoors(doorsState, delta, doorRequests, occupants, worldConfig);
+      scene.setDoorOpen(doorsState[0]?.open ?? false);
+      syncNpcsToScene();
 
       const pose = getCameraPose(fpState, controlsConfig);
       scene.setCamera(pose.position, pose.yaw, pose.pitch);
@@ -343,7 +378,6 @@ export async function createWorldPreview(root: HTMLElement): Promise<void> {
       }
     }
 
-    loopNpcs();
     const stats = scene.getStats();
     if (statsElements.fps) statsElements.fps.textContent = `FPS ${formatMetric(stats.fps)}`;
     if (statsElements.calls) statsElements.calls.textContent = `draw ${formatMetric(stats.calls)}`;
