@@ -1,0 +1,120 @@
+{
+  "fachada": {
+    "fps": "FPS 53",
+    "calls": "draw 32",
+    "triangles": "tris 48006"
+  },
+  "avenida": {
+    "fps": "FPS 114",
+    "calls": "draw 15",
+    "triangles": "tris 48136"
+  },
+  "portao": {
+    "fps": "FPS 55",
+    "calls": "draw 9",
+    "triangles": "tris 27234"
+  },
+  "ferreiro": {
+    "fps": "FPS 106",
+    "calls": "draw 10",
+    "triangles": "tris 30380"
+  },
+  "torre": {
+    "fps": "FPS 58",
+    "calls": "draw 27",
+    "triangles": "tris 43710"
+  },
+  "vitrine": {
+    "fps": "FPS 114",
+    "calls": "draw 28",
+    "triangles": "tris 43206"
+  },
+  "planta": {
+    "fps": "FPS 114",
+    "calls": "draw 37",
+    "triangles": "tris 58880"
+  },
+  "interior": {
+    "fps": "FPS 114",
+    "calls": "draw 29",
+    "triangles": "tris 42730"
+  },
+  "balcao": {
+    "fps": "FPS 59",
+    "calls": "draw 24",
+    "triangles": "tris 43274"
+  },
+  "geometry": [
+    {
+      "name": "calcamento-jardins-madeira-pedra-metal",
+      "triangles": 12320
+    },
+    {
+      "name": "loja-artefatos-madeira-pedra-metal",
+      "triangles": 10932
+    },
+    {
+      "name": "horizonte-vila-colinas-castelo-madeira-pedra-metal",
+      "triangles": 5004
+    },
+    {
+      "name": "torre-do-mago-madeira-pedra-metal",
+      "triangles": 4372
+    },
+    {
+      "name": "muralhas-continuas-madeira-pedra-metal",
+      "triangles": 2776
+    },
+    {
+      "name": "casa-vila-madeira-pedra-metal",
+      "triangles": 2668
+    },
+    {
+      "name": "casa-vila-madeira-pedra-metal",
+      "triangles": 2668
+    },
+    {
+      "name": "ferreiro-oficina-madeira-pedra-metal",
+      "triangles": 2586
+    },
+    {
+      "name": "casa-vila-madeira-pedra-metal",
+      "triangles": 2284
+    },
+    {
+      "name": "casa-vila-madeira-pedra-metal",
+      "triangles": 2108
+    },
+    {
+      "name": "casa-vila-madeira-pedra-metal",
+      "triangles": 2108
+    },
+    {
+      "name": "casa-vila-madeira-pedra-metal",
+      "triangles": 2108
+    },
+    {
+      "name": "portao-da-dungeon-madeira-pedra-metal",
+      "triangles": 1228
+    },
+    {
+      "name": "janelas-lampioes-vila",
+      "triangles": 972
+    },
+    {
+      "name": "nuvens-madeira-pedra-metal",
+      "triangles": 540
+    },
+    {
+      "name": "loja-artefatos-vidro",
+      "triangles": 480
+    }
+  ],
+  "regression": {
+    "checks": "Duplicate visitors, removal, picking, animated door, shelf replacement, entrance and prop collisions: passed",
+    "fullInventory": {
+      "calls": 49,
+      "triangles": 59876
+    }
+  }
+}

@@ -218,7 +218,7 @@ describe('hub 3D da cidade (hub.ts)', () => {
       yaw: number;
       pitch: number;
     }> = [
-      { id: 'ferreiro', menu: 'blacksmith', spawnPos: { x: -3.5, z: 1.8 }, yaw: 0, pitch: -0.2 },
+      { id: 'ferreiro', menu: 'blacksmith', spawnPos: { x: 5.5, z: 7.9 }, yaw: Math.PI, pitch: -0.2 },
       { id: 'torre_mago', menu: 'mage_tower', spawnPos: { x: 8.5, z: 1.8 }, yaw: 0, pitch: -0.2 },
       { id: 'melhorias_loja', menu: 'upgrades', spawnPos: { x: 3.3, z: -2.35 }, yaw: -Math.PI / 2, pitch: -0.35 },
       { id: 'portao_dungeon', menu: 'gate', spawnPos: { x: 13.0, z: 5.5 }, yaw: -Math.PI / 2, pitch: -0.1 },
@@ -345,7 +345,7 @@ describe('hub 3D da cidade (hub.ts)', () => {
     // Também testa fechamento por Esc quando abre um menu.
     const blacksmithWorld = {
       ...worldConfig,
-      spawn: { position: { x: -3.5, z: 1.8 }, yaw: 0, pitch: -0.2 },
+      spawn: { position: { x: 5.5, z: 7.9 }, yaw: Math.PI, pitch: -0.2 },
     };
     hub.destroy();
 
