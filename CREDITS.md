@@ -13,3 +13,7 @@ Bibliotecas e ferramentas de terceiros utilizadas neste projeto:
 ## Arte
 
 Toda a arte (personagens, cartas, ícones, cenários e modelos 3D) é original deste projeto, desenhada em SVG/CSS e no Blender. Nenhum pacote de assets de terceiros.
+
+## Áudio
+
+Todos os efeitos sonoros e trilhas musicais são sintetizados proceduralmente pelo próprio jogo em tempo real via Web Audio API, a partir de parâmetros definidos em `src/data/audio.json`. Nenhum arquivo de áudio ou biblioteca sonora de terceiros é utilizado.

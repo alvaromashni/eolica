@@ -1,8 +1,10 @@
 import { endTurn, playCard, startCombat } from '../../engine/combat';
 import type { CombatEvent, CombatState } from '../../engine/combat';
 import type { GameData } from '../../engine/types';
+import type { AudioController } from '../audio/audio';
 import { formatEvent, formatFailure } from '../format';
 import { renderCombatScreen } from './render';
+import { centerOf, createJuice } from '../juice';
 
 const DEFAULT_ENEMY_IDS = ['esqueleto', 'rato_gigante'];
 const MAX_LOG_LINES = 8;
@@ -18,12 +20,14 @@ export interface CombatScreenHandle {
 }
 
 export interface CombatScreenOptions {
+  dungeonName?: string;
   initialCombat?: {
     state: CombatState;
     events: CombatEvent[];
   };
   onFinish?: (finalState: CombatState) => void;
   onStateChange?: (state: CombatState) => void;
+  audio?: AudioController;
 }
 
 export function createCombatScreen(
@@ -38,6 +42,55 @@ export function createCombatScreen(
   let logLines: string[] = [];
   let errorMessage: string | null = null;
   let errorTimer: number | null = null;
+  const juice = createJuice();
+
+  function actor(target: { kind: 'player' } | { kind: 'enemy'; enemyIndex: number }): HTMLElement | null {
+    return root.querySelector(target.kind === 'player'
+      ? '.player-panel' : `[data-enemy-index="${target.enemyIndex}"]`);
+  }
+
+  function animateEvents(events: readonly CombatEvent[]): void {
+    const offsets = new Map<Element, number>();
+    const number = (node: Element, text: string, color: Parameters<typeof juice.spawnFloatingNumber>[2]) => {
+      const offset = offsets.get(node) ?? 0;
+      juice.spawnFloatingNumber(node, text, color, offset);
+      offsets.set(node, offset + 1);
+    };
+    for (const event of events) {
+      if ('target' in event) {
+        const node = actor(event.target);
+        if (!node) continue;
+        if (event.kind === 'damage') {
+          if (event.hpDamage > 0) {
+            number(node, `−${event.hpDamage}`, 'hp');
+            juice.flash(node.querySelector('.sprite') ?? node);
+            if (event.target.kind === 'player') {
+              juice.shakeElement(root.querySelector('.combat-screen') ?? node, 8, 250);
+              juice.flashVignette();
+            } else juice.shakeElement(node);
+          }
+          if (event.blocked > 0) number(node, `Bloqueio ${event.blocked}`, 'block');
+        } else if (event.kind === 'block_gained') {
+          number(node, `+${event.value} bloqueio`, 'block');
+        } else if (event.kind === 'status_applied' || event.kind === 'status_tick') {
+          const label = { poison: 'Veneno', burn: 'Queimadura', weak: 'Fraqueza', strength: 'Força' }[event.status];
+          number(node, `${label} ${event.value}`, event.status);
+        } else if (event.kind === 'status_cleansed') {
+          if (event.removedBurn + event.removedPoison > 0) {
+            number(node, 'Purificado', 'steel');
+            juice.flash(node.querySelector('.sprite') ?? node);
+          }
+        }
+      } else if (event.kind === 'enemy_died') {
+        const node = actor({ kind: 'enemy', enemyIndex: event.enemyIndex });
+        if (node) juice.defeated(node);
+      } else if (event.kind === 'victory') {
+        const from = root.querySelector('.enemies-section');
+        const to = root.closest('.run-shell')?.querySelector('.run-stat-gold') ?? root.querySelector('.outcome-gold');
+        if (from && to && event.goldReward > 0) juice.spawnCoinBurst(from, to);
+      }
+    }
+  }
 
   function onEvents(events: CombatEvent[]): void {
     const context = {
@@ -114,11 +167,24 @@ export function createCombatScreen(
       return;
     }
 
+    const source = Array.from(root.querySelectorAll<HTMLElement>('.hand-card'))
+      .find((node) => node.dataset.uid === cardUid);
+    const flight = source ? { node: source.cloneNode(true) as HTMLElement, point: centerOf(source) } : null;
     state = result.state;
     options?.onStateChange?.(state);
     syncSelectedEnemy();
     onEvents(result.events);
+    options?.audio?.handleEvents('combat', [{ kind: 'card_played' }, ...result.events]);
     redraw();
+    animateEvents(result.events);
+    const destination = cardDef?.target === 'all_enemies'
+      ? root.querySelector('.enemies-section')
+      : actor(cardDef?.target === 'enemy' && targetIndex !== null
+        ? { kind: 'enemy', enemyIndex: targetIndex } : { kind: 'player' });
+    if (flight && destination && cardDef) {
+      const color = { attack: 'atk', defense: 'def', skill: 'skl' } as const;
+      juice.flyCard(flight.node, flight.point, destination, color[cardDef.type]);
+    }
   }
 
   function handleEndTurn(): void {
@@ -132,7 +198,9 @@ export function createCombatScreen(
     options?.onStateChange?.(state);
     syncSelectedEnemy();
     onEvents(result.events);
+    options?.audio?.handleEvents('combat', result.events);
     redraw();
+    animateEvents(result.events);
   }
 
   function handleRestart(): void {
@@ -156,6 +224,7 @@ export function createCombatScreen(
         logLines,
         errorMessage,
         finishButtonLabel: options?.onFinish ? 'Continuar' : 'Jogar novamente',
+        dungeonName: options?.dungeonName,
       },
       {
         onSelectEnemy: handleSelectEnemy,
@@ -202,6 +271,7 @@ export function createCombatScreen(
 
   return {
     destroy(): void {
+      juice.destroy();
       window.removeEventListener('keydown', handleKeyDown);
       if (errorTimer !== null) {
         window.clearTimeout(errorTimer);

@@ -33,6 +33,10 @@ import type {
   ShopData,
   WorldConfig,
 } from '../../engine/types';
+import { createFootstepTracker, diffDoorEvents } from '../audio/audio';
+import type { AudioController } from '../audio/audio';
+import { createAudioControls } from '../audio/controls';
+import type { AudioControlsHandle } from '../audio/controls';
 import { createCombinedInput } from '../controls/input';
 import type { InputSource } from '../controls/input';
 import { createKeyboardMouseInput } from '../controls/keyboard-mouse';
@@ -56,6 +60,7 @@ export interface Shop3dScreenOptions {
     config: ControlsConfig,
   ) => InputSource;
   autoStartLoop?: boolean;
+  audio?: AudioController;
 }
 
 export interface Shop3dScreenHandle extends ShopScreenHandle {
@@ -76,6 +81,8 @@ export type ShopPanelState =
   | { kind: 'haggle' }
   | { kind: 'confirmFinish' };
 
+import { createJuice } from '../juice';
+
 export function createShop3dScreen(
   root: HTMLElement,
   data: Shop3dScreenData,
@@ -85,6 +92,7 @@ export function createShop3dScreen(
 ): Shop3dScreenHandle {
   const { worldConfig, controlsConfig, npcsConfig } = data;
   let destroyed = false;
+  const juice = createJuice();
   let scene: WorldScene | null = null;
   let animationFrame = 0;
   let lastTime = 0;
@@ -163,6 +171,19 @@ export function createShop3dScreen(
   finishBtn.addEventListener('click', () => requestFinishShop());
 
   hud.append(hudStats, hudEvent, finishBtn);
+
+  let audioControls: AudioControlsHandle | null = null;
+  if (options.audio) {
+    audioControls = createAudioControls(options.audio);
+    audioControls.element.style.pointerEvents = 'auto';
+    hud.append(audioControls.element);
+  }
+  const footsteps = options.audio
+    ? createFootstepTracker(
+        options.audio.getConfig().settings.stepDistance,
+        options.audio.getConfig().settings.runStepMultiplier,
+      )
+    : null;
 
   const reactionBanner = document.createElement('p');
   reactionBanner.dataset.role = 'customer-reaction';
@@ -353,13 +374,20 @@ export function createShop3dScreen(
   }
 
   function handleEvents(events: readonly Shop3dEvent[]): void {
+    options.audio?.handleEvents('shop3d', events);
     for (const ev of events) {
       if (ev.type === 'customerReacted') {
         lastReaction = { reaction: ev.reaction, text: ev.text };
+        juice.pop(reactionBanner);
       } else if (ev.type === 'customerRejected') {
         lastReaction = { reaction: 'rejected', text: ev.text };
+        juice.pop(reactionBanner);
       } else if (ev.type === 'shelfItemPlaced' || ev.type === 'shelfItemRemoved' || ev.type === 'saleCompleted') {
         syncShelvesToScene();
+        if (ev.type === 'saleCompleted') {
+          juice.spawnCoinBurst(reactionBanner.hidden ? canvas : reactionBanner, hudStats);
+          juice.spawnFloatingNumber(canvas, `+${ev.paid} ouro`, 'gold');
+        }
       }
     }
     updateHud();
@@ -700,6 +728,10 @@ export function createShop3dScreen(
       ...shopCustomerInteractables(shop3dState, npcsConfig),
     ];
 
+    const prevX = fpState.position.x;
+    const prevZ = fpState.position.z;
+    const prevDoors = doorsState;
+
     // Durante a loja, buildings (Melhorias no balcão) e shelf (as 3 prateleiras inteiras) não brigam pela mira.
     const fpStep = stepFp(
       fpState,
@@ -713,6 +745,13 @@ export function createShop3dScreen(
     );
     fpState = fpStep.state;
     currentTarget = fpStep.target;
+
+    if (
+      footsteps &&
+      footsteps.update(fpState.position.x - prevX, fpState.position.z - prevZ, frameInput.run)
+    ) {
+      options.audio?.handleEvents('world', [{ kind: 'step' }]);
+    }
 
     if (fpStep.interacted) {
       if (fpStep.interacted.kind === 'shelfSlot') {
@@ -741,6 +780,10 @@ export function createShop3dScreen(
       ...getNpcOccupants(passersbyState, avenueNpcsConfig),
     ];
     doorsState = stepDoors(doorsState, dt, doorRequests, occupants, worldConfig);
+    const doorEvents = diffDoorEvents(prevDoors, doorsState);
+    if (doorEvents.length > 0) {
+      options.audio?.handleEvents('world', doorEvents);
+    }
 
     updateInteractHint(currentTarget);
     syncScene();
@@ -804,9 +847,12 @@ export function createShop3dScreen(
     destroy(): void {
       if (destroyed) return;
       destroyed = true;
+      juice.destroy();
       cancelAnimationFrame(animationFrame);
       window.removeEventListener('resize', onResize);
       window.removeEventListener('keydown', onKeyDown);
+      audioControls?.destroy();
+      audioControls = null;
       input.destroy();
       if (scene) {
         for (const handle of npcHandles.values()) {

@@ -1,0 +1,866 @@
+{
+  "settings": {
+    "masterVolume": 0.7,
+    "sfxVolume": 0.8,
+    "musicVolume": 0.45,
+    "storageKey": "eolica.audio.v1",
+    "maxVoices": 12,
+    "crossfadeSeconds": 1.2,
+    "stepDistance": 1.65,
+    "runStepMultiplier": 1.35
+  },
+  "sfx": [
+    {
+      "id": "carta",
+      "label": "Jogar carta",
+      "pitchJitter": 0.06,
+      "layers": [
+        {
+          "wave": "noise",
+          "freqStart": 2400,
+          "freqEnd": 1200,
+          "attack": 0.005,
+          "sustain": 0.02,
+          "release": 0.05,
+          "gain": 0.22,
+          "filter": { "type": "bandpass", "freq": 1800 }
+        },
+        {
+          "wave": "triangle",
+          "freqStart": 520,
+          "freqEnd": 280,
+          "attack": 0.004,
+          "sustain": 0.015,
+          "release": 0.045,
+          "gain": 0.2
+        }
+      ]
+    },
+    {
+      "id": "golpe",
+      "label": "Dano / Golpe",
+      "pitchJitter": 0.08,
+      "layers": [
+        {
+          "wave": "triangle",
+          "freqStart": 175,
+          "freqEnd": 52,
+          "attack": 0.004,
+          "sustain": 0.025,
+          "release": 0.11,
+          "gain": 0.48
+        },
+        {
+          "wave": "noise",
+          "freqStart": 950,
+          "freqEnd": 260,
+          "attack": 0.003,
+          "sustain": 0.02,
+          "release": 0.08,
+          "gain": 0.28,
+          "filter": { "type": "lowpass", "freq": 800 }
+        }
+      ]
+    },
+    {
+      "id": "metal",
+      "label": "Bloqueio / Metal",
+      "pitchJitter": 0.04,
+      "layers": [
+        {
+          "wave": "sine",
+          "freqStart": 880,
+          "freqEnd": 820,
+          "attack": 0.003,
+          "sustain": 0.03,
+          "release": 0.18,
+          "gain": 0.28
+        },
+        {
+          "wave": "triangle",
+          "freqStart": 1320,
+          "freqEnd": 1245,
+          "attack": 0.002,
+          "sustain": 0.02,
+          "release": 0.14,
+          "gain": 0.2,
+          "filter": { "type": "highpass", "freq": 600 }
+        }
+      ]
+    },
+    {
+      "id": "chama",
+      "label": "Queimadura",
+      "pitchJitter": 0.07,
+      "layers": [
+        {
+          "wave": "noise",
+          "freqStart": 1100,
+          "freqEnd": 420,
+          "attack": 0.02,
+          "sustain": 0.08,
+          "release": 0.18,
+          "gain": 0.26,
+          "filter": { "type": "bandpass", "freq": 850 }
+        },
+        {
+          "wave": "sawtooth",
+          "freqStart": 210,
+          "freqEnd": 145,
+          "attack": 0.015,
+          "sustain": 0.06,
+          "release": 0.14,
+          "gain": 0.14,
+          "filter": { "type": "lowpass", "freq": 520 }
+        }
+      ]
+    },
+    {
+      "id": "veneno",
+      "label": "Veneno",
+      "pitchJitter": 0.06,
+      "layers": [
+        {
+          "wave": "sine",
+          "freqStart": 520,
+          "freqEnd": 280,
+          "attack": 0.01,
+          "sustain": 0.03,
+          "release": 0.1,
+          "gain": 0.22
+        },
+        {
+          "wave": "sine",
+          "freqStart": 390,
+          "freqEnd": 210,
+          "attack": 0.008,
+          "sustain": 0.03,
+          "release": 0.11,
+          "gain": 0.2,
+          "delay": 0.07
+        }
+      ]
+    },
+    {
+      "id": "fraqueza",
+      "label": "Fraqueza",
+      "pitchJitter": 0.05,
+      "layers": [
+        {
+          "wave": "triangle",
+          "freqStart": 340,
+          "freqEnd": 185,
+          "attack": 0.015,
+          "sustain": 0.06,
+          "release": 0.16,
+          "gain": 0.26,
+          "filter": { "type": "lowpass", "freq": 700 }
+        }
+      ]
+    },
+    {
+      "id": "forca",
+      "label": "Força",
+      "pitchJitter": 0.04,
+      "layers": [
+        {
+          "wave": "triangle",
+          "freqStart": 440,
+          "freqEnd": 660,
+          "attack": 0.008,
+          "sustain": 0.04,
+          "release": 0.12,
+          "gain": 0.25
+        },
+        {
+          "wave": "sine",
+          "freqStart": 660,
+          "freqEnd": 880,
+          "attack": 0.008,
+          "sustain": 0.05,
+          "release": 0.16,
+          "gain": 0.22,
+          "delay": 0.06
+        }
+      ]
+    },
+    {
+      "id": "purificar",
+      "label": "Purificar",
+      "pitchJitter": 0.03,
+      "layers": [
+        {
+          "wave": "sine",
+          "freqStart": 523,
+          "freqEnd": 523,
+          "attack": 0.01,
+          "sustain": 0.04,
+          "release": 0.18,
+          "gain": 0.2
+        },
+        {
+          "wave": "sine",
+          "freqStart": 659,
+          "freqEnd": 659,
+          "attack": 0.01,
+          "sustain": 0.04,
+          "release": 0.18,
+          "gain": 0.2,
+          "delay": 0.055
+        },
+        {
+          "wave": "sine",
+          "freqStart": 784,
+          "freqEnd": 784,
+          "attack": 0.01,
+          "sustain": 0.05,
+          "release": 0.22,
+          "gain": 0.22,
+          "delay": 0.11
+        }
+      ]
+    },
+    {
+      "id": "inimigo_derrotado",
+      "label": "Inimigo derrotado",
+      "pitchJitter": 0.05,
+      "layers": [
+        {
+          "wave": "sawtooth",
+          "freqStart": 240,
+          "freqEnd": 72,
+          "attack": 0.008,
+          "sustain": 0.06,
+          "release": 0.22,
+          "gain": 0.26,
+          "filter": { "type": "lowpass", "freq": 620 }
+        },
+        {
+          "wave": "noise",
+          "freqStart": 650,
+          "freqEnd": 180,
+          "attack": 0.005,
+          "sustain": 0.05,
+          "release": 0.16,
+          "gain": 0.22,
+          "filter": { "type": "lowpass", "freq": 500 }
+        }
+      ]
+    },
+    {
+      "id": "vitoria",
+      "label": "Vitória em combate",
+      "pitchJitter": 0.01,
+      "layers": [
+        {
+          "wave": "triangle",
+          "freqStart": 523,
+          "freqEnd": 523,
+          "attack": 0.01,
+          "sustain": 0.07,
+          "release": 0.14,
+          "gain": 0.25
+        },
+        {
+          "wave": "triangle",
+          "freqStart": 659,
+          "freqEnd": 659,
+          "attack": 0.01,
+          "sustain": 0.07,
+          "release": 0.14,
+          "gain": 0.25,
+          "delay": 0.09
+        },
+        {
+          "wave": "triangle",
+          "freqStart": 784,
+          "freqEnd": 784,
+          "attack": 0.01,
+          "sustain": 0.08,
+          "release": 0.16,
+          "gain": 0.26,
+          "delay": 0.18
+        },
+        {
+          "wave": "triangle",
+          "freqStart": 1046,
+          "freqEnd": 1046,
+          "attack": 0.01,
+          "sustain": 0.16,
+          "release": 0.32,
+          "gain": 0.28,
+          "delay": 0.27
+        }
+      ]
+    },
+    {
+      "id": "derrota",
+      "label": "Derrota",
+      "pitchJitter": 0.01,
+      "layers": [
+        {
+          "wave": "triangle",
+          "freqStart": 440,
+          "freqEnd": 430,
+          "attack": 0.015,
+          "sustain": 0.1,
+          "release": 0.18,
+          "gain": 0.24
+        },
+        {
+          "wave": "triangle",
+          "freqStart": 349,
+          "freqEnd": 340,
+          "attack": 0.015,
+          "sustain": 0.1,
+          "release": 0.2,
+          "gain": 0.24,
+          "delay": 0.16
+        },
+        {
+          "wave": "triangle",
+          "freqStart": 293,
+          "freqEnd": 261,
+          "attack": 0.02,
+          "sustain": 0.16,
+          "release": 0.35,
+          "gain": 0.26,
+          "delay": 0.32
+        }
+      ]
+    },
+    {
+      "id": "colocar_item",
+      "label": "Colocar item",
+      "pitchJitter": 0.06,
+      "layers": [
+        {
+          "wave": "triangle",
+          "freqStart": 250,
+          "freqEnd": 135,
+          "attack": 0.004,
+          "sustain": 0.02,
+          "release": 0.07,
+          "gain": 0.3
+        }
+      ]
+    },
+    {
+      "id": "retirar_item",
+      "label": "Retirar item",
+      "pitchJitter": 0.06,
+      "layers": [
+        {
+          "wave": "triangle",
+          "freqStart": 190,
+          "freqEnd": 310,
+          "attack": 0.004,
+          "sustain": 0.02,
+          "release": 0.06,
+          "gain": 0.24
+        }
+      ]
+    },
+    {
+      "id": "etiqueta_preco",
+      "label": "Alterar preço",
+      "pitchJitter": 0.05,
+      "layers": [
+        {
+          "wave": "sine",
+          "freqStart": 680,
+          "freqEnd": 760,
+          "attack": 0.003,
+          "sustain": 0.012,
+          "release": 0.035,
+          "gain": 0.18
+        }
+      ]
+    },
+    {
+      "id": "moeda",
+      "label": "Venda / Moeda",
+      "pitchJitter": 0.04,
+      "layers": [
+        {
+          "wave": "sine",
+          "freqStart": 1046,
+          "freqEnd": 1046,
+          "attack": 0.003,
+          "sustain": 0.03,
+          "release": 0.12,
+          "gain": 0.26
+        },
+        {
+          "wave": "sine",
+          "freqStart": 1568,
+          "freqEnd": 1568,
+          "attack": 0.003,
+          "sustain": 0.04,
+          "release": 0.18,
+          "gain": 0.28,
+          "delay": 0.07
+        }
+      ]
+    },
+    {
+      "id": "balao_entusiasmo",
+      "label": "Reação: compra imediata",
+      "pitchJitter": 0.04,
+      "layers": [
+        {
+          "wave": "triangle",
+          "freqStart": 587,
+          "freqEnd": 740,
+          "attack": 0.006,
+          "sustain": 0.03,
+          "release": 0.09,
+          "gain": 0.22
+        },
+        {
+          "wave": "triangle",
+          "freqStart": 880,
+          "freqEnd": 988,
+          "attack": 0.006,
+          "sustain": 0.04,
+          "release": 0.14,
+          "gain": 0.24,
+          "delay": 0.07
+        }
+      ]
+    },
+    {
+      "id": "balao_satisfeito",
+      "label": "Reação: satisfeito",
+      "pitchJitter": 0.04,
+      "layers": [
+        {
+          "wave": "sine",
+          "freqStart": 523,
+          "freqEnd": 659,
+          "attack": 0.008,
+          "sustain": 0.04,
+          "release": 0.12,
+          "gain": 0.22
+        }
+      ]
+    },
+    {
+      "id": "balao_pechincha",
+      "label": "Reação: pechincha",
+      "pitchJitter": 0.04,
+      "layers": [
+        {
+          "wave": "triangle",
+          "freqStart": 440,
+          "freqEnd": 523,
+          "attack": 0.008,
+          "sustain": 0.03,
+          "release": 0.08,
+          "gain": 0.22
+        },
+        {
+          "wave": "triangle",
+          "freqStart": 494,
+          "freqEnd": 415,
+          "attack": 0.008,
+          "sustain": 0.03,
+          "release": 0.1,
+          "gain": 0.2,
+          "delay": 0.09
+        }
+      ]
+    },
+    {
+      "id": "balao_negativo",
+      "label": "Reação: caro demais",
+      "pitchJitter": 0.05,
+      "layers": [
+        {
+          "wave": "triangle",
+          "freqStart": 330,
+          "freqEnd": 247,
+          "attack": 0.008,
+          "sustain": 0.04,
+          "release": 0.1,
+          "gain": 0.24
+        },
+        {
+          "wave": "triangle",
+          "freqStart": 247,
+          "freqEnd": 196,
+          "attack": 0.008,
+          "sustain": 0.04,
+          "release": 0.14,
+          "gain": 0.22,
+          "delay": 0.1
+        }
+      ]
+    },
+    {
+      "id": "balao_recusa",
+      "label": "Reação: recusado",
+      "pitchJitter": 0.05,
+      "layers": [
+        {
+          "wave": "sawtooth",
+          "freqStart": 220,
+          "freqEnd": 138,
+          "attack": 0.01,
+          "sustain": 0.05,
+          "release": 0.14,
+          "gain": 0.2,
+          "filter": { "type": "lowpass", "freq": 520 }
+        }
+      ]
+    },
+    {
+      "id": "sino_porta",
+      "label": "Sino da porta da loja",
+      "pitchJitter": 0.02,
+      "layers": [
+        {
+          "wave": "sine",
+          "freqStart": 1318,
+          "freqEnd": 1318,
+          "attack": 0.003,
+          "sustain": 0.04,
+          "release": 0.3,
+          "gain": 0.22
+        },
+        {
+          "wave": "sine",
+          "freqStart": 2637,
+          "freqEnd": 2637,
+          "attack": 0.002,
+          "sustain": 0.02,
+          "release": 0.16,
+          "gain": 0.1
+        },
+        {
+          "wave": "sine",
+          "freqStart": 1568,
+          "freqEnd": 1568,
+          "attack": 0.003,
+          "sustain": 0.05,
+          "release": 0.34,
+          "gain": 0.22,
+          "delay": 0.11
+        }
+      ]
+    },
+    {
+      "id": "porta_abrir",
+      "label": "Abrir porta",
+      "pitchJitter": 0.05,
+      "layers": [
+        {
+          "wave": "triangle",
+          "freqStart": 150,
+          "freqEnd": 235,
+          "attack": 0.015,
+          "sustain": 0.05,
+          "release": 0.12,
+          "gain": 0.24,
+          "filter": { "type": "lowpass", "freq": 650 }
+        },
+        {
+          "wave": "noise",
+          "freqStart": 500,
+          "freqEnd": 300,
+          "attack": 0.01,
+          "sustain": 0.03,
+          "release": 0.08,
+          "gain": 0.12,
+          "filter": { "type": "lowpass", "freq": 450 }
+        }
+      ]
+    },
+    {
+      "id": "porta_fechar",
+      "label": "Fechar porta",
+      "pitchJitter": 0.05,
+      "layers": [
+        {
+          "wave": "triangle",
+          "freqStart": 185,
+          "freqEnd": 92,
+          "attack": 0.005,
+          "sustain": 0.03,
+          "release": 0.1,
+          "gain": 0.3,
+          "filter": { "type": "lowpass", "freq": 550 }
+        },
+        {
+          "wave": "noise",
+          "freqStart": 400,
+          "freqEnd": 180,
+          "attack": 0.003,
+          "sustain": 0.02,
+          "release": 0.06,
+          "gain": 0.14,
+          "filter": { "type": "lowpass", "freq": 380 }
+        }
+      ]
+    },
+    {
+      "id": "compra_cidade",
+      "label": "Compra na cidade",
+      "pitchJitter": 0.03,
+      "layers": [
+        {
+          "wave": "sine",
+          "freqStart": 880,
+          "freqEnd": 880,
+          "attack": 0.004,
+          "sustain": 0.03,
+          "release": 0.12,
+          "gain": 0.24
+        },
+        {
+          "wave": "triangle",
+          "freqStart": 1175,
+          "freqEnd": 1175,
+          "attack": 0.004,
+          "sustain": 0.05,
+          "release": 0.18,
+          "gain": 0.24,
+          "delay": 0.075
+        }
+      ]
+    },
+    {
+      "id": "melhorar_carta",
+      "label": "Melhorar carta",
+      "pitchJitter": 0.02,
+      "layers": [
+        {
+          "wave": "triangle",
+          "freqStart": 523,
+          "freqEnd": 523,
+          "attack": 0.006,
+          "sustain": 0.04,
+          "release": 0.14,
+          "gain": 0.22
+        },
+        {
+          "wave": "triangle",
+          "freqStart": 784,
+          "freqEnd": 784,
+          "attack": 0.006,
+          "sustain": 0.05,
+          "release": 0.18,
+          "gain": 0.24,
+          "delay": 0.07
+        },
+        {
+          "wave": "sine",
+          "freqStart": 1046,
+          "freqEnd": 1046,
+          "attack": 0.006,
+          "sustain": 0.08,
+          "release": 0.26,
+          "gain": 0.26,
+          "delay": 0.14
+        }
+      ]
+    },
+    {
+      "id": "ui_clique",
+      "label": "Clique de interface",
+      "pitchJitter": 0.04,
+      "layers": [
+        {
+          "wave": "sine",
+          "freqStart": 720,
+          "freqEnd": 520,
+          "attack": 0.002,
+          "sustain": 0.008,
+          "release": 0.028,
+          "gain": 0.14
+        }
+      ]
+    },
+    {
+      "id": "passo",
+      "label": "Passo",
+      "pitchJitter": 0.14,
+      "layers": [
+        {
+          "wave": "noise",
+          "freqStart": 420,
+          "freqEnd": 180,
+          "attack": 0.004,
+          "sustain": 0.015,
+          "release": 0.045,
+          "gain": 0.18,
+          "filter": { "type": "lowpass", "freq": 360 }
+        },
+        {
+          "wave": "sine",
+          "freqStart": 115,
+          "freqEnd": 64,
+          "attack": 0.003,
+          "sustain": 0.012,
+          "release": 0.04,
+          "gain": 0.16
+        }
+      ]
+    }
+  ],
+  "events": {
+    "combat.card_played": "carta",
+    "combat.damage": "golpe",
+    "combat.block_gained": "metal",
+    "combat.status_applied.burn": "chama",
+    "combat.status_applied.poison": "veneno",
+    "combat.status_applied.weak": "fraqueza",
+    "combat.status_applied.strength": "forca",
+    "combat.status_cleansed": "purificar",
+    "combat.enemy_died": "inimigo_derrotado",
+    "combat.victory": "vitoria",
+    "combat.defeat": "derrota",
+    "shop.item_placed": "colocar_item",
+    "shop.item_removed": "retirar_item",
+    "shop.price_changed": "etiqueta_preco",
+    "shop.sale": "moeda",
+    "shop.reaction.instant_buy": "balao_entusiasmo",
+    "shop.reaction.satisfied": "balao_satisfeito",
+    "shop.reaction.haggling": "balao_pechincha",
+    "shop.reaction.too_expensive": "balao_negativo",
+    "shop.reaction.rejected": "balao_recusa",
+    "shop3d.customerEntered": "sino_porta",
+    "door.open": "porta_abrir",
+    "door.close": "porta_fechar",
+    "city.purchase": "compra_cidade",
+    "card.upgraded": "melhorar_carta",
+    "ui.click": "ui_clique",
+    "player.step": "passo"
+  },
+  "music": {
+    "city": {
+      "id": "city",
+      "label": "Cidade (acolhedora)",
+      "bpm": 96,
+      "stepsPerBeat": 2,
+      "voices": [
+        {
+          "name": "melodia",
+          "wave": "triangle",
+          "gain": 0.16,
+          "filterFreq": 1800,
+          "attack": 0.02,
+          "release": 0.24,
+          "notes": [
+            72, null, 74, null, 76, null, 79, null,
+            76, null, 74, null, 72, null, null, null,
+            71, null, 74, null, 76, null, 74, null,
+            71, null, 67, null, null, null, null, null,
+            69, null, 72, null, 76, null, 74, null,
+            72, null, 69, null, 67, null, null, null,
+            65, null, 69, null, 72, null, 74, null,
+            71, null, 74, null, 72, null, null, null
+          ]
+        },
+        {
+          "name": "harpa",
+          "wave": "sine",
+          "gain": 0.09,
+          "filterFreq": 1400,
+          "attack": 0.015,
+          "release": 0.22,
+          "notes": [
+            60, 64, 67, 64, 60, 64, 67, 64,
+            60, 64, 67, 64, 60, 64, 67, 64,
+            59, 62, 67, 62, 59, 62, 67, 62,
+            59, 62, 67, 62, 59, 62, 67, 62,
+            57, 60, 64, 60, 57, 60, 64, 60,
+            57, 60, 64, 60, 57, 60, 64, 60,
+            53, 57, 60, 57, 55, 59, 62, 59,
+            55, 59, 62, 59, 60, 64, 67, null
+          ]
+        },
+        {
+          "name": "baixo",
+          "wave": "triangle",
+          "gain": 0.14,
+          "filterFreq": 480,
+          "attack": 0.025,
+          "release": 0.32,
+          "notes": [
+            48, null, null, null, 55, null, null, null,
+            48, null, null, null, 55, null, null, null,
+            43, null, null, null, 50, null, null, null,
+            43, null, null, null, 50, null, null, null,
+            45, null, null, null, 52, null, null, null,
+            45, null, null, null, 52, null, null, null,
+            41, null, null, null, 43, null, null, null,
+            43, null, null, null, 48, null, null, null
+          ]
+        }
+      ]
+    },
+    "dungeon": {
+      "id": "dungeon",
+      "label": "Dungeon (tensa)",
+      "bpm": 76,
+      "stepsPerBeat": 2,
+      "voices": [
+        {
+          "name": "lamento",
+          "wave": "triangle",
+          "gain": 0.12,
+          "filterFreq": 1050,
+          "attack": 0.03,
+          "release": 0.35,
+          "notes": [
+            62, null, null, null, 65, null, 64, null,
+            62, null, null, null, 57, null, null, null,
+            58, null, null, null, 62, null, 60, null,
+            58, null, null, null, 55, null, null, null,
+            55, null, 58, null, 62, null, null, null,
+            60, null, 58, null, 57, null, null, null,
+            57, null, null, null, 61, null, 64, null,
+            62, null, null, null, null, null, null, null
+          ]
+        },
+        {
+          "name": "pulso",
+          "wave": "sine",
+          "gain": 0.08,
+          "filterFreq": 820,
+          "attack": 0.01,
+          "release": 0.2,
+          "notes": [
+            50, null, 57, null, 50, null, 53, null,
+            50, null, 57, null, 50, null, 53, null,
+            46, null, 53, null, 46, null, 50, null,
+            46, null, 53, null, 46, null, 50, null,
+            43, null, 50, null, 43, null, 46, null,
+            43, null, 50, null, 43, null, 46, null,
+            45, null, 52, null, 45, null, 49, null,
+            45, null, 52, null, 50, null, null, null
+          ]
+        },
+        {
+          "name": "drone",
+          "wave": "triangle",
+          "gain": 0.14,
+          "filterFreq": 340,
+          "attack": 0.04,
+          "release": 0.45,
+          "notes": [
+            38, null, null, null, null, null, null, null,
+            38, null, null, null, 45, null, null, null,
+            46, null, null, null, null, null, null, null,
+            46, null, null, null, 41, null, null, null,
+            43, null, null, null, null, null, null, null,
+            43, null, null, null, 38, null, null, null,
+            45, null, null, null, null, null, null, null,
+            45, null, null, null, 38, null, null, null
+          ]
+        }
+      ]
+    }
+  }
+}

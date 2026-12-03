@@ -14,6 +14,7 @@ import type { Customer, Item, ShopData } from '../../engine/types';
 import { ensureArtDefs } from '../art/icons';
 import { createItemFace } from '../art/itemFace';
 import { useEl } from '../art/svg';
+import type { AudioController, ShopAudioEvent } from '../audio/audio';
 
 export interface ShopScreenHandle {
   destroy(): void;
@@ -21,6 +22,7 @@ export interface ShopScreenHandle {
 
 export interface ShopScreenOptions {
   onChange?: (state: ShopState) => void;
+  audio?: AudioController;
 }
 
 function createItemRow(
@@ -96,6 +98,8 @@ function createCustomerLabel(customer: Customer | null): HTMLElement {
   return label;
 }
 
+import { createJuice } from '../juice';
+
 export function createShopScreen(
   root: HTMLElement,
   data: ShopData,
@@ -106,6 +110,9 @@ export function createShopScreen(
   let state = initialState;
   let selectedItemId: string | null = state.showcase[0] ?? null;
   let errorMessage: string | null = null;
+  const juice = createJuice();
+  let displayedGold = state.goldEarned;
+  let displayedInteraction = state.lastInteraction;
 
   function itemById(itemId: string): Item | undefined {
     return data.itemsById.get(itemId);
@@ -130,6 +137,13 @@ export function createShopScreen(
       return;
     }
     state = result.state;
+    const actionEvent: ShopAudioEvent =
+      action === 'place'
+        ? { kind: 'item_placed' }
+        : action === 'remove'
+          ? { kind: 'item_removed' }
+          : { kind: 'price_changed' };
+    options?.audio?.handleEvents('shop', [actionEvent]);
     options?.onChange?.(state);
     selectedItemId = action === 'remove' ? state.showcase[0] ?? null : itemId;
     errorMessage = null;
@@ -138,6 +152,7 @@ export function createShopScreen(
 
   function handleServe(itemId: string): void {
     selectedItemId = itemId;
+    const prevGold = state.goldEarned;
     const result = serveCustomer(state, itemId, data);
     if (!result.ok) {
       errorMessage = 'Escolha um item exposto para atender o cliente.';
@@ -145,15 +160,32 @@ export function createShopScreen(
       return;
     }
     state = result.state;
+    const shopEvents: ShopAudioEvent[] = [];
+    if (state.lastInteraction) {
+      shopEvents.push({ kind: 'reaction', reaction: state.lastInteraction.reaction });
+    }
+    if (state.goldEarned > prevGold) {
+      shopEvents.push({ kind: 'sale' });
+    }
+    options?.audio?.handleEvents('shop', shopEvents);
     options?.onChange?.(state);
     errorMessage = null;
     redraw();
   }
 
   function handleHaggle(accept: boolean): void {
+    const prevGold = state.goldEarned;
     const result = resolveHaggle(state, accept, data);
     if (!result.ok) return;
     state = result.state;
+    const shopEvents: ShopAudioEvent[] = [];
+    if (state.lastInteraction) {
+      shopEvents.push({ kind: 'reaction', reaction: state.lastInteraction.reaction });
+    }
+    if (state.goldEarned > prevGold) {
+      shopEvents.push({ kind: 'sale' });
+    }
+    options?.audio?.handleEvents('shop', shopEvents);
     options?.onChange?.(state);
     errorMessage = null;
     redraw();
@@ -316,13 +348,24 @@ export function createShopScreen(
 
   function redraw(): void {
     render();
+    const reaction = root.querySelector('[data-role="reaction"]');
+    if (state.lastInteraction !== displayedInteraction && reaction) juice.pop(reaction);
+    displayedInteraction = state.lastInteraction;
+    const earned = state.goldEarned - displayedGold;
+    displayedGold = state.goldEarned;
+    const counter = root.querySelector('[data-role="customer"]');
+    const gold = root.querySelector('[data-role="gold-earned"]');
+    if (earned > 0 && counter && gold) {
+      juice.spawnCoinBurst(counter, gold);
+      juice.spawnFloatingNumber(counter, `+${earned} ouro`, 'gold');
+    }
   }
 
   redraw();
 
   return {
     destroy(): void {
-      // A tela não mantém assinaturas externas; o controlador da run troca o DOM inteiro.
+      juice.destroy();
     },
   };
 }

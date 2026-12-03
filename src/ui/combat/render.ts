@@ -21,6 +21,7 @@ export interface CombatViewModel {
   logLines: readonly string[];
   errorMessage: string | null;
   finishButtonLabel?: string;
+  dungeonName?: string;
 }
 
 export interface CombatRenderHandlers {
@@ -99,6 +100,7 @@ export function createCardFace(def: Card, extraClass = ''): HTMLButtonElement {
   btn.type = 'button';
   btn.dataset.cardId = def.id;
   btn.dataset.rarity = def.rarity;
+  btn.dataset.upgraded = String(def.upgraded === true);
 
   const cost = el('div', 'card-cost');
   cost.append(svgEl('0 0 40 46', '<use href="#i-flamecost"/>'), el('b', '', String(def.cost)));
@@ -143,7 +145,7 @@ export function renderCombatScreen(
   // Topo: etiquetas de papel
   const topbar = el('header', 'combat-topbar');
   const turnTag = el('div', 'tag tag-floor');
-  turnTag.append(el('span', 'tag-pin'), document.createTextNode(`Cripta · turno ${state.turn}`));
+  turnTag.append(el('span', 'tag-pin'), document.createTextNode(`${vm.dungeonName ?? 'Cripta'} · turno ${state.turn}`));
   const hpTag = el('div', 'tag tag-hp');
   hpTag.append(useEl('i-heart'), document.createTextNode(`${state.player.hp}/${state.player.maxHp}`));
   const seedTag = el('span', 'seed-badge', `seed ${seed}`);
