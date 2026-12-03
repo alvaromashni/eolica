@@ -1,6 +1,7 @@
 import { buildCardsMap } from '../engine/cards';
 import { validateDoorsConfig } from '../engine/doors';
 import { validateControlsConfig, validateWorldConfig } from '../engine/firstPerson';
+import { validateShop3dWorldConfig } from '../engine/shop3d';
 import { validateNpcsConfig, validateWorldNpcRoutes } from '../engine/townNpcs';
 import type {
   Card,
@@ -51,6 +52,7 @@ validateWorldConfig(worldConfig, controlsConfig);
 validateDoorsConfig(worldConfig);
 validateNpcsConfig(npcsConfig);
 validateWorldNpcRoutes(worldConfig, npcsConfig);
+validateShop3dWorldConfig(worldConfig, controlsConfig, npcsConfig);
 
 export const cardsById: ReadonlyMap<string, Card> = buildCardsMap(cards);
 

@@ -374,4 +374,37 @@ describe('motor de primeira pessoa (firstPerson)', () => {
       kind: 'building',
     });
   });
+
+  it('escolhe espaço de prateleira (shelfSlot) pelo menor ângulo entre níveis empilhados', () => {
+    const stackedSlots = [
+      { id: '3', kind: 'shelfSlot' as const, position: { x: 3.0, y: 1.1, z: -3.13 }, radius: 0.28 },
+      { id: '4', kind: 'shelfSlot' as const, position: { x: 3.0, y: 1.8, z: -3.13 }, radius: 0.28 },
+      { id: '5', kind: 'shelfSlot' as const, position: { x: 3.0, y: 2.5, z: -3.13 }, radius: 0.28 },
+    ];
+    // Jogador diante da prateleira central (z=-1.6, olho em y=1.6): nível do meio (y=1.8) é o mais próximo em distância,
+    // mas mirando para baixo/cima o menor ângulo deve escolher o nível certo (3 ou 5).
+    const baseState: FpState = {
+      position: { x: 3.0, z: -1.6 },
+      velocity: { x: 0, z: 0 },
+      yaw: 0,
+      pitch: 0,
+      interactPressed: false,
+    };
+
+    const opts = { excludeKinds: ['shelf' as const] };
+    // Olhando para baixo (pitch = -0.35) -> espaço 3 (y=1.1).
+    expect(
+      findInteractable({ ...baseState, pitch: -0.35 }, TEST_WORLD, TEST_CONTROLS, stackedSlots, opts),
+    ).toEqual({ id: '3', kind: 'shelfSlot' });
+
+    // Olhando reto / levemente acima (pitch = 0.12) -> espaço 4 (y=1.8).
+    expect(
+      findInteractable({ ...baseState, pitch: 0.12 }, TEST_WORLD, TEST_CONTROLS, stackedSlots, opts),
+    ).toEqual({ id: '4', kind: 'shelfSlot' });
+
+    // Olhando para cima (pitch = 0.55) -> espaço 5 (y=2.5).
+    expect(
+      findInteractable({ ...baseState, pitch: 0.55 }, TEST_WORLD, TEST_CONTROLS, stackedSlots, opts),
+    ).toEqual({ id: '5', kind: 'shelfSlot' });
+  });
 });

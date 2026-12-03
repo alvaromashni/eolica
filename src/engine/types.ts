@@ -319,13 +319,37 @@ export interface WorldRect {
   maxZ: number;
 }
 
-export type WorldInteractableKind = 'counter' | 'shelf' | 'chest' | 'door' | 'npc' | 'building';
+export type WorldInteractableKind =
+  | 'counter'
+  | 'shelf'
+  | 'shelfSlot'
+  | 'chest'
+  | 'door'
+  | 'npc'
+  | 'building';
 
 export interface WorldInteractable {
   id: string;
   kind: WorldInteractableKind;
   position: { x: number; y: number; z: number };
   radius: number;
+}
+
+export interface WorldShelfSlot {
+  slot: number;
+  shelf: number;
+  position: { x: number; y: number; z: number };
+  radius: number;
+}
+
+export interface WorldShopPoints {
+  spawn: { x: number; z: number };
+  doorOutside: { x: number; z: number };
+  doorThreshold: { x: number; z: number };
+  doorInside: { x: number; z: number };
+  counter: { x: number; z: number };
+  shelves: Array<{ x: number; z: number }>;
+  exit: { x: number; z: number };
 }
 
 export type BuildingMenuId = 'blacksmith' | 'mage_tower' | 'upgrades' | 'gate';
@@ -366,12 +390,20 @@ export interface WorldConfig {
     yaw: number;
     pitch?: number;
   };
+  shopSpawn?: {
+    position: { x: number; z: number };
+    yaw: number;
+    pitch?: number;
+  };
   walkable: WorldRect[];
   blockers: WorldRect[];
   interactables: WorldInteractable[];
   buildings?: WorldBuilding[];
   doors?: WorldDoor[];
   npcRoutes?: NpcRoute[];
+  shelfSlots?: WorldShelfSlot[];
+  shopSlotOrder?: number[];
+  shopPoints?: WorldShopPoints;
 }
 
 export interface NpcsConfig {
@@ -388,4 +420,7 @@ export interface NpcsConfig {
   yieldAfterSeconds: number;
   doorTriggerDistance: number;
   eyeHeight: number;
+  shopBrowseTime?: number;
+  shopCounterWaitMax?: number | null;
+  shopAvenuePassersby?: number;
 }
