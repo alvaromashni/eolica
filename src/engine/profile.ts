@@ -14,6 +14,7 @@ export interface ProfileState {
   defeatedBosses?: string[];
   runsCompleted?: number;
   runsLost?: number;
+  gameCompleted?: boolean;
   lastAppliedRunKey?: string;
 }
 
@@ -23,6 +24,7 @@ export interface RunResultSummary {
   equippedCardIds: string[];
   soldItemIds: string[];
   unlockedDungeonIds: string[];
+  gameCompletedNow?: boolean;
 }
 
 export interface ApplyRunOutput {
@@ -58,6 +60,17 @@ export function getDungeonLockReason(
   }
 }
 
+export function isGameCompleted(
+  profile: ProfileState,
+  config?: { finalDungeonId?: string },
+): boolean {
+  if (profile.gameCompleted === true) return true;
+  if (config?.finalDungeonId && (profile.defeatedBosses ?? []).includes(config.finalDungeonId)) {
+    return true;
+  }
+  return false;
+}
+
 export function cloneProfile(profile: ProfileState): ProfileState {
   const next: ProfileState = {
     deck: [...profile.deck],
@@ -82,6 +95,9 @@ export function cloneProfile(profile: ProfileState): ProfileState {
   }
   if (profile.runsLost !== undefined) {
     next.runsLost = profile.runsLost;
+  }
+  if (profile.gameCompleted !== undefined) {
+    next.gameCompleted = profile.gameCompleted;
   }
   if (profile.lastAppliedRunKey !== undefined) {
     next.lastAppliedRunKey = profile.lastAppliedRunKey;
@@ -113,7 +129,11 @@ export function applyRunResult(
   profile: ProfileState,
   run: RunState,
   decisions: readonly LootDecision[],
-  data: { itemsById: ReadonlyMap<string, Item>; dungeonsById?: ReadonlyMap<string, Dungeon> },
+  data: {
+    itemsById: ReadonlyMap<string, Item>;
+    dungeonsById?: ReadonlyMap<string, Dungeon>;
+    config?: Config;
+  },
 ): ApplyRunOutput {
   if (run.phase !== 'defeat' && run.phase !== 'victory') {
     throw new Error(`Resultado de run inválido para aplicar: fase "${run.phase}".`);
@@ -185,6 +205,13 @@ export function applyRunResult(
     defeatedBosses.push(run.dungeonId);
   }
 
+  const finalDungeonId = data.config?.finalDungeonId;
+  const wasCompleted = isGameCompleted(profile, data.config);
+  const completedNow =
+    finalDungeonId !== undefined && run.dungeonId === finalDungeonId && !wasCompleted;
+  const isNowCompleted =
+    wasCompleted || (finalDungeonId !== undefined && run.dungeonId === finalDungeonId);
+
   const nextProfile: ProfileState = {
     ...cloneProfile(profile),
     deck: nextDeck,
@@ -192,6 +219,7 @@ export function applyRunResult(
     stock: nextStock,
     defeatedBosses,
     runsCompleted: (profile.runsCompleted ?? 0) + 1,
+    ...(isNowCompleted ? { gameCompleted: true } : {}),
     lastAppliedRunKey: key,
   };
 
@@ -212,6 +240,7 @@ export function applyRunResult(
       equippedCardIds,
       soldItemIds,
       unlockedDungeonIds,
+      ...(completedNow ? { gameCompletedNow: true } : {}),
     },
   };
 }

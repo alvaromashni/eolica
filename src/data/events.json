@@ -61,5 +61,48 @@
         ]
       }
     ]
+  },
+  {
+    "id": "clareira_antiga",
+    "dungeon": "floresta_viva",
+    "title": "Clareira Antiga",
+    "description": "Um círculo de pedras cobertas de cinzas frias protege a clareira da névoa venenosa.",
+    "options": [
+      {
+        "label": "Repousar nas pedras (+20 HP)",
+        "effects": [
+          { "kind": "hp", "value": 20 }
+        ]
+      },
+      {
+        "label": "Recolher o manto de cinzas (-5 HP, recebe Manto de Cinzas)",
+        "effects": [
+          { "kind": "hp", "value": -5 },
+          { "kind": "addCard", "cardId": "manto_de_cinzas" }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "forja_subterranea",
+    "dungeon": "covil_do_dragao",
+    "title": "Forja Subterrânea",
+    "description": "O calor do magma alimenta uma bigorna abandonada pelos antigos guardiões do Covil.",
+    "options": [
+      {
+        "label": "Recolher cinzas temperadas (+18 HP, +45 ouro)",
+        "effects": [
+          { "kind": "hp", "value": 18 },
+          { "kind": "gold", "value": 45 }
+        ]
+      },
+      {
+        "label": "Forjar nas brasas (-8 HP, recebe Chuva de Brasas)",
+        "effects": [
+          { "kind": "hp", "value": -8 },
+          { "kind": "addCard", "cardId": "chuva_de_brasas" }
+        ]
+      }
+    ]
   }
 ]

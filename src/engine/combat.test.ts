@@ -885,4 +885,51 @@ describe('motor de combate', () => {
     expect(state.player.maxHp).toBe(65);
     expect(state.player.hp).toBe(62);
   });
+
+  it('efeito cleanse remove toda Queimadura e Veneno do jogador sem remover Força e emite status_cleansed', () => {
+    const baseData = createFixtureData({ player: { handSize: 1 } });
+    const cardsById = new Map(baseData.cardsById);
+    cardsById.set('purify', {
+      id: 'purify',
+      name: 'Purificar',
+      type: 'defense',
+      cost: 1,
+      rarity: 'uncommon',
+      target: 'self',
+      effects: [
+        { kind: 'block', value: 7 },
+        { kind: 'cleanse', value: 1 },
+      ],
+      source: 'shop',
+      description: 'Ganha 7 de bloqueio e remove Queimadura e Veneno.',
+    });
+    const data = { ...baseData, cardsById };
+
+    const { state: initial } = startCombat({
+      seed: 1,
+      deck: ['purify'],
+      enemyIds: ['dummy'],
+      playerHp: 50,
+      data,
+    });
+    const afflicted: CombatState = {
+      ...initial,
+      player: {
+        ...initial.player,
+        statuses: { poison: 4, burn: 5, weak: 1, strength: 2 },
+      },
+    };
+
+    const res = playCard(afflicted, findCardUid(afflicted, 'purify'), null, data);
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.state.player.block).toBe(7);
+    expect(res.state.player.statuses).toEqual({ poison: 0, burn: 0, weak: 1, strength: 2 });
+    expect(res.events).toContainEqual({
+      kind: 'status_cleansed',
+      target: { kind: 'player' },
+      removedBurn: 5,
+      removedPoison: 4,
+    });
+  });
 });

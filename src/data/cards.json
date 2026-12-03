@@ -245,5 +245,121 @@
     "effects": [{ "kind": "block", "value": 12 }, { "kind": "strength", "value": 2 }],
     "source": "item",
     "description": "Ganha 12 de bloqueio e 2 de Força."
+  },
+  {
+    "id": "manto_de_cinzas",
+    "name": "Manto de Cinzas",
+    "type": "defense",
+    "cost": 1,
+    "rarity": "uncommon",
+    "target": "self",
+    "effects": [{ "kind": "block", "value": 7 }, { "kind": "cleanse", "value": 1 }],
+    "source": "shop",
+    "description": "Ganha 7 de bloqueio e remove toda Queimadura e Veneno de você.",
+    "upgrade": {
+      "effects": [{ "kind": "block", "value": 10 }, { "kind": "cleanse", "value": 1 }],
+      "description": "Ganha 10 de bloqueio e remove toda Queimadura e Veneno de você."
+    }
+  },
+  {
+    "id": "bastiao_de_ferro",
+    "name": "Bastião de Ferro",
+    "type": "defense",
+    "cost": 2,
+    "rarity": "rare",
+    "target": "self",
+    "effects": [{ "kind": "block", "value": 16 }, { "kind": "strength", "value": 1 }],
+    "source": "shop",
+    "description": "Ganha 16 de bloqueio e 1 de Força.",
+    "upgrade": {
+      "effects": [{ "kind": "block", "value": 21 }, { "kind": "strength", "value": 1 }],
+      "description": "Ganha 21 de bloqueio e 1 de Força."
+    }
+  },
+  {
+    "id": "chuva_de_brasas",
+    "name": "Chuva de Brasas",
+    "type": "attack",
+    "cost": 2,
+    "rarity": "rare",
+    "target": "all_enemies",
+    "effects": [{ "kind": "damage", "value": 8 }, { "kind": "burn", "value": 3 }],
+    "source": "shop",
+    "description": "Causa 8 de dano e aplica 3 de Queimadura a todos os inimigos.",
+    "upgrade": {
+      "effects": [{ "kind": "damage", "value": 11 }, { "kind": "burn", "value": 4 }],
+      "description": "Causa 11 de dano e aplica 4 de Queimadura a todos os inimigos."
+    }
+  },
+  {
+    "id": "alento_arcano",
+    "name": "Alento Arcano",
+    "type": "skill",
+    "cost": 1,
+    "rarity": "uncommon",
+    "target": "self",
+    "effects": [{ "kind": "block", "value": 6 }, { "kind": "draw", "value": 2 }],
+    "source": "shop",
+    "description": "Ganha 6 de bloqueio e compra 2 cartas.",
+    "upgrade": {
+      "effects": [{ "kind": "block", "value": 9 }, { "kind": "draw", "value": 2 }],
+      "description": "Ganha 9 de bloqueio e compra 2 cartas."
+    }
+  },
+  {
+    "id": "escudo_ignifugo",
+    "name": "Escudo Ignífugo",
+    "type": "defense",
+    "cost": 1,
+    "rarity": "uncommon",
+    "target": "self",
+    "effects": [{ "kind": "block", "value": 10 }, { "kind": "cleanse", "value": 1 }],
+    "source": "item",
+    "description": "Ganha 10 de bloqueio e remove toda Queimadura e Veneno de você.",
+    "upgrade": {
+      "effects": [{ "kind": "block", "value": 14 }, { "kind": "cleanse", "value": 1 }],
+      "description": "Ganha 14 de bloqueio e remove toda Queimadura e Veneno de você."
+    }
+  },
+  {
+    "id": "chama_interior",
+    "name": "Chama Interior",
+    "type": "skill",
+    "cost": 1,
+    "rarity": "uncommon",
+    "target": "self",
+    "effects": [{ "kind": "cleanse", "value": 1 }, { "kind": "strength", "value": 2 }],
+    "source": "item",
+    "description": "Remove toda Queimadura e Veneno de você e ganha 2 de Força.",
+    "upgrade": {
+      "cost": 0,
+      "description": "Remove toda Queimadura e Veneno de você e ganha 2 de Força."
+    }
+  },
+  {
+    "id": "onda_de_chamas",
+    "name": "Onda de Chamas",
+    "type": "attack",
+    "cost": 2,
+    "rarity": "rare",
+    "target": "all_enemies",
+    "effects": [{ "kind": "damage", "value": 10 }, { "kind": "burn", "value": 4 }],
+    "source": "item",
+    "description": "Causa 10 de dano e aplica 4 de Queimadura a todos os inimigos.",
+    "upgrade": {
+      "effects": [{ "kind": "damage", "value": 14 }, { "kind": "burn", "value": 5 }],
+      "description": "Causa 14 de dano e aplica 5 de Queimadura a todos os inimigos."
+    }
+  },
+  {
+    "id": "furia_do_dragao",
+    "name": "Fúria do Dragão",
+    "type": "attack",
+    "cost": 2,
+    "rarity": "legendary",
+    "target": "enemy",
+    "effects": [{ "kind": "damage", "value": 20 }, { "kind": "burn", "value": 5 }, { "kind": "block", "value": 10 }],
+    "source": "item",
+    "description": "Causa 20 de dano, aplica 5 de Queimadura e ganha 10 de bloqueio."
   }
 ]

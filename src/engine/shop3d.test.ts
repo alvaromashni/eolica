@@ -206,6 +206,7 @@ describe('camada da loja 3D (shop3d)', () => {
         ...makeShop(77, [itemId], 3),
         customerQueue: [sc.customerId],
         currentCustomerId: sc.customerId,
+        activeEventId: null,
       };
       // Calcula teto determinístico para a mesma seed.
       const domPlaced = placeItem(base, itemId, SHOP_DATA).state;

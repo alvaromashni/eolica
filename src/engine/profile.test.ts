@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyRunResult, createProfile, getDungeonLockReason, isDungeonUnlocked } from './profile';
+import { applyRunResult, createProfile, getDungeonLockReason, isDungeonUnlocked, isGameCompleted } from './profile';
 import type { ProfileState } from './profile';
 import { generateDungeonMap } from './map';
 import type { RunState } from './run';
@@ -208,5 +208,33 @@ describe('perfil do jogador (profile)', () => {
     const profile = createProfile({ config: TEST_CONFIG });
     const restored = JSON.parse(JSON.stringify(profile)) as ProfileState;
     expect(restored).toEqual(profile);
+  });
+
+  it('vencer a dungeon final (finalDungeonId) marca gameCompleted uma vez só e mantém todas abertas', () => {
+    const finalConfig = { ...TEST_CONFIG, finalDungeonId: 'd2' };
+    const profile: ProfileState = {
+      ...createProfile({ config: finalConfig }),
+      defeatedBosses: ['d1'],
+    };
+    const finalRun = { ...makeFinishedRun('victory', 10), dungeonId: 'd2' };
+
+    const first = applyRunResult(profile, finalRun, ['sell', 'equip'], {
+      itemsById: ITEMS_BY_ID,
+      dungeonsById: DUNGEONS_BY_ID,
+      config: finalConfig,
+    });
+    expect(first.profile.gameCompleted).toBe(true);
+    expect(isGameCompleted(first.profile, finalConfig)).toBe(true);
+    expect(first.summary.gameCompletedNow).toBe(true);
+
+    // Vencer novamente não marca gameCompletedNow de novo.
+    const secondRun = { ...makeFinishedRun('victory', 11), dungeonId: 'd2' };
+    const second = applyRunResult(first.profile, secondRun, ['sell', 'equip'], {
+      itemsById: ITEMS_BY_ID,
+      dungeonsById: DUNGEONS_BY_ID,
+      config: finalConfig,
+    });
+    expect(second.profile.gameCompleted).toBe(true);
+    expect(second.summary.gameCompletedNow).toBeUndefined();
   });
 });

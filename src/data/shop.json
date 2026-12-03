@@ -34,6 +34,20 @@
       "text": "Itens do conjunto das relíquias da cripta estão em alta.",
       "modifier": 1.4,
       "filter": { "sets": ["reliquias_da_cripta"] }
+    },
+    {
+      "id": "jardim_encantado",
+      "name": "Jardim encantado",
+      "text": "Colecionadores buscam relíquias da Floresta Viva.",
+      "modifier": 1.5,
+      "filter": { "sets": ["reliquias_da_floresta"] }
+    },
+    {
+      "id": "tesouros_do_covil",
+      "name": "Tesouros do Covil",
+      "text": "As relíquias do Covil do Dragão alcançam preços recordes.",
+      "modifier": 1.6,
+      "filter": { "sets": ["reliquias_do_covil"] }
     }
   ]
 }

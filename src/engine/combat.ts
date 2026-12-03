@@ -64,6 +64,7 @@ export type CombatEvent =
   | { kind: 'block_gained'; target: CombatActorRef; value: number }
   | { kind: 'status_applied'; target: CombatActorRef; status: StatusKind; value: number }
   | { kind: 'status_tick'; target: CombatActorRef; status: 'poison' | 'burn'; value: number }
+  | { kind: 'status_cleansed'; target: CombatActorRef; removedBurn: number; removedPoison: number }
   | { kind: 'card_drawn'; cardUid: string; cardId: string; overflow: boolean }
   | { kind: 'enemy_died'; enemyIndex: number; enemyId: string }
   | { kind: 'reshuffle'; count: number }
@@ -438,6 +439,17 @@ export function playCard(
       events.push({ kind: 'block_gained', target: { kind: 'player' }, value: effect.value });
     } else if (effect.kind === 'draw') {
       drawCards(nextState, effect.value, data.config, rng, events);
+    } else if (effect.kind === 'cleanse') {
+      const removedBurn = nextState.player.statuses.burn;
+      const removedPoison = nextState.player.statuses.poison;
+      nextState.player.statuses.burn = 0;
+      nextState.player.statuses.poison = 0;
+      events.push({
+        kind: 'status_cleansed',
+        target: { kind: 'player' },
+        removedBurn,
+        removedPoison,
+      });
     } else {
       const status: StatusKind = effect.kind;
       if (cardDef.target === 'self') {

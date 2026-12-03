@@ -174,14 +174,13 @@ describe('pré-carregamento do mundo 3D (assetPreload)', () => {
     expect(res.loadedUrls).toEqual([]);
   });
 
-  it('usa a mesma URL exata que scene.ts (/models/ + customer.model) no THREE.Cache', async () => {
+  it('usa a mesma URL exata que characters.ts (/models/ + customer.model) no THREE.Cache', async () => {
     const fsName = 'node:fs';
     const fs = (await import(/* @vite-ignore */ fsName)) as {
       readFileSync(path: URL, encoding: 'utf8'): string;
     };
-    const sceneSource = fs.readFileSync(new URL('./scene.ts', import.meta.url), 'utf8');
-    expect(sceneSource).toContain("const MODEL_ROOT = '/models/';");
-    expect(sceneSource).toContain('loader.loadAsync(`${MODEL_ROOT}${fileName}`)');
+    const charactersSource = fs.readFileSync(new URL('./characters.ts', import.meta.url), 'utf8');
+    expect(charactersSource).toContain('loadAsync(`/models/characters-v3/npc_${id}.glb`)');
 
     const cache = createFakeCache();
     await preloadWorld3d({

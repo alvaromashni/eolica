@@ -6,7 +6,10 @@
       { "cardId": "adaga_envenenada", "price": 75 },
       { "cardId": "tocha", "price": 90 },
       { "cardId": "muralha_viva", "price": 95 },
-      { "cardId": "martelo_de_osso", "price": 110 }
+      { "cardId": "manto_de_cinzas", "price": 95 },
+      { "cardId": "martelo_de_osso", "price": 110 },
+      { "cardId": "bastiao_de_ferro", "price": 125 },
+      { "cardId": "chuva_de_brasas", "price": 130 }
     ],
     "upgradeCostByRarity": {
       "common": 50,
@@ -19,7 +22,8 @@
     "offers": [
       { "cardId": "foco", "price": 55 },
       { "cardId": "grito_de_guerra", "price": 80 },
-      { "cardId": "frasco_toxico", "price": 85 }
+      { "cardId": "frasco_toxico", "price": 85 },
+      { "cardId": "alento_arcano", "price": 90 }
     ],
     "removeCardCost": 45,
     "minDeckSize": 1

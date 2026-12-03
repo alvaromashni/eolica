@@ -267,4 +267,63 @@ describe('integridade dos dados JSON', () => {
       ),
     ).toThrow(/models\.json inválido/);
   });
+
+  it('cumpre contagens mínimas do MVP (T13), conjuntos com >= 2 itens, eventos por dungeon e cadeia Cripta -> Floresta -> Covil sem ciclo', () => {
+    expect(cards.length).toBeGreaterThanOrEqual(24);
+    const bosses = enemies.filter((e) => e.tier === 'boss');
+    const nonBosses = enemies.filter((e) => e.tier !== 'boss');
+    expect(bosses.length).toBe(3);
+    expect(nonBosses.length).toBeGreaterThanOrEqual(8);
+
+    expect(items.length).toBeGreaterThanOrEqual(20);
+    const convertibles = items.filter((i) => i.cardId !== null);
+    expect(convertibles.length).toBeGreaterThanOrEqual(10);
+
+    expect(dungeons.length).toBe(3);
+    for (const dungeon of dungeons) {
+      const dungeonEvents = events.filter((e) => e.dungeon === dungeon.id);
+      expect(dungeonEvents.length, `Dungeon "${dungeon.id}" precisa de >= 1 evento`).toBeGreaterThanOrEqual(1);
+    }
+
+    // Todo conjunto (set) tem pelo menos 2 itens.
+    const setCounts = new Map<string, number>();
+    for (const item of items) {
+      if (item.set !== null) {
+        setCounts.set(item.set, (setCounts.get(item.set) ?? 0) + 1);
+      }
+    }
+    for (const [setName, count] of setCounts.entries()) {
+      expect(count, `Conjunto "${setName}" precisa de >= 2 itens`).toBeGreaterThanOrEqual(2);
+    }
+
+    // Cadeia de desbloqueio: cripta (null) -> floresta_viva -> covil_do_dragao, sem ciclo.
+    expect(dungeonsById.get('cripta')?.unlock).toBeNull();
+    expect(dungeonsById.get('floresta_viva')?.unlock).toEqual({
+      kind: 'bossDefeated',
+      dungeonId: 'cripta',
+    });
+    expect(dungeonsById.get('covil_do_dragao')?.unlock).toEqual({
+      kind: 'bossDefeated',
+      dungeonId: 'floresta_viva',
+    });
+    expect(config.finalDungeonId).toBe('covil_do_dragao');
+
+    // Sem ciclo na cadeia de unlock.
+    for (const dungeon of dungeons) {
+      const visited = new Set<string>();
+      let cursor: typeof dungeon | undefined = dungeon;
+      while (cursor && cursor.unlock !== null) {
+        expect(visited.has(cursor.id), `Ciclo de desbloqueio detectado em "${cursor.id}"`).toBe(false);
+        visited.add(cursor.id);
+        cursor = dungeonsById.get(cursor.unlock.dungeonId);
+      }
+    }
+
+    // Covil do Dragão é determinístico por seed.
+    const covil = dungeonsById.get('covil_do_dragao')!;
+    expect(generateDungeonMap(42, covil)).toEqual(generateDungeonMap(42, covil));
+    expect(startRun(42, 'covil_do_dragao', gameData)).toEqual(
+      startRun(42, 'covil_do_dragao', gameData),
+    );
+  });
 });
