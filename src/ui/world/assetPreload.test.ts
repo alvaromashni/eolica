@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { loadCharacter, type CharacterId } from './characters';
 import { customers, modelsManifest } from '../../data';
 import type { ModelsManifest } from '../../engine/types';
 import { preloadWorld3d } from './assetPreload';
@@ -174,15 +176,7 @@ describe('pré-carregamento do mundo 3D (assetPreload)', () => {
     expect(res.loadedUrls).toEqual([]);
   });
 
-  it('usa a mesma URL exata que scene.ts (/models/ + customer.model) no THREE.Cache', async () => {
-    const fsName = 'node:fs';
-    const fs = (await import(/* @vite-ignore */ fsName)) as {
-      readFileSync(path: URL, encoding: 'utf8'): string;
-    };
-    const sceneSource = fs.readFileSync(new URL('./scene.ts', import.meta.url), 'utf8');
-    expect(sceneSource).toContain("const MODEL_ROOT = '/models/';");
-    expect(sceneSource).toContain('loader.loadAsync(`${MODEL_ROOT}${fileName}`)');
-
+  it('pr�-carrega a mesma URL usada pelo GLTFLoader dos personagens', async () => {
     const cache = createFakeCache();
     await preloadWorld3d({
       manifest: modelsManifest,
@@ -191,9 +185,16 @@ describe('pré-carregamento do mundo 3D (assetPreload)', () => {
       fetchModel: async () => new ArrayBuffer(32),
     });
 
-    for (const customer of customers) {
-      const exactUrl = `/models/${customer.model}`;
-      expect(cache.entries.get(exactUrl)).toBeInstanceOf(ArrayBuffer);
+    const load = vi.spyOn(GLTFLoader.prototype, 'loadAsync').mockResolvedValue({} as never);
+    try {
+      for (const customer of customers) {
+        const exactUrl = `/models/${customer.model}`;
+        await loadCharacter(customer.id as CharacterId);
+        expect(load).toHaveBeenLastCalledWith(exactUrl);
+        expect(cache.entries.get(exactUrl)).toBeInstanceOf(ArrayBuffer);
+      }
+    } finally {
+      load.mockRestore();
     }
   });
 });
