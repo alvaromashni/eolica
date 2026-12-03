@@ -1,17 +1,17 @@
+import { isCardUpgradable, isCardUpgraded, upgradeCardInDeck } from './cards';
 import { startRun } from './run';
 import type { RunState } from './run';
-import { cloneProfile } from './profile';
+import { cloneProfile, getDungeonLockReason, isDungeonUnlocked } from './profile';
 import type { ProfileState, RunResultSummary } from './profile';
 import type { ShopResult } from './shop';
 import type {
   Card,
-  CityConfig,
   CityData,
-  CityDungeonUnlock,
   CityUpgrade,
   CityUpgradeLevel,
-  Dungeon,
 } from './types';
+
+export { getDungeonLockReason, isDungeonUnlocked };
 
 export type CityMenu = 'blacksmith' | 'mage_tower' | 'upgrades' | 'gate';
 export type CityScreen = 'city' | CityMenu;
@@ -21,6 +21,7 @@ export interface CityState {
   openMenu: CityMenu | null;
   lastRunSummary: RunResultSummary | null;
   lastShopResult: Pick<ShopResult, 'goldEarned' | 'soldItemIds'> | null;
+  newlyUnlockedDungeons: string[];
 }
 
 export interface CityViewState {
@@ -35,11 +36,13 @@ export type CityFailureReason =
   | 'not_enough_gold'
   | 'card_not_in_deck'
   | 'minimum_deck_size'
+  | 'invalid_index'
+  | 'already_upgraded'
+  | 'not_upgradable'
   | 'unknown_upgrade'
   | 'upgrade_maxed'
   | 'unknown_dungeon'
   | 'dungeon_locked'
-  | 'already_unlocked'
   | 'invalid_city_data';
 
 export type CityActionResult =
@@ -59,6 +62,7 @@ function cloneCity(city: CityState): CityState {
           ...city.lastRunSummary,
           equippedCardIds: [...city.lastRunSummary.equippedCardIds],
           soldItemIds: [...city.lastRunSummary.soldItemIds],
+          unlockedDungeonIds: [...city.lastRunSummary.unlockedDungeonIds],
         }
       : null,
     lastShopResult: city.lastShopResult
@@ -67,6 +71,7 @@ function cloneCity(city: CityState): CityState {
           soldItemIds: [...city.lastShopResult.soldItemIds],
         }
       : null,
+    newlyUnlockedDungeons: [...city.newlyUnlockedDungeons],
   };
 }
 
@@ -112,20 +117,13 @@ function nextUpgrade(
     .find((candidate) => candidate.level > level);
 }
 
-function dungeonUnlock(
-  dungeon: Dungeon,
-  config: CityConfig,
-): CityDungeonUnlock | undefined {
-  if (dungeon.unlock === null) return undefined;
-  return config.dungeonUnlocks[dungeon.unlock] ?? config.dungeonUnlocks[dungeon.id];
-}
-
 export function createCityState(): CityState {
   return {
     screen: 'city',
     openMenu: null,
     lastRunSummary: null,
     lastShopResult: null,
+    newlyUnlockedDungeons: [],
   };
 }
 
@@ -134,32 +132,49 @@ export function recordRunSummary(
   summary: RunResultSummary,
   shopResult: Pick<ShopResult, 'goldEarned' | 'soldItemIds'> | null = null,
 ): CityState {
+  const next = cloneCity(city);
+  const newlyUnlocked = [...next.newlyUnlockedDungeons];
+  for (const id of summary.unlockedDungeonIds) {
+    if (!newlyUnlocked.includes(id)) {
+      newlyUnlocked.push(id);
+    }
+  }
   return {
-    ...cloneCity(city),
+    ...next,
     screen: 'city',
     openMenu: null,
     lastRunSummary: {
       ...summary,
       equippedCardIds: [...summary.equippedCardIds],
       soldItemIds: [...summary.soldItemIds],
+      unlockedDungeonIds: [...summary.unlockedDungeonIds],
     },
     lastShopResult: shopResult
       ? { goldEarned: shopResult.goldEarned, soldItemIds: [...shopResult.soldItemIds] }
       : null,
+    newlyUnlockedDungeons: newlyUnlocked,
   };
 }
 
 export function openCityMenu(city: CityState, menu: CityMenu): CityState {
+  const next = cloneCity(city);
+  if (city.openMenu === 'gate' && menu !== 'gate') {
+    next.newlyUnlockedDungeons = [];
+  }
   return {
-    ...cloneCity(city),
+    ...next,
     screen: menu,
     openMenu: menu,
   };
 }
 
 export function closeCityMenu(city: CityState): CityState {
+  const next = cloneCity(city);
+  if (city.openMenu === 'gate') {
+    next.newlyUnlockedDungeons = [];
+  }
   return {
-    ...cloneCity(city),
+    ...next,
     screen: 'city',
     openMenu: null,
   };
@@ -181,6 +196,45 @@ export function buyBlacksmithCard(
   const next = cloneProfile(profile);
   next.gold -= offer.price;
   next.deck.push(card.id);
+  return { ok: true, state: view(next, city) };
+}
+
+export function getBlacksmithUpgradeCost(
+  card: Card,
+  data: Pick<CityData, 'city'>,
+): number | null {
+  if (!isCardUpgradable(card)) return null;
+  const cost = data.city.blacksmith.upgradeCostByRarity[card.rarity];
+  if (!Number.isFinite(cost) || cost < 0) return null;
+  return cost;
+}
+
+export function upgradeBlacksmithCard(
+  profile: ProfileState,
+  city: CityState,
+  deckIndex: number,
+  data: CityData,
+): CityActionResult {
+  if (city.openMenu !== 'blacksmith') return fail(profile, city, 'wrong_phase');
+  if (!Number.isInteger(deckIndex) || deckIndex < 0 || deckIndex >= profile.deck.length) {
+    return fail(profile, city, 'invalid_index');
+  }
+  const cardId = profile.deck[deckIndex]!;
+  const card = data.cardsById.get(cardId);
+  if (!card) return fail(profile, city, 'unknown_card');
+  if (isCardUpgraded(card)) return fail(profile, city, 'already_upgraded');
+  if (!isCardUpgradable(card)) return fail(profile, city, 'not_upgradable');
+
+  const cost = getBlacksmithUpgradeCost(card, data);
+  if (cost === null) return fail(profile, city, 'invalid_city_data');
+  if (profile.gold < cost) return fail(profile, city, 'not_enough_gold');
+
+  const upgraded = upgradeCardInDeck(profile.deck, deckIndex, data);
+  if (!upgraded.ok) return fail(profile, city, upgraded.reason);
+
+  const next = cloneProfile(profile);
+  next.gold -= cost;
+  next.deck = upgraded.deck;
   return { ok: true, state: view(next, city) };
 }
 
@@ -249,33 +303,6 @@ export function buyCityUpgrade(
   return { ok: true, state: view(next, city) };
 }
 
-export function isDungeonUnlocked(
-  profile: ProfileState,
-  dungeon: Dungeon,
-): boolean {
-  return dungeon.unlock === null || (profile.unlockedDungeons ?? []).includes(dungeon.id);
-}
-
-export function unlockDungeon(
-  profile: ProfileState,
-  city: CityState,
-  dungeonId: string,
-  data: CityData,
-): CityActionResult {
-  if (city.openMenu !== 'gate') return fail(profile, city, 'wrong_phase');
-  const dungeon = data.dungeonsById.get(dungeonId);
-  if (!dungeon) return fail(profile, city, 'unknown_dungeon');
-  if (isDungeonUnlocked(profile, dungeon)) return fail(profile, city, 'already_unlocked');
-  const unlock = dungeonUnlock(dungeon, data.city);
-  if (!unlock) return fail(profile, city, 'invalid_city_data');
-  if (profile.gold < unlock.cost) return fail(profile, city, 'not_enough_gold');
-
-  const next = cloneProfile(profile);
-  next.gold -= unlock.cost;
-  next.unlockedDungeons = [...(next.unlockedDungeons ?? []), dungeon.id];
-  return { ok: true, state: view(next, city) };
-}
-
 export function startDungeonRun(
   profile: ProfileState,
   city: CityState,
@@ -309,7 +336,12 @@ export function validateCityData(data: CityData): void {
     ...data.city.mageTower.offers.map((offer) => offer.cardId),
   ];
   for (const cardId of offerIds) {
-    if (!data.cardsById.has(cardId)) errors.push(`Oferta referencia carta inexistente "${cardId}".`);
+    const card = data.cardsById.get(cardId);
+    if (!card) {
+      errors.push(`Oferta referencia carta inexistente "${cardId}".`);
+    } else if (isCardUpgraded(card)) {
+      errors.push(`Oferta não pode vender carta melhorada "${cardId}".`);
+    }
   }
   for (const offer of [
     ...data.city.blacksmith.offers,
@@ -326,6 +358,12 @@ export function validateCityData(data: CityData): void {
   for (const offer of data.city.mageTower.offers) {
     const card = data.cardsById.get(offer.cardId);
     if (card && card.type !== 'skill') errors.push(`A Torre do mago só pode vender habilidades, não "${offer.cardId}".`);
+  }
+  for (const rarity of data.config.rarities) {
+    const cost = data.city.blacksmith.upgradeCostByRarity[rarity];
+    if (!Number.isFinite(cost) || cost < 0) {
+      errors.push(`Preço de melhoria inválido para a raridade "${rarity}".`);
+    }
   }
   if (
     !Number.isFinite(data.city.mageTower.removeCardCost) ||
@@ -344,8 +382,16 @@ export function validateCityData(data: CityData): void {
     }
   }
   for (const dungeon of data.dungeonsById.values()) {
-    if (dungeon.unlock !== null && !dungeonUnlock(dungeon, data.city)) {
-      errors.push(`Dungeon "${dungeon.id}" não possui desbloqueio configurado.`);
+    if (dungeon.unlock !== null) {
+      switch (dungeon.unlock.kind) {
+        case 'bossDefeated':
+          if (!data.dungeonsById.has(dungeon.unlock.dungeonId)) {
+            errors.push(
+              `Dungeon "${dungeon.id}" exige chefe de dungeon inexistente "${dungeon.unlock.dungeonId}".`,
+            );
+          }
+          break;
+      }
     }
   }
   if (errors.length > 0) throw new Error(`Dados da cidade inválidos:\n${errors.join('\n')}`);
@@ -363,13 +409,6 @@ export function getNextCityUpgrade(
   upgrade: CityUpgrade,
 ): CityUpgradeLevel | null {
   return nextUpgrade(profile, upgrade) ?? null;
-}
-
-export function getDungeonUnlockCost(
-  dungeon: Dungeon,
-  data: CityData,
-): number | null {
-  return dungeonUnlock(dungeon, data.city)?.cost ?? null;
 }
 
 export function getCard(data: CityData, cardId: string): Card | undefined {

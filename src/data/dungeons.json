@@ -20,5 +20,31 @@
     "campfireHealPercent": 0.25,
     "cardRewardCount": 3,
     "unlock": null
+  },
+  {
+    "id": "floresta_viva",
+    "name": "Floresta Viva",
+    "floors": { "min": 6, "max": 8 },
+    "nodesPerFloor": { "min": 2, "max": 3 },
+    "nodeWeights": { "combat": 5, "elite": 1, "chest": 1, "event": 1, "campfire": 1 },
+    "encounters": {
+      "combat": [
+        ["broto_venenoso", "broto_venenoso"],
+        ["casca_dura", "broto_venenoso"],
+        ["espinheiro_bravo"]
+      ],
+      "elite": [["ent_guardiao"]],
+      "boss": ["mae_raiz"]
+    },
+    "drops": {
+      "combat": { "chance": 0.45, "rarities": ["common", "uncommon"] },
+      "elite": { "chance": 1.0, "rarities": ["uncommon", "rare"] },
+      "chest": { "chance": 1.0, "rarities": ["common", "uncommon", "rare"] },
+      "boss": { "itemId": "coracao_da_mae_raiz" }
+    },
+    "chestGold": { "min": 40, "max": 65 },
+    "campfireHealPercent": 0.25,
+    "cardRewardCount": 3,
+    "unlock": { "kind": "bossDefeated", "dungeonId": "cripta" }
   }
 ]

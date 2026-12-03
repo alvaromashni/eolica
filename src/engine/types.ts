@@ -15,6 +15,12 @@ export interface Effect {
   value: number;
 }
 
+export interface CardUpgrade {
+  cost?: number;
+  effects?: Effect[];
+  description: string;
+}
+
 export interface Card {
   id: string;
   name: string;
@@ -25,6 +31,9 @@ export interface Card {
   effects: Effect[];
   source: CardSource;
   description: string;
+  upgrade?: CardUpgrade;
+  upgraded?: boolean;
+  baseId?: string;
 }
 
 export type EnemyPattern = 'cycle' | 'random';
@@ -104,6 +113,11 @@ export interface DungeonDrops {
   boss: { itemId: string };
 }
 
+export type DungeonUnlockCondition = {
+  kind: 'bossDefeated';
+  dungeonId: string;
+};
+
 export interface Dungeon {
   id: string;
   name: string;
@@ -119,7 +133,7 @@ export interface Dungeon {
   chestGold: { min: number; max: number };
   campfireHealPercent: number;
   cardRewardCount: number;
-  unlock: string | null;
+  unlock: DungeonUnlockCondition | null;
 }
 
 export type EventEffect =
@@ -136,6 +150,7 @@ export interface EventOption {
 
 export interface DungeonEvent {
   id: string;
+  dungeon: string;
   title: string;
   description: string;
   options: EventOption[];
@@ -256,13 +271,10 @@ export interface CityUpgrade {
   levels: CityUpgradeLevel[];
 }
 
-export interface CityDungeonUnlock {
-  cost: number;
-}
-
 export interface CityConfig {
   blacksmith: {
     offers: CityCardOffer[];
+    upgradeCostByRarity: Record<Rarity, number>;
   };
   mageTower: {
     offers: CityCardOffer[];
@@ -270,7 +282,6 @@ export interface CityConfig {
     minDeckSize: number;
   };
   upgrades: CityUpgrade[];
-  dungeonUnlocks: Record<string, CityDungeonUnlock>;
 }
 
 export interface CityData extends RunData {

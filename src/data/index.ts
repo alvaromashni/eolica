@@ -1,3 +1,4 @@
+import { buildCardsMap } from '../engine/cards';
 import type {
   Card,
   CityConfig,
@@ -33,9 +34,7 @@ export const shop: ShopConfig = shopJson as ShopConfig;
 export const city: CityConfig = cityJson as CityConfig;
 export const saveConfig: SaveConfig = saveJson as SaveConfig;
 
-export const cardsById: ReadonlyMap<string, Card> = new Map(
-  cards.map((card) => [card.id, card]),
-);
+export const cardsById: ReadonlyMap<string, Card> = buildCardsMap(cards);
 
 export const enemiesById: ReadonlyMap<string, Enemy> = new Map(
   enemies.map((enemy) => [enemy.id, enemy]),
@@ -48,6 +47,27 @@ export const itemsById: ReadonlyMap<string, Item> = new Map(
 export const dungeonsById: ReadonlyMap<string, Dungeon> = new Map(
   dungeons.map((dungeon) => [dungeon.id, dungeon]),
 );
+
+export function validateDungeonUnlocks(
+  dungeonList: readonly Dungeon[],
+  dungeonMap: ReadonlyMap<string, Dungeon>,
+): void {
+  for (const dungeon of dungeonList) {
+    if (dungeon.unlock !== null) {
+      switch (dungeon.unlock.kind) {
+        case 'bossDefeated':
+          if (!dungeonMap.has(dungeon.unlock.dungeonId)) {
+            throw new Error(
+              `Dungeon "${dungeon.id}" exige chefe de dungeon inexistente "${dungeon.unlock.dungeonId}".`,
+            );
+          }
+          break;
+      }
+    }
+  }
+}
+
+validateDungeonUnlocks(dungeons, dungeonsById);
 
 export const eventsById: ReadonlyMap<string, DungeonEvent> = new Map(
   events.map((event) => [event.id, event]),

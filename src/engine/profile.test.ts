@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyRunResult, createProfile } from './profile';
+import { applyRunResult, createProfile, getDungeonLockReason, isDungeonUnlocked } from './profile';
 import type { ProfileState } from './profile';
 import { generateDungeonMap } from './map';
 import type { RunState } from './run';
@@ -17,7 +17,7 @@ const TEST_CONFIG: Config = {
   },
 };
 
-const TEST_DUNGEON: Dungeon = {
+const CRIPTA: Dungeon = {
   id: 'd1',
   name: 'Cripta',
   floors: { min: 6, max: 6 },
@@ -35,6 +35,18 @@ const TEST_DUNGEON: Dungeon = {
   cardRewardCount: 3,
   unlock: null,
 };
+
+const FLORESTA: Dungeon = {
+  ...CRIPTA,
+  id: 'd2',
+  name: 'Floresta Viva',
+  unlock: { kind: 'bossDefeated', dungeonId: 'd1' },
+};
+
+const DUNGEONS_BY_ID: ReadonlyMap<string, Dungeon> = new Map([
+  [CRIPTA.id, CRIPTA],
+  [FLORESTA.id, FLORESTA],
+]);
 
 const ITEMS_BY_ID: ReadonlyMap<string, Item> = new Map([
   [
@@ -67,12 +79,12 @@ const ITEMS_BY_ID: ReadonlyMap<string, Item> = new Map([
   ],
 ]);
 
-function makeFinishedRun(phase: 'victory' | 'defeat'): RunState {
+function makeFinishedRun(phase: 'victory' | 'defeat', seed = 1): RunState {
   return {
-    seed: 1,
+    seed,
     dungeonId: 'd1',
-    rngState: 123,
-    map: generateDungeonMap(1, TEST_DUNGEON),
+    rngState: 123 + seed,
+    map: generateDungeonMap(seed, CRIPTA),
     currentNodeId: 'f6_c0',
     completedNodeIds: ['f0_c0'],
     hp: phase === 'victory' ? 40 : 0,
@@ -90,43 +102,78 @@ function makeFinishedRun(phase: 'victory' | 'defeat'): RunState {
 }
 
 describe('perfil do jogador (profile)', () => {
-  it('createProfile inicializa com startingDeck, ouro 0, estoque vazio e startSlots', () => {
+  it('createProfile inicializa com startingDeck, ouro 0, estoque vazio, startSlots e contadores zerados', () => {
     const profile = createProfile({ config: TEST_CONFIG });
     expect(profile).toEqual({
       deck: ['golpe', 'defesa'],
       gold: 0,
       stock: [],
       backpackSlots: 6,
+      defeatedBosses: [],
+      runsCompleted: 0,
+      runsLost: 0,
     });
   });
 
-  it('applyRunResult na vitória atualiza baralho (com recompensas + equipados), estoque e ouro', () => {
+  it('applyRunResult na vitória atualiza baralho, estoque, ouro, defeatedBosses, runsCompleted e libera a próxima dungeon', () => {
     const profile: ProfileState = {
       ...createProfile({ config: TEST_CONFIG }),
       gold: 50,
       stock: ['item_antigo'],
     };
-    const run = makeFinishedRun('victory');
+    expect(isDungeonUnlocked(profile, FLORESTA)).toBe(false);
+    expect(getDungeonLockReason(profile, FLORESTA, { dungeonsById: DUNGEONS_BY_ID })).toBe(
+      'Derrote o chefe da Cripta',
+    );
 
+    const run = makeFinishedRun('victory', 1);
     const { profile: next, summary } = applyRunResult(
       profile,
       run,
       ['sell', 'equip'],
-      { itemsById: ITEMS_BY_ID },
+      { itemsById: ITEMS_BY_ID, dungeonsById: DUNGEONS_BY_ID },
     );
 
     expect(next.deck).toEqual(['golpe', 'defesa', 'carta_recompensa', 'decreto_real']);
     expect(next.stock).toEqual(['item_antigo', 'pocao']);
     expect(next.gold).toBe(125);
+    expect(next.defeatedBosses).toEqual(['d1']);
+    expect(next.runsCompleted).toBe(1);
+    expect(next.runsLost).toBe(0);
+    expect(isDungeonUnlocked(next, FLORESTA)).toBe(true);
     expect(summary).toEqual({
       outcome: 'victory',
       goldEarned: 75,
       equippedCardIds: ['decreto_real'],
       soldItemIds: ['pocao'],
+      unlockedDungeonIds: ['d2'],
     });
+
+    // Aplicar o mesmo resultado duas vezes não duplica nada.
+    const duplicate = applyRunResult(
+      next,
+      run,
+      ['sell', 'equip'],
+      { itemsById: ITEMS_BY_ID, dungeonsById: DUNGEONS_BY_ID },
+    );
+    expect(duplicate.profile).toEqual(next);
+    expect(duplicate.summary.unlockedDungeonIds).toEqual([]);
+    expect(duplicate.summary.goldEarned).toBe(0);
+
+    // Vencer a mesma dungeon numa nova run não duplica defeatedBosses nem unlockedDungeonIds.
+    const secondRun = makeFinishedRun('victory', 2);
+    const second = applyRunResult(
+      next,
+      secondRun,
+      ['sell', 'equip'],
+      { itemsById: ITEMS_BY_ID, dungeonsById: DUNGEONS_BY_ID },
+    );
+    expect(second.profile.defeatedBosses).toEqual(['d1']);
+    expect(second.profile.runsCompleted).toBe(2);
+    expect(second.summary.unlockedDungeonIds).toEqual([]);
   });
 
-  it('applyRunResult na derrota mantém baralho e estoque do perfil, perde mochila e soma ouro', () => {
+  it('applyRunResult na derrota mantém baralho e estoque do perfil, soma runsLost e não libera dungeon', () => {
     const profile: ProfileState = {
       ...createProfile({ config: TEST_CONFIG }),
       gold: 20,
@@ -138,17 +185,22 @@ describe('perfil do jogador (profile)', () => {
       profile,
       run,
       [],
-      { itemsById: ITEMS_BY_ID },
+      { itemsById: ITEMS_BY_ID, dungeonsById: DUNGEONS_BY_ID },
     );
 
     expect(next.deck).toEqual(['golpe', 'defesa']);
     expect(next.stock).toEqual(['item_antigo']);
     expect(next.gold).toBe(95);
+    expect(next.defeatedBosses).toEqual([]);
+    expect(next.runsCompleted).toBe(0);
+    expect(next.runsLost).toBe(1);
+    expect(isDungeonUnlocked(next, FLORESTA)).toBe(false);
     expect(summary).toEqual({
       outcome: 'defeat',
       goldEarned: 75,
       equippedCardIds: [],
       soldItemIds: [],
+      unlockedDungeonIds: [],
     });
   });
 

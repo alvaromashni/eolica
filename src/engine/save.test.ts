@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { createCityState, openCityMenu } from './city';
+import { buildCardsMap } from './cards';
+import { createCityState, isDungeonUnlocked, openCityMenu, recordRunSummary } from './city';
 import { playCard } from './combat';
 import { createProfile } from './profile';
 import { enterNode, startRun, updateRunCombat } from './run';
 import { serializeSave, restoreSave } from './save';
 import { startShop } from './shop';
-import type { CityData, Config, Dungeon, ShopConfig, ShopData } from './types';
+import type { Card, CityData, Config, Dungeon, ShopConfig, ShopData } from './types';
 
-const SAVE_CONFIG = { key: 'fixture-save', version: 1 };
+const SAVE_CONFIG = { key: 'fixture-save', version: 2 };
 
 function makeData(): CityData & ShopData {
   const config: Config = {
@@ -21,13 +22,33 @@ function makeData(): CityData & ShopData {
       burn: { decayPerTurn: 1 },
     },
   };
-  const dungeon: Dungeon = {
+  const d1: Dungeon = {
     id: 'd1', name: 'Cripta', floors: { min: 1, max: 1 }, nodesPerFloor: { min: 1, max: 1 },
     nodeWeights: { combat: 1, elite: 0, chest: 0, event: 0, campfire: 0 },
     encounters: { combat: [['e1']], elite: [['e1']], boss: ['e1'] },
     drops: { combat: { chance: 0, rarities: ['common'] }, elite: { chance: 0, rarities: ['common'] }, chest: { chance: 0, rarities: ['common'] }, boss: { itemId: 'item' } },
     chestGold: { min: 1, max: 1 }, campfireHealPercent: 0.25, cardRewardCount: 1, unlock: null,
   };
+  const d2: Dungeon = {
+    ...d1,
+    id: 'd2',
+    name: 'Floresta Viva',
+    unlock: { kind: 'bossDefeated', dungeonId: 'd1' },
+  };
+  const baseCards: Card[] = [
+    {
+      id: 'golpe',
+      name: 'Golpe',
+      type: 'attack',
+      cost: 1,
+      rarity: 'common',
+      target: 'enemy',
+      effects: [{ kind: 'damage', value: 6 }],
+      source: 'starter',
+      description: 'Dano.',
+      upgrade: { effects: [{ kind: 'damage', value: 9 }], description: 'Dano+.' },
+    },
+  ];
   const shop: ShopConfig = {
     showcaseSize: 2,
     priceRange: { minMultiplier: 0.5, maxMultiplier: 2, step: 5 },
@@ -41,11 +62,19 @@ function makeData(): CityData & ShopData {
   const customer = { id: 'cliente', name: 'Cliente', priceMultiplier: 1, accepts: {}, haggles: false } as const;
   return {
     config,
-    cardsById: new Map([['golpe', { id: 'golpe', name: 'Golpe', type: 'attack', cost: 1, rarity: 'common', target: 'enemy', effects: [{ kind: 'damage', value: 1 }], source: 'starter', description: 'Dano.' }]]),
+    cardsById: buildCardsMap(baseCards),
     enemiesById: new Map([['e1', { id: 'e1', name: 'Inimigo', hp: 10, dungeon: 'd1', tier: 'normal', pattern: 'cycle', intents: [{ kind: 'attack', value: 1 }], gold: { min: 1, max: 1 } }]]),
     itemsById: new Map([['item', { id: 'item', name: 'Item', dungeon: 'd1', rarity: 'common', baseValue: 10, tags: [], set: null, cardId: null, description: 'Item.' }]]),
-    dungeonsById: new Map<string, Dungeon>([['d1', dungeon]]), events: [],
-    city: { blacksmith: { offers: [] }, mageTower: { offers: [], removeCardCost: 1, minDeckSize: 1 }, upgrades: [], dungeonUnlocks: {} },
+    dungeonsById: new Map<string, Dungeon>([['d1', d1], ['d2', d2]]),
+    events: [],
+    city: {
+      blacksmith: {
+        offers: [],
+        upgradeCostByRarity: { common: 50, uncommon: 80, rare: 120, legendary: 180 },
+      },
+      mageTower: { offers: [], removeCardCost: 1, minDeckSize: 1 },
+      upgrades: [],
+    },
     customers: [customer],
     shop,
   };
@@ -53,8 +82,23 @@ function makeData(): CityData & ShopData {
 
 function makeSnapshot() {
   const data = makeData();
-  const profile = { ...createProfile(data), gold: 9, stock: ['item'] };
-  const city = openCityMenu(createCityState(), 'gate');
+  const profile = {
+    ...createProfile(data),
+    deck: ['golpe+', 'golpe'],
+    gold: 9,
+    stock: ['item'],
+    defeatedBosses: ['d1'],
+    runsCompleted: 2,
+    runsLost: 1,
+  };
+  const cityWithNotice = recordRunSummary(createCityState(), {
+    outcome: 'victory',
+    goldEarned: 15,
+    equippedCardIds: [],
+    soldItemIds: ['item'],
+    unlockedDungeonIds: ['d2'],
+  });
+  const city = openCityMenu(cityWithNotice, 'gate');
   const run = startRun(77, 'd1', data, profile);
   const shop = startShop(12, profile, data);
   return { data, snapshot: { profile, city, shop, run } };
@@ -65,62 +109,102 @@ describe('save versionado', () => {
     return result.ok ? undefined : result.reason;
   }
 
-  it('faz round-trip do perfil, cidade, loja e run', () => {
+  it('faz round-trip v2 com defeatedBosses, contadores, newlyUnlockedDungeons e cartas +', () => {
     const { data, snapshot } = makeSnapshot();
     const raw = serializeSave(snapshot, data, SAVE_CONFIG);
     const restored = restoreSave(raw, data, SAVE_CONFIG);
     expect(restored.ok).toBe(true);
     if (!restored.ok) return;
     expect(restored.snapshot).toEqual(snapshot);
-    expect(restored.envelope.version).toBe(SAVE_CONFIG.version);
+    expect(restored.envelope.version).toBe(2);
+    expect(restored.snapshot.profile.defeatedBosses).toEqual(['d1']);
+    expect(restored.snapshot.profile.runsCompleted).toBe(2);
+    expect(restored.snapshot.profile.runsLost).toBe(1);
+    expect(restored.snapshot.city.newlyUnlockedDungeons).toEqual(['d2']);
   });
 
   it('exige versão inteira conhecida e rejeita JSON inválido', () => {
     const { data, snapshot } = makeSnapshot();
     const raw = serializeSave(snapshot, data, SAVE_CONFIG);
-    expect(reasonOf(restoreSave(raw.replace('{"version":1,', '{'), data, SAVE_CONFIG))).toBe('missing_version');
-    expect(reasonOf(restoreSave(raw.replace('"version":1', '"version":9'), data, SAVE_CONFIG))).toBe('unknown_version');
+    expect(reasonOf(restoreSave(raw.replace('{"version":2,', '{'), data, SAVE_CONFIG))).toBe('missing_version');
+    expect(reasonOf(restoreSave(raw.replace('"version":2', '"version":9'), data, SAVE_CONFIG))).toBe('unknown_version');
     expect(reasonOf(restoreSave('{quebrado', data, SAVE_CONFIG))).toBe('invalid_json');
   });
 
-  it('migra a versão anterior sem perder o perfil e completa campos legados', () => {
-    const { data, snapshot } = makeSnapshot();
-    const legacy = JSON.stringify({ version: 0, profile: snapshot.profile, run: null, shop: null });
-    const restored = restoreSave(legacy, data, SAVE_CONFIG);
+  it('migra save v1 -> v2 preservando unlockedDungeons e inicializando defeatedBosses e contadores', () => {
+    const { data } = makeSnapshot();
+    const legacyV1 = JSON.stringify({
+      version: 1,
+      profile: {
+        deck: ['golpe'],
+        gold: 40,
+        stock: ['item'],
+        backpackSlots: 2,
+        unlockedDungeons: ['d2'],
+      },
+      city: {
+        screen: 'city',
+        openMenu: null,
+        lastRunSummary: {
+          outcome: 'victory',
+          goldEarned: 10,
+          equippedCardIds: [],
+          soldItemIds: [],
+        },
+        lastShopResult: null,
+      },
+      run: null,
+      shop: null,
+    });
+
+    const restored = restoreSave(legacyV1, data, SAVE_CONFIG);
     expect(restored.ok).toBe(true);
     if (!restored.ok) return;
     expect(restored.migrated).toBe(true);
-    expect(restored.snapshot.city).toEqual(createCityState());
+    expect(restored.envelope.version).toBe(2);
+    expect(restored.snapshot.profile.unlockedDungeons).toEqual(['d2']);
+    expect(restored.snapshot.profile.defeatedBosses).toEqual([]);
+    expect(restored.snapshot.profile.runsCompleted).toBe(0);
+    expect(restored.snapshot.profile.runsLost).toBe(0);
+    expect(restored.snapshot.city.newlyUnlockedDungeons).toEqual([]);
+    expect(restored.snapshot.city.lastRunSummary?.unlockedDungeonIds).toEqual([]);
+    expect(isDungeonUnlocked(restored.snapshot.profile, data.dungeonsById.get('d2')!)).toBe(true);
   });
 
-  it('rejeita referências de cartas, itens e dungeons inexistentes', () => {
+  it('rejeita referências inexistentes e rejeita carta + cuja base não existe', () => {
     const { data, snapshot } = makeSnapshot();
     const raw = serializeSave(snapshot, data, SAVE_CONFIG);
-    const invalid = raw.replace('"stock":["item"]', '"stock":["fantasma"]');
-    expect(reasonOf(restoreSave(invalid, data, SAVE_CONFIG))).toBe('invalid_reference');
+    expect(reasonOf(restoreSave(raw.replace('"stock":["item"]', '"stock":["fantasma"]'), data, SAVE_CONFIG))).toBe('invalid_reference');
+    expect(reasonOf(restoreSave(raw.replace('"golpe+"', '"fantasma+"'), data, SAVE_CONFIG))).toBe('invalid_reference');
   });
 
-  it('salva combate em andamento e continua igual após restaurar', () => {
+  it('salva combate em andamento com carta + na mão e no descarte e continua igual após restaurar', () => {
     const { data, snapshot } = makeSnapshot();
     const entered = enterNode(snapshot.run, 'f0_c0', data);
     expect(entered.ok).toBe(true);
     if (!entered.ok || entered.state.pending?.kind !== 'combat') return;
-    const inCombat = entered.state;
-    const initialCombat = inCombat.pending;
-    if (initialCombat?.kind !== 'combat') return;
+
+    // Coloca golpe+ na mão e outra cópia no descarte para testar ambas as pilhas.
+    const combatWithPlus = {
+      ...entered.state.pending.combat,
+      hand: [{ uid: 'card_plus_hand', cardId: 'golpe+' }],
+      discardPile: [{ uid: 'card_plus_discard', cardId: 'golpe+' }],
+    };
+    const inCombat = updateRunCombat(entered.state, combatWithPlus);
     const raw = serializeSave({ ...snapshot, run: inCombat, shop: null }, data, SAVE_CONFIG);
     const restored = restoreSave(raw, data, SAVE_CONFIG);
     expect(restored.ok).toBe(true);
     if (!restored.ok || !restored.snapshot.run || restored.snapshot.run.pending?.kind !== 'combat') return;
+
     const card = restored.snapshot.run.pending.combat.hand[0];
-    expect(card).toBeDefined();
+    expect(card?.cardId).toBe('golpe+');
     if (!card) return;
-    const withoutInterruption = playCard(initialCombat.combat, card.uid, 0, data);
+    const withoutInterruption = playCard(combatWithPlus, card.uid, 0, data);
     const afterRestore = playCard(restored.snapshot.run.pending.combat, card.uid, 0, data);
     expect(afterRestore).toEqual(withoutInterruption);
     if (afterRestore.ok) {
-      const savedAfterAction = updateRunCombat(restored.snapshot.run, afterRestore.state);
-      expect(savedAfterAction.pending?.kind === 'combat' ? savedAfterAction.pending.combat : null).toEqual(afterRestore.state);
+      // golpe+ causa 9 de dano (10 -> 1 HP).
+      expect(afterRestore.state.enemies[0]?.hp).toBe(1);
     }
   });
 });
