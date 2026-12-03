@@ -1,10 +1,7 @@
 import {
   ACESFilmicToneMapping,
   AmbientLight,
-  BackSide,
-  Box3,
   BoxGeometry,
-  BufferGeometry,
   CanvasTexture,
   Color,
   CylinderGeometry,
@@ -15,7 +12,6 @@ import {
   Group,
   HemisphereLight,
   Mesh,
-  MeshBasicMaterial,
   MeshToonMaterial,
   NearestFilter,
   Object3D,
@@ -30,7 +26,8 @@ import {
   Vector2,
   WebGLRenderer,
 } from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { CHARACTER_IDS, createCharacter, disposeCharacterAsset, loadCharacter, type CharacterActor, type CharacterId } from './characters';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import customers from '../../data/customers.json';
 import { TOWN } from '../palette';
@@ -64,20 +61,14 @@ export interface WorldScene {
   dispose(): void;
 }
 
-interface ModelAsset {
-  geometry: BufferGeometry;
-  map: Texture | null;
-  side: 0 | 1 | 2;
-  transparent: boolean;
-  opacity: number;
-  bounds: Box3;
-}
-
 interface NpcInternal extends NpcHandle {
   root: Group;
+  actor: CharacterActor;
   walking: boolean;
-  walkTime: number;
-  baseY: number;
+  distance: number;
+  speed: number;
+  heading: number;
+  positioned: boolean;
 }
 
 interface ItemSlot {
@@ -85,18 +76,7 @@ interface ItemSlot {
   itemId: string | null;
 }
 
-const MODEL_ROOT = '/models/';
-const NPC_HEIGHT = 1.58;
 const DOOR_HINGE_X = 2.5;
-const INK_CSS_TOKEN = '--ink';
-
-function cssColor(token: string, fallback: number): number {
-  const raw = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
-  if (!raw) return fallback;
-  const color = new Color();
-  color.setStyle(raw);
-  return color.getHex();
-}
 
 function createGradientMap(): DataTexture {
   const texture = new DataTexture(new Uint8Array([92, 140, 185, 225, 255]), 5, 1, RedFormat);
@@ -137,28 +117,8 @@ function createToonMaterial(
   return material;
 }
 
-function createOutline(mesh: Mesh, ink: number): void {
-  const outline = new Mesh(
-    mesh.geometry,
-    new MeshBasicMaterial({ color: ink, side: BackSide, depthWrite: false }),
-  );
-  outline.scale.setScalar(1.018);
-  outline.renderOrder = -1;
-  outline.userData.isOutline = true;
-  mesh.add(outline);
-}
-
-function getFirstMesh(root: Object3D): Mesh | null {
-  let found: Mesh | null = null;
-  root.traverse((child) => {
-    if (!found && child instanceof Mesh) found = child;
-  });
-  return found;
-}
-
 export async function createWorldScene(canvas: HTMLCanvasElement, options: { fieldOfView?: number } = {}): Promise<WorldScene> {
   const gradientMap = createGradientMap();
-  const ink = cssColor(INK_CSS_TOKEN, TOWN.madeira_escura);
   const scene = new Scene();
   const skyCanvas = document.createElement('canvas'); skyCanvas.width = 16; skyCanvas.height = 256;
   const skyContext = skyCanvas.getContext('2d');
@@ -217,34 +177,9 @@ export async function createWorldScene(canvas: HTMLCanvasElement, options: { fie
   const forgeLight = new PointLight(0xffa033, 3, 4, 2);
   forgeLight.position.set(4.4, 1.1, 9.1); scene.add(forgeLight);
 
-  const loader = new GLTFLoader();
-  const assets = new Map<string, ModelAsset>();
-  const loadAsset = async (fileName: string): Promise<ModelAsset> => {
-    const cached = assets.get(fileName);
-    if (cached) return cached;
-    const gltf = await loader.loadAsync(`${MODEL_ROOT}${fileName}`);
-    const sourceMesh = getFirstMesh(gltf.scene);
-    if (!sourceMesh) throw new Error(`Modelo sem malha: ${fileName}`);
-    const sourceMaterial = Array.isArray(sourceMesh.material) ? sourceMesh.material[0] : sourceMesh.material;
-    const map = sourceMaterial && 'map' in sourceMaterial && sourceMaterial.map instanceof Texture
-      ? sourceMaterial.map
-      : null;
-    const geometry = sourceMesh.geometry;
-    geometry.computeBoundingBox();
-    const bounds = geometry.boundingBox?.clone() ?? new Box3();
-    const asset: ModelAsset = {
-      geometry,
-      map,
-      side: (sourceMaterial?.side ?? DoubleSide) as 0 | 1 | 2,
-      transparent: sourceMaterial?.transparent ?? false,
-      opacity: sourceMaterial?.opacity ?? 1,
-      bounds,
-    };
-    assets.set(fileName, asset);
-    return asset;
-  };
-
-  await Promise.all(customers.map(customer => loadAsset(customer.model)));
+  const assets = new Map<CharacterId, GLTF>(await Promise.all(
+    CHARACTER_IDS.map(async id => [id, await loadCharacter(id)] as const),
+  ));
 
   const colliders: Array<{ min: [number, number, number]; max: [number, number, number] }> = [
     { min: [-0.15, 0, -4.2], max: [0.15, 3, -0.1] },
@@ -401,39 +336,17 @@ export async function createWorldScene(canvas: HTMLCanvasElement, options: { fie
   let doorTarget = 0;
 
   const npcs = new Map<string, NpcInternal>();
-  const npcAssets = new Map<string, ModelAsset>();
-  for (const customer of customers) {
-    const asset = assets.get(customer.model);
-    if (asset) npcAssets.set(customer.id, asset);
-  }
   let nextNpcId = 0;
   const spawnNpc = (customerId: string): NpcHandle => {
-    const customer = customers.find((entry) => entry.id === customerId);
-    const asset = npcAssets.get(customerId);
-    if (!customer || !asset) throw new Error(`Cliente sem modelo: ${customerId}`);
-    const root = new Group();
+    const asset = assets.get(customerId as CharacterId);
+    if (!customers.some(customer => customer.id === customerId) || !asset) throw new Error(`Cliente sem modelo: ${customerId}`);
+    const actor = createCharacter(asset, customerId as CharacterId);
+    const root = actor.root;
     const id = `${customerId}-${nextNpcId++}`;
     root.name = `npc-${id}`;
     root.userData = { kind: 'npc', id };
-    const height = asset.bounds.max.y - asset.bounds.min.y;
-    const scale = NPC_HEIGHT / height;
-    const mesh = new Mesh(
-      asset.geometry,
-      createToonMaterial(gradientMap, asset.map, 0xffffff, asset.side, asset.transparent, asset.opacity),
-    );
-    // Os mapas dos NPCs já são sRGB; uma emissão muito suave mantém as cores
-    // da concept legíveis mesmo quando o personagem está sob a aba do telhado.
-    const npcMaterial = mesh.material as MeshToonMaterial;
-    npcMaterial.emissive.set(0x21160f);
-    npcMaterial.emissiveIntensity = 0.22;
-    mesh.scale.setScalar(scale);
-    mesh.position.y = -asset.bounds.min.y * scale;
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    createOutline(mesh, ink);
-    root.add(mesh);
     world.add(root);
-    const handle: NpcInternal = { id, root, walking: false, walkTime: 0, baseY: 0 };
+    const handle: NpcInternal = { id, root, actor, walking: false, distance: 0, speed: 0, heading: 0, positioned: false };
     npcs.set(id, handle);
     return handle;
   };
@@ -453,16 +366,13 @@ export async function createWorldScene(canvas: HTMLCanvasElement, options: { fie
   const update = (delta: number): void => {
     doorPivot.rotation.y += (doorTarget - doorPivot.rotation.y) * Math.min(1, delta * 8);
     for (const npc of npcs.values()) {
-      if (!npc.walking) {
-        npc.root.rotation.z *= Math.max(0, 1 - delta * 8);
-        npc.root.position.y += (npc.baseY - npc.root.position.y) * Math.min(1, delta * 8);
-        continue;
-      }
-      npc.walkTime += delta * 5.5;
-      const step = Math.sin(npc.walkTime);
-      npc.root.rotation.z = step * (Math.PI / 180) * 4;
-      npc.root.rotation.x = -Math.abs(step) * (Math.PI / 180) * 2;
-      npc.root.position.y = npc.baseY + Math.abs(step) * 0.05;
+      const speed = npc.walking ? npc.distance / delta : 0;
+      npc.speed += (speed - npc.speed) * (1 - Math.exp(-delta * 12));
+      npc.distance = 0;
+      const turn = Math.atan2(Math.sin(npc.heading - npc.root.rotation.y), Math.cos(npc.heading - npc.root.rotation.y));
+      npc.root.rotation.y += turn * (1 - Math.exp(-delta * 12));
+      npc.actor.update(delta, npc.walking, npc.speed);
+      npc.actor.setDistance(npc.root.position.distanceTo(camera.position));
     }
   };
 
@@ -502,24 +412,17 @@ export async function createWorldScene(canvas: HTMLCanvasElement, options: { fie
   const moveNpc = (handle: NpcHandle, pos: { x: number; z: number }, heading: number, walking: boolean): void => {
     const npc = npcs.get(handle.id);
     if (!npc) return;
-    npc.root.position.x = pos.x;
-    npc.root.position.z = pos.z;
-    npc.root.rotation.y = heading;
+    if (npc.positioned) npc.distance += Math.hypot(pos.x - npc.root.position.x, pos.z - npc.root.position.z);
+    else { npc.root.rotation.y = heading; npc.positioned = true; }
+    npc.root.position.set(pos.x, 0, pos.z);
+    npc.heading = heading;
     npc.walking = walking;
-    if (!walking) {
-      npc.walkTime = 0;
-      npc.root.position.y = npc.baseY;
-    }
   };
   const removeNpc = (handle: NpcHandle): void => {
     const npc = npcs.get(handle.id);
     if (!npc) return;
     world.remove(npc.root);
-    npc.root.traverse(node => {
-      if (!(node instanceof Mesh)) return;
-      const materials = Array.isArray(node.material) ? node.material : [node.material];
-      materials.forEach(material => material.dispose());
-    });
+    npc.actor.dispose();
     npcs.delete(handle.id);
   };
   const setShelfItem = (slot: number, itemId: string | null): void => {
@@ -567,7 +470,8 @@ export async function createWorldScene(canvas: HTMLCanvasElement, options: { fie
     document.removeEventListener('visibilitychange', handleVisibility);
     gradientMap.dispose();
     skyTexture.dispose();
-    for (const asset of assets.values()) { asset.geometry.dispose(); asset.map?.dispose(); }
+    for (const npc of [...npcs.values()]) removeNpc(npc);
+    for (const asset of assets.values()) disposeCharacterAsset(asset);
     renderer.dispose();
     scene.traverse((object) => {
       if (!(object instanceof Mesh)) return;

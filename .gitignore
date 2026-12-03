@@ -2,3 +2,6 @@ node_modules/
 dist/
 .DS_Store
 *.log
+tmp/
+scripts/__pycache__/
+art/screens/characters-v3/walk-frames/
