@@ -63,7 +63,7 @@ try {
     page.on('pageerror', error => { throw error; });
     const id = process.argv.find(arg => arg.startsWith('--character='))?.split('=')[1] ?? (process.argv.includes('--prototype') ? 'aventureiro' : 'todos');
     for (const [name, angle, pose, time] of [['frente','front','idle',0],['tres-quartos','three','idle',0],['perfil','side','walk',.26],['costas','back','idle',0]]) {
-      await page.goto(`${baseUrl}/?cena=personagens&personagem=${id}&angle=${angle}&pose=${pose}&time=${time}&paused=1`);
+      await page.goto(`${baseUrl}/?cena=personagens&versao=3&personagem=${id}&angle=${angle}&pose=${pose}&time=${time}&paused=1`);
       await page.waitForSelector('#app[data-ready="true"]');
       await page.screenshot({ path: path.join(outputDir,`${id}-${name}.png`) });
       console.log(name, await page.locator('[data-role="metrics"]').textContent());
@@ -106,7 +106,7 @@ try {
     }
     const frameDir = path.join(outputDir,'walk-frames'); await mkdir(frameDir,{recursive:true});
     for (let i=0;i<(process.argv.includes('--quick') ? 0 : 16);i++) {
-      await page.goto(`${baseUrl}/?cena=personagens&personagem=aventureiro&angle=three&pose=walk&time=${i/16}&paused=1`);
+      await page.goto(`${baseUrl}/?cena=personagens&versao=3&personagem=aventureiro&angle=three&pose=walk&time=${i/16}&paused=1`);
       await page.waitForSelector('#app[data-ready="true"]');
       await page.screenshot({ path: path.join(frameDir,`${String(i).padStart(2,'0')}.png`) });
     }
