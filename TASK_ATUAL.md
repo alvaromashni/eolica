@@ -1,58 +1,57 @@
-# Task atual: T10 — Controle em primeira pessoa: lógica
+# Task atual: T10b — Cidade 3D: lógica (NPCs, porta e prédios)
 
-**Status:** começa depois do merge do PR da T09 (#16).
-**Branch:** `task/10-controle-primeira-pessoa`
-**Referência:** `GEMINI.md` (fluxo, regras e divisão do trabalho), `ROADMAP.md` (decisão de câmera de 30/11), `docs/ARTE.md` seção da câmera (olho a 1,6 m, FOV 70°, mira no centro), `docs/tasks/A02-cena-3d-da-loja.md` seção 4 (API da cena), `LOG.md`.
+**Status:** começa depois do merge do PR da T10 (#17).
+**Branch:** `task/10b-cidade-3d-logica`
+**Referência:** `GEMINI.md` (fluxo, regras e divisão do trabalho), `ROADMAP.md`, `docs/GDD.md` seções 3, 4 e 5.6, `docs/tasks/A02-cena-3d-da-loja.md` seção 4 (API `WorldScene`), `LOG.md` (T10).
 
 ## Contexto
-A cena 3D da loja e da avenida já existe (A02, arte): `src/ui/world/scene.ts` cria a cena e expõe `WorldScene` (`setCamera`, `pick`, `colliders`, `setDoorOpen`, `spawnNpc`, `moveNpc`...). A rota de prévia `?cena=loja` (`src/ui/world/preview.ts`) usa uma câmera de depuração **sem colisão** (WASD solto, velocidade fixa no código). Esta task troca essa câmera de depuração pela câmera de verdade: movimento, colisão e alcance de interação no motor, testáveis sem Three.js, e uma camada de input que teclado, mouse e toque alimentam do mesmo jeito.
+A T10 entregou o motor de primeira pessoa (`src/engine/firstPerson.ts`), a planta lógica (`src/data/world.json`), o input (`src/ui/controls/`) e ligou tudo na prévia `?cena=loja`. Os NPCs da prévia ainda andam num loop fixo no código (`createNpcLoop` em `src/ui/world/preview.ts`), a porta fechada não bloqueia ninguém e a cidade do jogo continua só em menus DOM (`src/ui/city/screen.ts`).
 
-**Planta atual (metros, ver `src/ui/world/layout.ts`):** a loja ocupa `x = 0..6`, `z = -4..0`; a fachada abre para `+Z`; a porta fica na parede da frente, com dobradiça em `x = 2,5`; calçada em `z ≈ 0..2`; avenida em `x = -14..16`, `z = 3..9`. O balcão, as 3 prateleiras, o baú e a porta têm caixas e `userData { kind, id }` em `scene.ts` (`balcao`, `1`..`3`, `estoque`, `loja_porta`). Use esses números como ponto de partida do JSON.
+**O que existe na cena hoje:** a loja (`x 0..6`, `z -4..0`), uma casa vizinha à esquerda com porta em `x ≈ -3,5` e outra à direita com porta em `x ≈ 8,5` (as duas na fachada `z = 0`), casas do outro lado da avenida e a avenida em `x -14..16`, `z 3..9`. **Não existem** modelos de ferreiro, torre do mago nem portão da dungeon: eles serão feitos pela arte depois. Esta task trabalha só com posições lógicas para eles.
 
-**Aviso:** a arte da loja ainda vai mudar (fases de look-dev). Por isso a planta de colisão fica num JSON simples, fácil de reeditar, e não espalhada no código.
+## 1. Dados
+- `world.json`:
+  - `buildings`: interativos dos prédios, com `id`, `kind: "building"`, `menu` (`"blacksmith" | "mageTower" | "upgrades" | "gate"`, os mesmos menus de `city.ts`), `position` e `radius`. Posições provisórias: Ferreiro na porta da casa da esquerda, Torre do mago na porta da casa da direita, Portão da dungeon no fim da avenida (`x ≈ 15`, `z ≈ 6`) e Melhorias no balcão da loja.
+  - `doors`: a porta da loja com a caixa que bloqueia a passagem quando fechada (`blockerWhenClosed`) e o tempo de abrir/fechar.
+  - `npcRoutes`: rotas por waypoints em XZ. No mínimo: passear pela avenida (ida e volta nas duas calçadas) e visitar a loja (calçada → porta → um ponto diante da prateleira → balcão → porta → calçada).
+- `npcs.json`: quantos NPCs ao mesmo tempo, intervalo de entrada, velocidade, peso de cada rota, quanto tempo param diante da prateleira e do balcão, distância e força do desvio do jogador e de outro NPC, raio do NPC. Os `customerId` vêm de `customers.json`.
+- `config.json` (ou um `world` dentro dele): `world3d.enabled` (padrão `false`), que liga a cidade 3D dentro do jogo. A URL `?mundo=3d` liga mesmo com `false`, para testar.
+- Validação no carregador + testes: waypoints dentro de `walkable` e fora de `blockers`, rotas da loja passando pelo vão da porta, `menu` válido, `customerId` existente.
 
-## 1. Dados (`src/data/`)
-- `controls.json`: velocidade de caminhada e de corrida (Shift), aceleração, desaceleração, sensibilidade do mouse e do arrasto no toque (yaw e pitch), limite de pitch, altura do olho (1,6), raio do jogador, alcance de interação em metros e ângulo máximo da mira para interação.
-- `world.json`: a planta lógica da loja e da avenida:
-  - `walkable`: retângulos em XZ onde o jogador pode estar (interior da loja, vão da porta, calçada, avenida). O jogador está numa posição válida quando o círculo dele cabe na união desses retângulos.
-  - `blockers`: caixas em XZ dos móveis (balcão, prateleiras, baú, barris) e das paredes internas, se houver.
-  - `interactables`: `{ id, kind, position: {x,y,z}, radius }` para `counter`, `shelf`, `chest` e `door`, com os **mesmos ids** do `userData` da cena.
-  - `spawn`: posição e yaw iniciais (na calçada, olhando para a loja).
-- Validação no carregador (`src/data/index.ts`) e teste: números finitos, retângulos com `min < max`, ids de interativos únicos, `spawn` dentro de `walkable` e fora de `blockers`.
+## 2. Porta que bloqueia (`src/engine/firstPerson.ts` e novo `src/engine/doors.ts`)
+- Estado serializável das portas: `{ id, open: boolean, progress: 0..1 }`, função pura `stepDoors(doors, dt, requests)`.
+- `stepFp` recebe blockers dinâmicos (porta fechada ou abrindo/fechando) e não deixa o jogador atravessar a porta enquanto ela não estiver aberta. Interagir com a porta alterna aberta/fechada (como na prévia da T10, agora pelo motor).
+- NPC que chega na porta fechada pede para abrir e espera; a porta fecha sozinha depois de um tempo sem ninguém no vão (tempo no JSON). O jogador nunca fica preso dentro da porta: se ela fechar em cima dele, ela não fecha.
 
-## 2. Motor (`src/engine/firstPerson.ts`)
-Sem DOM, sem Three.js, sem `Date.now()`; todo número vem do JSON.
-- Tipos: `FpState = { position: {x, z}, velocity: {x, z}, yaw, pitch }` (serializável) e `FpInput = { move: {x, y}, look: {dx, dy}, run: boolean, interact: boolean }`, com `move` em `-1..1` (diagonal normalizada para não andar mais rápido).
-- `createFpState(world, config)`: estado inicial no `spawn`.
-- `stepFp(state, input, dt, world, config)`: aplica o olhar (pitch limitado; yaw normalizado em `-π..π`), acelera em direção à velocidade alvo relativa ao yaw, freia sem entrada e resolve a colisão com **deslizamento**: mover em X e em Z separados (ou projetar na parede), sem atravessar caixa nem sair de `walkable`, sem travar em quinas e sem "teleportar" com `dt` grande (limite o `dt` ou faça sub-passos, com o limite no JSON). Retorna um estado novo.
-- `findInteractable(state, world, config, extra?)`: o interativo mais próximo que está a até `alcance` metros **e** dentro do ângulo da mira (yaw e pitch, partindo da altura do olho), ou `null`. `extra` recebe alvos dinâmicos `{ id, kind: 'npc', position, radius }`, que a T10b/T11 vão passar.
-- `getCameraPose(state, config)`: `{ position: {x, y, z}, yaw, pitch }` pronta para `scene.setCamera`. Confira o sinal: a cena usa `camera.rotation.order = 'YXZ'` e `rotation.set(pitch, yaw, 0)` (no Three.js, yaw 0 olha para `-Z`). Escreva um teste que fixa essa convenção.
-- Interação é um **evento**: `stepFp` (ou uma função ao lado) devolve `interacted: { id, kind } | null` só no quadro em que `interact` passou de falso para verdadeiro e havia alvo. Nenhuma regra de loja aqui: abrir menu, pôr item e atender cliente são da T11.
+## 3. Simulação dos NPCs (`src/engine/townNpcs.ts`)
+- Estado serializável: `{ npcs: [{ uid, customerId, routeId, waypointIndex, position, heading, mode: 'walking' | 'waiting' | 'browsing' | 'atCounter', timer }], spawnTimer, rngState }`.
+- `createTownNpcs(seed, world, config)` e `stepTownNpcs(state, dt, player: {x, z}, doors, world, config)` → `{ state, events, doorRequests }`. Todo sorteio (rota, cliente, tempo) pelo `Rng` com seed.
+- Movimento pelos waypoints com a velocidade do JSON; `heading` virado para onde anda; para e espera quando o jogador ou outro NPC está à frente dentro da distância de desvio; desvia de lado quando dá, sem sair de `walkable` nem entrar em blockers; volta à rota depois.
+- NPC que termina a rota sai pela ponta da avenida e é removido; outro entra conforme o intervalo, sem passar do máximo.
+- `events`: `npcSpawned`, `npcRemoved`, `npcEnteredShop`, `npcLeftShop`, `npcAtShelf`, `npcAtCounter`. Eles vão servir à T11 (loja 3D) e ao áudio; nenhuma regra de venda aqui.
+- Função `npcInteractables(state, config)` que devolve os NPCs como `extra` para `findInteractable` (`kind: 'npc'`, id = `uid`).
+- Colisão jogador × NPC: o jogador não atravessa NPCs (passe os NPCs como blockers circulares ou trate no `stepFp`), mas NPC parado nunca prende o jogador num corredor (se o jogador ficar encostado por mais de N segundos, o NPC dá passagem).
 
-## 3. Input (`src/ui/controls/`)
-Wireframe, sem CSS novo (se precisar de posição para o joystick, use atributos `data-*` e liste em "Para a arte:").
-- `keyboard-mouse.ts`: WASD e setas, Shift para correr, `E` ou clique para interagir, pointer lock no clique no canvas, `Esc` solta. Converte em `FpInput`.
-- `touch.ts`: joystick virtual na metade esquerda (`[data-control="joystick"]`), arrasto na metade direita para olhar, botão `[data-action="interact"]`. Ativa só em toque (`pointerType === 'touch'`).
-- `input.ts`: junta as duas fontes num único `FpInput` por quadro e zera o `look` depois de ler. Funções de conversão puras e testadas (ex.: deslocamento do joystick → `move`, com zona morta no JSON).
-- Ao perder o foco da janela ou trocar de aba, solte todas as teclas (sem jogador andando sozinho).
-
-## 4. Ligar na prévia (`src/ui/world/preview.ts`)
-- Troque a câmera de depuração por: input → `stepFp` → `getCameraPose` → `scene.setCamera`, dentro do loop que já existe.
-- Mostre na HUD de texto que já existe: `mira: <id do motor>` e `cena: <id do scene.pick()>`. Os dois devem bater ao olhar para o balcão, cada prateleira, o baú e a porta. Ao interagir com a porta, chame `scene.setDoorOpen` alternando aberta/fechada (só isso, como prova de evento).
-- `?debug=colisao` desenha as caixas de `world.json` no lugar com linhas simples (`LineSegments`, cor fixa) para conferir com o cenário. É uma ferramenta de depuração, não arte.
-- Não mexa em `scene.ts`, `layout.ts`, CSS, materiais, luz nem modelos. Se a cena precisar expor algo novo, anote em "Para a arte:".
+## 4. Cidade 3D no jogo (`src/ui/world/hub.ts` e controladores)
+- Com `world3d.enabled` ou `?mundo=3d`, a fase da cidade no jogo abre a cena 3D (`createWorldScene`) em vez da lista de prédios: input → `stepFp` → `getCameraPose` → `scene.setCamera`; NPCs → `scene.spawnNpc` / `moveNpc` / `removeNpc`; portas → `scene.setDoorOpen`.
+- Mirar num prédio mostra o nome dele num texto simples perto da mira (`[data-role="interact-hint"]`, wireframe). Interagir abre o **mesmo** menu DOM da cidade de hoje (comandos de `city.ts`, telas de `src/ui/city/screen.ts`) por cima do canvas, solta o pointer lock e pausa o movimento. Fechar o menu (botão ou `Esc`) volta ao 3D no mesmo lugar.
+- O Portão abre a seleção de dungeon de sempre; a run, a loja em DOM e o resumo continuam iguais e, ao voltar à cidade, o jogador reaparece no `spawn`.
+- Save: o estado do 3D (posição do jogador, portas, NPCs) **não** precisa ir para o save; ao recarregar, a cidade 3D começa no `spawn`. O resto do save não muda.
+- Sem `world3d.enabled` e sem `?mundo=3d`, o jogo fica exatamente como hoje (plano B do roadmap). A prévia `?cena=loja` passa a usar `townNpcs` em vez do loop fixo.
+- Não mexa em `scene.ts`, `layout.ts`, CSS, materiais, luz nem modelos. Se faltar algo na cena (ex.: marcar onde fica o Portão), anote em "Para a arte:".
 
 ## 5. Testes
-- `firstPerson.test.ts`: andar para a frente, trás e lados segundo o yaw; diagonal não é mais rápida; aceleração e frenagem; corrida; limite de pitch; `dt` grande não atravessa parede; bloquear e deslizar numa parede reta; não travar numa quina; não entrar no balcão; sair da loja pela porta e chegar na avenida; não sair pela parede lateral; `findInteractable` acha o balcão na frente, devolve `null` de costas, fora do alcance e fora do ângulo; escolhe o mais próximo entre dois; evento de interação só na borda de subida; convenção de yaw com `getCameraPose`; determinismo (mesma sequência de entradas → mesmo estado) e round-trip JSON do `FpState`.
-- `src/ui/controls/*.test.ts`: conversões puras de teclado, joystick (zona morta, normalização) e soma das fontes.
-- `src/data/index.test.ts`: validação do `controls.json` e do `world.json`.
+- `townNpcs.test.ts`: determinismo por seed; avanço de waypoints; rota da loja entra, para na prateleira e no balcão e sai; espera na porta fechada e pede para abrir; desvio do jogador e de outro NPC sem sobrepor; NPC dá passagem ao jogador encostado; máximo de NPCs e intervalo de entrada; remoção no fim da rota; eventos na ordem certa; round-trip JSON do estado.
+- `doors.test.ts` e casos novos em `firstPerson.test.ts`: porta fechada bloqueia, aberta deixa passar, não fecha com alguém no vão, alterna com interação.
+- Teste de controlador sem WebGL (com uma `WorldScene` falsa): interagir com cada prédio abre o menu certo de `city.ts`; fechar volta ao 3D; Portão inicia a run; flag desligada mantém a cidade em menus.
+- `src/data/index.test.ts`: validação de `buildings`, `doors`, `npcRoutes` e `npcs.json`.
 
 ## 6. Pronto quando
 - `npm run test`, `npm run typecheck` e `npm run build` passam local e no CI.
-- Em `?cena=loja`: dá para andar da calçada para dentro da loja pela porta, sem atravessar paredes, balcão, prateleiras nem baú, deslizando nas paredes. A HUD mostra `mira` e `cena` iguais para os 4 tipos de interativo. Abrir e fechar a porta com `E` funciona.
-- Testado em 1280×800 com mouse e em 390×844 com toque emulado (Playwright ou DevTools): joystick anda, arrasto olha, botão interage, sem rolagem da página.
-- Prints em `?debug=colisao` de dentro da loja e da calçada no PR, para o Alvinho e a arte conferirem as caixas.
-- `LOG.md`, `ROADMAP.md` (T10 `[x]`) e `TASK_ATUAL.md` (T10b detalhada no mesmo formato, "Começa depois do merge do PR da T10") atualizados no mesmo PR.
+- Em `?mundo=3d`: começar na calçada, ver 3 ou mais NPCs andando e entrando na loja pela porta, entrar na loja (porta abre e fecha), abrir Ferreiro, Torre, Melhorias e Portão olhando e apertando `E`, comprar uma carta, atravessar o Portão, jogar uma run e voltar à cidade 3D. Sem erro no console.
+- Testado em 1280×800 com mouse e em 390×844 com toque emulado.
+- Sem a flag, o jogo é o mesmo de antes.
+- `LOG.md`, `ROADMAP.md` (T10b `[x]`) e `TASK_ATUAL.md` (T11 detalhada no mesmo formato, "Começa depois do merge do PR da T10b"). Na T11, lembrar: as prateleiras têm 9 espaços na cena (3 por prateleira, `setShelfItem(slot)`), e o motor hoje só conhece as 3 prateleiras; a T11 precisa mirar e escolher o espaço.
 
 ## 7. Fora do escopo
-Levar o jogador da cidade em menus para a cena 3D no fluxo do jogo (entra com a T10b/T11), NPCs andando por lógica (T10b), regras da loja na cena (T11), cidade com ferreiro, torre e portão em 3D, mãos, hotbar, balões, CSS, materiais, luz, modelos, som e juice.
+Modelos e cena do ferreiro, torre e portão (arte), loja 3D com venda, etiquetas e balões (T11/T11a), mãos, hotbar, CSS, luz, céu, vegetação, áudio e juice. Ligar a flag `world3d.enabled` por padrão é decisão do Alvinho, depois que a arte da cidade estiver pronta.

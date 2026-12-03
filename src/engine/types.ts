@@ -287,3 +287,51 @@ export interface CityConfig {
 export interface CityData extends RunData {
   city: CityConfig;
 }
+
+export interface ControlsConfig {
+  walkSpeed: number;
+  runSpeed: number;
+  acceleration: number;
+  deceleration: number;
+  mouseSensitivityYaw: number;
+  mouseSensitivityPitch: number;
+  touchSensitivityYaw: number;
+  touchSensitivityPitch: number;
+  maxPitch: number;
+  eyeHeight: number;
+  playerRadius: number;
+  interactDistance: number;
+  interactMaxAngle: number;
+  maxStepDt: number;
+  subStepDistance: number;
+  joystickDeadzone: number;
+  joystickMaxRadius: number;
+}
+
+export interface WorldRect {
+  id: string;
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+}
+
+export type WorldInteractableKind = 'counter' | 'shelf' | 'chest' | 'door' | 'npc';
+
+export interface WorldInteractable {
+  id: string;
+  kind: WorldInteractableKind;
+  position: { x: number; y: number; z: number };
+  radius: number;
+}
+
+export interface WorldConfig {
+  spawn: {
+    position: { x: number; z: number };
+    yaw: number;
+    pitch?: number;
+  };
+  walkable: WorldRect[];
+  blockers: WorldRect[];
+  interactables: WorldInteractable[];
+}
