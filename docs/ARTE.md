@@ -236,3 +236,9 @@ Em ordem de prioridade. Se o dia acabar no meio, o que sobrou fica com placehold
 | Cidade → dungeon | Câmera atravessa o portão, fade para `--c-fundo` | 900 ms |
 
 Tremidas e flashes respeitam `prefers-reduced-motion` (troque por fade curto).
+
+## 10. Cartas de itens — direção v2 aprovada (03/12/2026)
+
+As [quatro pranchas de conceitos v2](../art/concept/items-v2/README.md) estabelecem a direção visual aprovada por Alvinho para os 20 itens. Mantêm o contorno preto grosso e levemente irregular, um objeto principal por carta, silhueta clara, fundo simples, poucos detalhes internos e áreas brancas neutras, sem amarelado. Evitar hachuras, textura envelhecida e adereços em excesso.
+
+As pranchas são referências visuais, geradas com ImageGen, e não substituem os SVGs atuais. Na implementação, renderizar nome, raridade e valor pela interface, usando os dados do jogo, e padronizar proporções e molduras. Os cinco itens do Covil do Dragão dependem do conteúdo do PR #26. Prompts e IDs estão em `art/concept/items-v2/prompts.json`.

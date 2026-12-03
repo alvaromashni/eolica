@@ -1,0 +1,152 @@
+{
+  "tool": "Built-in image_gen",
+  "date": "2026-12-03",
+  "status": "Direção visual aprovada por Alvinho em 2026-12-03; conceitos ainda não integrados ao jogo",
+  "direction": "Um objeto em destaque por carta, fundo simples, quase nenhuma linha interna, sem hachuras e sem amarelar os brancos.",
+  "sheets": [
+    {
+      "file": "cripta-01.png",
+      "items": [
+        {
+          "id": "pocao_menor",
+          "name": "Poção Menor",
+          "rarityLabel": "COMUM",
+          "baseValue": 25
+        },
+        {
+          "id": "vela_de_sebo",
+          "name": "Vela de Sebo",
+          "rarityLabel": "COMUM",
+          "baseValue": 15
+        },
+        {
+          "id": "anel_de_cobre",
+          "name": "Anel de Cobre",
+          "rarityLabel": "COMUM",
+          "baseValue": 40
+        },
+        {
+          "id": "amuleto_de_osso",
+          "name": "Amuleto de Osso",
+          "rarityLabel": "INCOMUM",
+          "baseValue": 90
+        },
+        {
+          "id": "escudo_rachado",
+          "name": "Escudo Rachado",
+          "rarityLabel": "INCOMUM",
+          "baseValue": 110
+        }
+      ],
+      "prompt": "Use case: stylized-concept. REDESIGN the item card concept sheet with RADICALLY SIMPLER art direction. Image1 is original style inspiration. Image2 is our PREVIOUS VERSION, supplied for ITEM IDENTITIES AND LAYOUT ONLY. USER REJECTED its excessive hatching, excessive objects and yellowed whites. This revision MUST look materially less busy: approximately 80% fewer marks and secondary elements. Same 3 columns x2 rows, 5 item cards and bottom-right card back, same names and values. Tall 5:7 cards fully visible separated by black gutters.\nDraw like a confident cartoonist with a felt-tip pen: irregular thick black outer contours, very few interior lines, BIG simple flat color shapes, maximum TWO flat tones per material. Smooth flat color interiors, no distress texture, NO crosshatching, NO hatching, NO stippling, NO random flecks, NO worn speckling. No woodgrain except ONE deliberate seam if essential. No cracks except the one important crack of a named cracked object.\nEach card contains ONE large isolated main object filling around65% of illustration area, with generous plain colored negative space. Background is a SINGLE solid muted cool color; no scenes, no floors, no architecture, no skulls, no extra bones, no torches, no foliage, no piles of coins, no decorative pedestals, no webs. Only tiny effect essential to the item identity, maximum one effect.\nWHITE IS PURE NEUTRAL WHITE: title banners, bottom labels, bone, wax, glass highlights all white #FFFFFF or neutral cool light gray, absolutely no cream, ivory, sepia, beige or warm wash. No global warm lighting. Color is local, fresh, flat. A modest single solid border color, NO jagged distressed ornament. Retain charming slightly wonky hand-inked medieval cartoon personality through silhouette and line, not texture.\nTypography simple handlettered black on PURE WHITE clean banners. Bottom labels rarity word left, exact price plus one tiny simple gold coin right. No other statistics or paragraphs. Back card is JUST ONE simple gold merchant coin on plain cool field, no decoration, no additional objects.\nFive items in reading order:\n1 \"Poção Menor\" / \"COMUM\" /25: round clear bottle, mint-green liquid, one large cork, TWO bubbles. No twine, no leaf, no tag.\n2 \"Vela de Sebo\" / \"COMUM\" /15: chunky PURE WHITE crooked candle, TWO wax drips, one small orange flame, simple dark saucer. No smoke.\n3 \"Anel de Cobre\" / \"COMUM\" /40: broad copper ring, TWO flat copper tones, ONE small green oxidized patch. No scratches or chips.\n4 \"Amuleto de Osso\" / \"INCOMUM\" /90: PURE WHITE simple pointed bone pendant and TWO smaller bone teeth, plain dark cord, ONE amber bead. No cracks, engravings or decoration.\n5 \"Escudo Rachado\" / \"INCOMUM\" /110: squat brown wooden shield, simple gray rim, ONE zigzag crack, TWO plank divisions. No nails, no moss, no scratches."
+    },
+    {
+      "file": "cripta-02.png",
+      "items": [
+        {
+          "id": "adaga_de_osso",
+          "name": "Adaga de Osso",
+          "rarityLabel": "INCOMUM",
+          "baseValue": 120
+        },
+        {
+          "id": "calice_da_cripta",
+          "name": "Cálice da Cripta",
+          "rarityLabel": "INCOMUM",
+          "baseValue": 140
+        },
+        {
+          "id": "elmo_do_cavaleiro",
+          "name": "Elmo do Cavaleiro",
+          "rarityLabel": "RARO",
+          "baseValue": 320
+        },
+        {
+          "id": "espada_flamejante_item",
+          "name": "Espada Flamejante",
+          "rarityLabel": "RARO",
+          "baseValue": 500
+        },
+        {
+          "id": "coroa_do_rei_ossudo",
+          "name": "Coroa do Rei Ossudo",
+          "rarityLabel": "LENDÁRIO",
+          "baseValue": 900
+        }
+      ],
+      "prompt": "Use case: stylized-concept. REDESIGN the item card concept sheet with RADICALLY SIMPLER art direction. Image1 is original style inspiration. Image2 is the APPROVED SIMPLIFICATION TARGET for consistency, supplied for rendering simplicity, white banners, isolated objects and layout. Match its low detail level. Image1 is only general linework inspiration. This revision MUST look materially less busy: approximately 80% fewer marks and secondary elements. Same 3 columns x2 rows, 5 item cards and bottom-right card back, same names and values. Tall 5:7 cards fully visible separated by black gutters.\nDraw like a confident cartoonist with a felt-tip pen: irregular thick black outer contours, very few interior lines, BIG simple flat color shapes, maximum TWO flat tones per material. Smooth flat color interiors, no distress texture, NO crosshatching, NO hatching, NO stippling, NO random flecks, NO worn speckling. No woodgrain except ONE deliberate seam if essential. No cracks except the one important crack of a named cracked object.\nEach card contains ONE large isolated main object filling around65% of illustration area, with generous plain colored negative space. Background is a SINGLE solid muted cool color; no scenes, no floors, no architecture, no skulls, no extra bones, no torches, no foliage, no piles of coins, no decorative pedestals, no webs. Only tiny effect essential to the item identity, maximum one effect.\nWHITE IS PURE NEUTRAL WHITE: title banners, bottom labels, bone, wax, glass highlights all white #FFFFFF or neutral cool light gray, absolutely no cream, ivory, sepia, beige or warm wash. No global warm lighting. Color is local, fresh, flat. A modest single solid border color, NO jagged distressed ornament. Retain charming slightly wonky hand-inked medieval cartoon personality through silhouette and line, not texture.\nTypography simple handlettered black on PURE WHITE clean banners. Bottom labels rarity word left, exact price plus one tiny simple gold coin right. No other statistics or paragraphs. Back card is JUST ONE simple gold merchant coin on plain cool field, no decoration, no additional objects.\nCollection Cripta second set, flat muted blue teal backgrounds. Five cards:\n1 \"Adaga de Osso\"/\"INCOMUM\"/120: pure WHITE crooked bone blade, simple burgundy wrapped grip with just TWO bands, ONE green poison drop.\n2 \"Cálice da Cripta\"/\"INCOMUM\"/140: squat gray metal chalice, single simple WHITE bone inset, purple liquid, no spills, no patterns.\n3 \"Elmo do Cavaleiro\"/\"RARO\"/320: squat gray steel helmet with large black visor slit and ONE simple red plume. No dents or scratches.\n4 \"Espada Flamejante\"/\"RARO\"/500: simple broad white and cool gray sword diagonal, dark handle, ONE broad orange flame shape with a yellow inner shape. No additional fire particles.\n5 \"Coroa do Rei Ossudo\"/\"LENDÁRIO\"/900: simple chunky GOLD crown with THREE blunt points and ONE purple gem. No bone ornaments, no pedestal. Blue rare borders, gold legendary border, green uncommon borders."
+    },
+    {
+      "file": "floresta-viva.png",
+      "items": [
+        {
+          "id": "seiva_pegajosa",
+          "name": "Seiva Pegajosa",
+          "rarityLabel": "COMUM",
+          "baseValue": 35
+        },
+        {
+          "id": "semente_ancestral",
+          "name": "Semente Ancestral",
+          "rarityLabel": "COMUM",
+          "baseValue": 45
+        },
+        {
+          "id": "broquel_de_casca",
+          "name": "Broquel de Casca",
+          "rarityLabel": "INCOMUM",
+          "baseValue": 150
+        },
+        {
+          "id": "espinho_real",
+          "name": "Espinho Real",
+          "rarityLabel": "RARO",
+          "baseValue": 360
+        },
+        {
+          "id": "coracao_da_mae_raiz",
+          "name": "Coração da Mãe-Raiz",
+          "rarityLabel": "LENDÁRIO",
+          "baseValue": 1100
+        }
+      ],
+      "prompt": "Use case: stylized-concept. REDESIGN the item card concept sheet with RADICALLY SIMPLER art direction. Image1 is original style inspiration. Image2 is the APPROVED SIMPLIFICATION TARGET for consistency, supplied for rendering simplicity, white banners, isolated objects and layout. Match its low detail level. Image1 is only general linework inspiration. This revision MUST look materially less busy: approximately 80% fewer marks and secondary elements. Same 3 columns x2 rows, 5 item cards and bottom-right card back, same names and values. Tall 5:7 cards fully visible separated by black gutters.\nDraw like a confident cartoonist with a felt-tip pen: irregular thick black outer contours, very few interior lines, BIG simple flat color shapes, maximum TWO flat tones per material. Smooth flat color interiors, no distress texture, NO crosshatching, NO hatching, NO stippling, NO random flecks, NO worn speckling. No woodgrain except ONE deliberate seam if essential. No cracks except the one important crack of a named cracked object.\nEach card contains ONE large isolated main object filling around65% of illustration area, with generous plain colored negative space. Background is a SINGLE solid muted cool color; no scenes, no floors, no architecture, no skulls, no extra bones, no torches, no foliage, no piles of coins, no decorative pedestals, no webs. Only tiny effect essential to the item identity, maximum one effect.\nWHITE IS PURE NEUTRAL WHITE: title banners, bottom labels, bone, wax, glass highlights all white #FFFFFF or neutral cool light gray, absolutely no cream, ivory, sepia, beige or warm wash. No global warm lighting. Color is local, fresh, flat. A modest single solid border color, NO jagged distressed ornament. Retain charming slightly wonky hand-inked medieval cartoon personality through silhouette and line, not texture.\nTypography simple handlettered black on PURE WHITE clean banners. Bottom labels rarity word left, exact price plus one tiny simple gold coin right. No other statistics or paragraphs. Back card is JUST ONE simple gold merchant coin on plain cool field, no decoration, no additional objects.\nCollection Floresta Viva. Backgrounds flat muted sage/teal green, no foliage or scenery. Five cards:\n1 \"Seiva Pegajosa\"/\"COMUM\"/35: simple squat glass jar of amber-green sap with ONE thick drip over rim, no cork string tag or extra leaves.\n2 \"Semente Ancestral\"/\"COMUM\"/45: large oval brown seed, ONE curved shell seam and ONE tiny two-leaf sprout.\n3 \"Broquel de Casca\"/\"INCOMUM\"/150: simple round dark brown bark shield with central wood boss, TWO broad bark divisions and ONE small green shoot. No woodgrain or metal rim.\n4 \"Espinho Real\"/\"RARO\"/360: a SINGLE long curved dark violet thorn with green base and ONE side barb, no stalk full of thorns, no pollen.\n5 \"Coração da Mãe-Raiz\"/\"LENDÁRIO\"/1100: simple amber HEART shaped seed wrapped with TWO broad brown root curves and ONE tiny green leaf, no clusters or complex interwoven lines. Green common/uncommon borders, blue rare border, gold legendary border."
+    },
+    {
+      "file": "covil-do-dragao.png",
+      "items": [
+        {
+          "id": "cinza_vulcanica",
+          "name": "Cinza Vulcânica",
+          "rarityLabel": "COMUM",
+          "baseValue": 45
+        },
+        {
+          "id": "escama_rubra",
+          "name": "Escama Rubra",
+          "rarityLabel": "INCOMUM",
+          "baseValue": 180
+        },
+        {
+          "id": "brasa_eterna",
+          "name": "Brasa Eterna",
+          "rarityLabel": "INCOMUM",
+          "baseValue": 210
+        },
+        {
+          "id": "lanca_incandescente",
+          "name": "Lança Incandescente",
+          "rarityLabel": "RARO",
+          "baseValue": 440
+        },
+        {
+          "id": "coracao_do_dragao",
+          "name": "Coração do Dragão",
+          "rarityLabel": "LENDÁRIO",
+          "baseValue": 1400
+        }
+      ],
+      "prompt": "Use case: stylized-concept. REDESIGN the item card concept sheet with RADICALLY SIMPLER art direction. Image1 is original style inspiration. Image2 is the APPROVED SIMPLIFICATION TARGET for consistency, supplied for rendering simplicity, white banners, isolated objects and layout. Match its low detail level. Image1 is only general linework inspiration. This revision MUST look materially less busy: approximately 80% fewer marks and secondary elements. Same 3 columns x2 rows, 5 item cards and bottom-right card back, same names and values. Tall 5:7 cards fully visible separated by black gutters.\nDraw like a confident cartoonist with a felt-tip pen: irregular thick black outer contours, very few interior lines, BIG simple flat color shapes, maximum TWO flat tones per material. Smooth flat color interiors, no distress texture, NO crosshatching, NO hatching, NO stippling, NO random flecks, NO worn speckling. No woodgrain except ONE deliberate seam if essential. No cracks except the one important crack of a named cracked object.\nEach card contains ONE large isolated main object filling around65% of illustration area, with generous plain colored negative space. Background is a SINGLE solid muted cool color; no scenes, no floors, no architecture, no skulls, no extra bones, no torches, no foliage, no piles of coins, no decorative pedestals, no webs. Only tiny effect essential to the item identity, maximum one effect.\nWHITE IS PURE NEUTRAL WHITE: title banners, bottom labels, bone, wax, glass highlights all white #FFFFFF or neutral cool light gray, absolutely no cream, ivory, sepia, beige or warm wash. No global warm lighting. Color is local, fresh, flat. A modest single solid border color, NO jagged distressed ornament. Retain charming slightly wonky hand-inked medieval cartoon personality through silhouette and line, not texture.\nTypography simple handlettered black on PURE WHITE clean banners. Bottom labels rarity word left, exact price plus one tiny simple gold coin right. No other statistics or paragraphs. Back card is JUST ONE simple gold merchant coin on plain cool field, no decoration, no additional objects.\nCollection Covil do Dragão. Plain muted cool slate-purple background, NO cave, rocks or lava. Five cards:\n1 \"Cinza Vulcânica\"/\"COMUM\"/45: round clear glass bottle half filled with a SINGLE flat gray ash shape, one tiny red ember and simple cork. No tag, string or smoke.\n2 \"Escama Rubra\"/\"INCOMUM\"/180: SINGLE broad red teardrop-shaped dragon scale, ONE dark red angular shadow plane. No several scales, texture, ridges or claws.\n3 \"Brasa Eterna\"/\"INCOMUM\"/210: simple irregular charcoal lump with ONE large orange crack and yellow center, no brazier, no flame, no sparks.\n4 \"Lança Incandescente\"/\"RARO\"/440: simple spear diagonally composed, straight brown shaft and ONE broad orange glowing tip with yellow central plane. No ribbons, sparks or wraps.\n5 \"Coração do Dragão\"/\"LENDÁRIO\"/1400: simple chunky dark red heart shaped magical trophy with TWO small horn points and ONE broad molten orange vein. No wings, scales, pedestal or fire surroundings. Green common/uncommon borders, blue rare border, gold legendary border."
+    }
+  ]
+}
