@@ -43,6 +43,11 @@ export interface FpDynamicBlockers {
   circles?: readonly FpCircleBlocker[];
 }
 
+export interface FpInteractOptions {
+  excludeKinds?: readonly WorldInteractableKind[];
+  excludeIds?: readonly string[];
+}
+
 export interface FpStepResult {
   state: FpState;
   target: FpInteractTarget | null;
@@ -205,6 +210,7 @@ export function findInteractable(
   world: WorldConfig,
   config: ControlsConfig,
   extra?: readonly WorldInteractable[],
+  options?: FpInteractOptions,
 ): FpInteractTarget | null {
   const eyeX = state.position.x;
   const eyeY = config.eyeHeight;
@@ -219,10 +225,16 @@ export function findInteractable(
     candidates.push(...extra);
   }
 
-  let best: FpInteractTarget | null = null;
-  let bestDist = Number.POSITIVE_INFINITY;
+  const excludedKinds = options?.excludeKinds ? new Set(options.excludeKinds) : null;
+  const excludedIds = options?.excludeIds ? new Set(options.excludeIds) : null;
+
+  let bestOther: { target: FpInteractTarget; dist: number; angle: number } | null = null;
+  let bestShelfSlot: { target: FpInteractTarget; dist: number; angle: number } | null = null;
 
   for (const item of candidates) {
+    if (excludedKinds?.has(item.kind)) continue;
+    if (excludedIds?.has(item.id)) continue;
+
     const vx = item.position.x - eyeX;
     const vy = item.position.y - eyeY;
     const vz = item.position.z - eyeZ;
@@ -238,16 +250,30 @@ export function findInteractable(
     }
     if (angle > config.interactMaxAngle) continue;
 
-    if (
-      dist < bestDist - 1e-9 ||
-      (Math.abs(dist - bestDist) <= 1e-9 && best !== null && item.id < best.id)
+    if (item.kind === 'shelfSlot') {
+      if (
+        bestShelfSlot === null ||
+        angle < bestShelfSlot.angle - 1e-9 ||
+        (Math.abs(angle - bestShelfSlot.angle) <= 1e-9 && dist < bestShelfSlot.dist - 1e-9) ||
+        (Math.abs(angle - bestShelfSlot.angle) <= 1e-9 &&
+          Math.abs(dist - bestShelfSlot.dist) <= 1e-9 &&
+          item.id < bestShelfSlot.target.id)
+      ) {
+        bestShelfSlot = { target: { id: item.id, kind: item.kind }, dist, angle };
+      }
+    } else if (
+      bestOther === null ||
+      dist < bestOther.dist - 1e-9 ||
+      (Math.abs(dist - bestOther.dist) <= 1e-9 && item.id < bestOther.target.id)
     ) {
-      bestDist = dist;
-      best = { id: item.id, kind: item.kind };
+      bestOther = { target: { id: item.id, kind: item.kind }, dist, angle };
     }
   }
 
-  return best;
+  if (bestShelfSlot && bestOther) {
+    return bestShelfSlot.dist <= bestOther.dist ? bestShelfSlot.target : bestOther.target;
+  }
+  return bestShelfSlot?.target ?? bestOther?.target ?? null;
 }
 
 export function stepFp(
@@ -258,6 +284,7 @@ export function stepFp(
   config: ControlsConfig,
   extra?: readonly WorldInteractable[],
   dynamicBlockers?: FpDynamicBlockers,
+  interactOptions?: FpInteractOptions,
 ): FpStepResult {
   const safeDt = Number.isFinite(dt) && dt > 0 ? Math.min(dt, config.maxStepDt) : 0;
 
@@ -331,7 +358,7 @@ export function stepFp(
     interactPressed: input.interact,
   };
 
-  const target = findInteractable(nextState, world, config, extra);
+  const target = findInteractable(nextState, world, config, extra, interactOptions);
   const interacted = input.interact && !state.interactPressed ? target : null;
 
   return { state: nextState, target, interacted };

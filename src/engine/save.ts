@@ -14,6 +14,7 @@ export interface SaveSnapshot {
   profile: ProfileState;
   city: CityState;
   shop: ShopState | null;
+  shopSlots?: Array<string | null> | null;
   run: RunState | null;
 }
 
@@ -181,6 +182,14 @@ function validRun(run: unknown, data: SaveReferenceData): run is RunState {
   return run.pending.kind === 'loot';
 }
 
+function validShopSlots(slots: unknown, data: SaveReferenceData): boolean {
+  if (slots === undefined || slots === null) return true;
+  if (!Array.isArray(slots) || slots.length !== 9) return false;
+  return slots.every(
+    (entry) => entry === null || (typeof entry === 'string' && data.itemsById.has(entry)),
+  );
+}
+
 export function validateSaveEnvelope(
   envelope: unknown,
   data: SaveReferenceData,
@@ -189,6 +198,7 @@ export function validateSaveEnvelope(
   if (!isRecord(envelope) || envelope.version !== config.version) return false;
   return validProfile(envelope.profile, data) && validCity(envelope.city, data) &&
     (envelope.shop === null || validShop(envelope.shop, data)) &&
+    validShopSlots(envelope.shopSlots, data) &&
     (envelope.run === null || validRun(envelope.run, data));
 }
 
@@ -270,6 +280,7 @@ export function restoreSave(
       profile: envelope.profile,
       city: envelope.city,
       shop: envelope.shop,
+      ...(envelope.shopSlots !== undefined ? { shopSlots: envelope.shopSlots } : {}),
       run: envelope.run,
     },
   };

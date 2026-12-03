@@ -26,6 +26,7 @@ import { validateControlsConfig, validateWorldConfig } from '../engine/firstPers
 import { generateDungeonMap } from '../engine/map';
 import { enterNode, startRun } from '../engine/run';
 import { validateShopData } from '../engine/shop';
+import { validateShop3dWorldConfig } from '../engine/shop3d';
 import { validateCityData } from '../engine/city';
 import { validateNpcsConfig, validateWorldNpcRoutes } from '../engine/townNpcs';
 
@@ -232,6 +233,11 @@ describe('integridade dos dados JSON', () => {
     expect(() => validateDoorsConfig(worldConfig)).not.toThrow();
     expect(() => validateNpcsConfig(npcsConfig)).not.toThrow();
     expect(() => validateWorldNpcRoutes(worldConfig, npcsConfig)).not.toThrow();
+    expect(() => validateShop3dWorldConfig(worldConfig, controlsConfig, npcsConfig)).not.toThrow();
+    expect(worldConfig.shelfSlots).toHaveLength(9);
+    expect(worldConfig.shopSlotOrder).toHaveLength(9);
+    expect(worldConfig.shopSpawn).toBeDefined();
+    expect(worldConfig.shopPoints).toBeDefined();
     const ids = worldConfig.interactables.map((item) => item.id);
     expect(ids).toEqual(expect.arrayContaining(['balcao', '1', '2', '3', 'estoque', 'loja_porta']));
     const buildingMenus = (worldConfig.buildings ?? []).map((b) => b.menu);

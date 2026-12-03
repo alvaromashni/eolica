@@ -41,6 +41,7 @@ import { createShopScreen } from '../shop/screen';
 import type { ShopScreenHandle } from '../shop/screen';
 import { controlsConfig, npcsConfig, worldConfig } from '../../data';
 import { createCity3dHub, isWorld3dEnabled } from '../world/hub';
+import { createShop3dScreen } from '../world/shop3d';
 
 export interface RunScreenHandle {
   destroy(): void;
@@ -73,6 +74,7 @@ export function createRunScreen(
   let draftLootDecisions: LootDecision[] = [];
   let lastSummary: RunResultSummary | null = null;
   let shopState: ShopState | null = null;
+  let shopSlots: Array<string | null> | null = options.initialSnapshot?.shopSlots ?? null;
   let lastShopResult: ShopResult | null = null;
   let activeCombatHandle: CombatScreenHandle | null = null;
   let activeShopHandle: ShopScreenHandle | null = null;
@@ -112,7 +114,7 @@ export function createRunScreen(
   }
 
   function snapshot(): SaveSnapshot {
-    return { profile, city, shop: shopState, run: state };
+    return { profile, city, shop: shopState, shopSlots, run: state };
   }
 
   function persist(): void {
@@ -149,6 +151,7 @@ export function createRunScreen(
     lastSummary = applied.summary;
     lastShopResult = null;
     shopState = startShop(state.rngState, profile, isGameDataWithShop(gameData));
+    shopSlots = null;
     state = null;
   }
 
@@ -292,6 +295,7 @@ export function createRunScreen(
     profile = applyShopResult(profile, result);
     lastShopResult = result;
     shopState = null;
+    shopSlots = null;
     city = recordRunSummary(city, city.lastRunSummary ?? {
       outcome: 'victory',
       goldEarned: 0,
@@ -1005,13 +1009,35 @@ export function createRunScreen(
     content.className = 'run-content';
 
     if (shopState !== null) {
-      activeShopHandle = createShopScreen(
-        content,
-        isGameDataWithShop(gameData),
-        shopState,
-        handleFinishShop,
-        { onChange: (next) => { shopState = next; persist(); } },
-      );
+      if (isWorld3dEnabled(gameData.config)) {
+        activeShopHandle = createShop3dScreen(
+          content,
+          {
+            ...isGameDataWithShop(gameData),
+            controlsConfig,
+            worldConfig,
+            npcsConfig,
+          },
+          shopState,
+          handleFinishShop,
+          {
+            initialSlots: shopSlots,
+            onChange: (next) => {
+              shopState = next.shop;
+              shopSlots = next.slots;
+              persist();
+            },
+          },
+        );
+      } else {
+        activeShopHandle = createShopScreen(
+          content,
+          isGameDataWithShop(gameData),
+          shopState,
+          handleFinishShop,
+          { onChange: (next) => { shopState = next; persist(); } },
+        );
+      }
     } else if (state === null) {
       if (isWorld3dEnabled(gameData.config)) {
         cityIs3d = true;
@@ -1091,6 +1117,7 @@ export function createRunScreen(
   return {
     destroy(): void {
       cleanupCombat();
+      cleanupShop();
       cleanupCity();
     },
   };

@@ -4,6 +4,11 @@
     "yaw": 0,
     "pitch": 0
   },
+  "shopSpawn": {
+    "position": { "x": 3.7, "z": -2.5 },
+    "yaw": 2.85,
+    "pitch": 0
+  },
   "walkable": [
     { "id": "loja_interior", "minX": 0.15, "maxX": 5.85, "minZ": -3.8, "maxZ": 0.0 },
     { "id": "loja_vao_porta", "minX": 2.45, "maxX": 3.55, "minZ": -0.5, "maxZ": 0.5 },
@@ -167,5 +172,30 @@
         { "x": -13.0, "z": 2.2 }
       ]
     }
-  ]
+  ],
+  "shelfSlots": [
+    { "slot": 0, "shelf": 0, "position": { "x": 0.95, "y": 1.1, "z": -3.13 }, "radius": 0.28 },
+    { "slot": 1, "shelf": 0, "position": { "x": 0.95, "y": 1.8, "z": -3.13 }, "radius": 0.28 },
+    { "slot": 2, "shelf": 0, "position": { "x": 0.95, "y": 2.5, "z": -3.13 }, "radius": 0.28 },
+    { "slot": 3, "shelf": 1, "position": { "x": 3.0, "y": 1.1, "z": -3.13 }, "radius": 0.28 },
+    { "slot": 4, "shelf": 1, "position": { "x": 3.0, "y": 1.8, "z": -3.13 }, "radius": 0.28 },
+    { "slot": 5, "shelf": 1, "position": { "x": 3.0, "y": 2.5, "z": -3.13 }, "radius": 0.28 },
+    { "slot": 6, "shelf": 2, "position": { "x": 5.05, "y": 1.1, "z": -3.13 }, "radius": 0.28 },
+    { "slot": 7, "shelf": 2, "position": { "x": 5.05, "y": 1.8, "z": -3.13 }, "radius": 0.28 },
+    { "slot": 8, "shelf": 2, "position": { "x": 5.05, "y": 2.5, "z": -3.13 }, "radius": 0.28 }
+  ],
+  "shopSlotOrder": [4, 1, 7, 3, 0, 6, 5, 2, 8],
+  "shopPoints": {
+    "spawn": { "x": 1.2, "z": 2.2 },
+    "doorOutside": { "x": 3.0, "z": 1.4 },
+    "doorThreshold": { "x": 3.0, "z": 0.0 },
+    "doorInside": { "x": 3.0, "z": -0.7 },
+    "counter": { "x": 3.65, "z": -1.8 },
+    "shelves": [
+      { "x": 0.95, "z": -2.4 },
+      { "x": 3.0, "z": -2.4 },
+      { "x": 3.7, "z": -2.55 }
+    ],
+    "exit": { "x": 6.5, "z": 2.2 }
+  }
 }
