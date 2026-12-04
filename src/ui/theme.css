@@ -2774,6 +2774,155 @@ h1, h2, h3 {
   }
 }
 
+/* ---------------- A07 — ETIQUETAS DE PREÇO E BALÕES NA LOJA 3D ---------------- */
+[data-role='shop-3d-world-labels'] {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+[data-role='shelf-price-tag'] {
+  transform: translate(-50%, -50%);
+  padding: 0.16rem 0.5rem;
+  background: var(--paper);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 0.35rem 0.5rem 0.4rem 0.45rem;
+  box-shadow: 2px 3px 0 var(--ink), inset 0 -2px 0 var(--paper-d);
+  font: 800 0.82rem/1.15 var(--font-body);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+[data-role='shelf-price-tag']::before {
+  content: '';
+  display: inline-block;
+  width: 0.52em;
+  height: 0.52em;
+  margin-right: 0.3em;
+  border-radius: 50%;
+  background: var(--gold);
+  border: 1.5px solid var(--ink);
+  vertical-align: -0.04em;
+}
+[data-role='shelf-price-tag'][data-targeted='true'] {
+  background: var(--lamp);
+  border-color: var(--ink);
+  box-shadow: 0 0 0 2px var(--gold), 2px 3px 0 var(--ink);
+  transform: translate(-50%, -50%) scale(1.08);
+}
+
+[data-role='shelf-slot-badge'] {
+  transform: translate(-50%, -50%);
+  padding: 0.12rem 0.42rem;
+  background: color-mix(in srgb, var(--paper) 78%, transparent);
+  color: var(--wood-d);
+  border: 2px dashed var(--wood-d);
+  border-radius: 0.3rem;
+  font: 700 0.68rem/1.1 var(--font-caps);
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  opacity: 0.78;
+}
+[data-role='shelf-slot-badge'][data-targeted='true'] {
+  opacity: 1;
+  background: var(--paper);
+  color: var(--ink);
+  border-style: solid;
+  border-color: var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+[data-role='shelf-slot-badge'][data-locked='true'] {
+  background: color-mix(in srgb, var(--stone-mid) 78%, transparent);
+  color: var(--paper-d);
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--atk) 75%, var(--ink));
+  opacity: 0.72;
+}
+[data-role='shelf-slot-badge'][data-locked='true'][data-targeted='true'] {
+  opacity: 0.96;
+  background: color-mix(in srgb, var(--stone-mid) 92%, var(--ink));
+  border-color: var(--atk);
+}
+
+[data-role='customer-world-bubble'] {
+  transform: translate(-50%, -100%);
+  padding: 0.34rem 0.75rem;
+  background: var(--paper);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  border-radius: 0.6rem 0.85rem 0.65rem 0.75rem;
+  box-shadow: 3px 4px 0 var(--ink);
+  font: 800 0.9rem/1.2 var(--font-body);
+  white-space: nowrap;
+}
+[data-role='customer-world-bubble']::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  width: 12px;
+  height: 12px;
+  background: inherit;
+  border-right: 3px solid var(--ink);
+  border-bottom: 3px solid var(--ink);
+  transform: translateX(-50%) rotate(45deg);
+}
+[data-role='customer-world-bubble'][data-reaction='instant_buy'] {
+  background: var(--lamp);
+  border-color: var(--ink);
+  box-shadow: 0 0 0 2px var(--gold), 3px 4px 0 var(--ink);
+}
+[data-role='customer-world-bubble'][data-reaction='satisfied'] {
+  background: color-mix(in srgb, var(--cloak) 24%, var(--paper));
+  border-color: var(--cloak-d);
+}
+[data-role='customer-world-bubble'][data-reaction='haggling'] {
+  background: color-mix(in srgb, var(--torch) 28%, var(--paper));
+  border-color: var(--wood-d);
+}
+[data-role='customer-world-bubble'][data-reaction='too_expensive'],
+[data-role='customer-world-bubble'][data-reaction='rejected'] {
+  background: color-mix(in srgb, var(--atk) 20%, var(--paper));
+  border-color: var(--atk-d);
+  color: var(--atk-d);
+}
+
+@keyframes counter-badge-pulse {
+  0%,
+  100% {
+    transform: translate(-50%, -100%) scale(1);
+  }
+  50% {
+    transform: translate(-50%, calc(-100% - 4px)) scale(1.05);
+  }
+}
+
+[data-role='counter-waiting-badge'] {
+  transform: translate(-50%, -100%);
+  padding: 0.28rem 0.7rem;
+  background: var(--gold);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  box-shadow: 2px 3px 0 var(--ink), inset 0 -2px 0 var(--town-ouro);
+  font: 800 0.84rem/1.15 var(--font-body);
+  white-space: nowrap;
+  animation: counter-badge-pulse 1.5s ease-in-out infinite;
+}
+[data-role='counter-waiting-badge']::before {
+  content: '';
+  display: inline-block;
+  width: 0.65em;
+  height: 0.65em;
+  margin-right: 0.35em;
+  border-radius: 50%;
+  background: var(--lamp);
+  border: 2px solid var(--ink);
+  vertical-align: -0.06em;
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-role='crosshair'],
   [data-controls='touch'] [data-action='interact'] {
@@ -2781,6 +2930,12 @@ h1, h2, h3 {
   }
   [data-phase='city-3d']:has([data-role='interact-hint']:not([hidden])) [data-role='crosshair'],
   [data-phase='shop-3d']:has([data-role='interact-hint']:not([hidden]):not([data-locked='true'])) [data-role='crosshair'] {
+    transform: translate(-50%, -50%);
+  }
+  [data-role='counter-waiting-badge'] {
+    animation: none;
+  }
+  [data-role='shelf-price-tag'][data-targeted='true'] {
     transform: translate(-50%, -50%);
   }
 }

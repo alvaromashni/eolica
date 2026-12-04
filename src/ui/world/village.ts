@@ -1,5 +1,6 @@
-import { BoxGeometry, CylinderGeometry, ExtrudeGeometry, Group, Mesh, MeshStandardMaterial, PlaneGeometry, Shape } from 'three';
+import { BoxGeometry, CanvasTexture, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, Mesh, MeshStandardMaterial, PlaneGeometry, SRGBColorSpace, Shape } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { TOWN } from '../palette';
 import { ART as C, blockGeometry, paverGeometry, ring, tint, variation as n, WorldArt } from './worldArt';
 
 function windowUnit(width = 1, height = 1.1): WorldArt {
@@ -147,6 +148,7 @@ function forge(): Group {
   a.block([0.9, 1.96, 0.15], [-1.36, 0.98, -0.29], C.wood);
   a.block([0.65, 1.55, 0.62], [1.1, 0.78, -0.17], C.stone);
   a.light([0.45, 0.45, 0.04], [1.1, 0.75, 0.16], 0xf27f24);
+  a.glow.add(new PlaneGeometry(0.56, 0.24), TOWN.telha, [1.1, 0.56, 0.205]);
   for (let i = 0; i < 5; i++) a.crystal([0.92 + i * 0.08, 0.53, 0.19], [0.04, 0.18 + n(i) * 0.15, 0.025], i % 2 ? 0xefb341 : 0xdc6e27);
   a.block([0.55, 0.7, 0.5], [0, 0.35, 0.16], C.wood);
   a.block([0.66, 0.1, 0.28], [0, 0.78, 0.16], 0x596362);
@@ -218,6 +220,9 @@ function gateway(): Group {
   for (let i = 0; i < 10; i++) a.solid.beam([-1.45 + i * 0.32, 0.12, 0], [-1.45 + i * 0.32, 3.9, 0], 0.055, C.iron);
   for (const y of [0.4, 1.1, 1.8, 2.45, 3, 3.55]) a.solid.beam([-1.6, y, 0], [1.6, y, 0], 0.055, C.iron);
   for (const x of [-2.1, 2.1]) { a.lantern(x, 2.45, 0.64); a.block([0.42, 1.2, 0.035], [x, 3.6, 0.6], 0x525576); }
+  const gateSeal = new PlaneGeometry(0.32, 0.32);
+  gateSeal.rotateZ(Math.PI / 4);
+  a.glow.add(gateSeal, TOWN.magia, [0, 3.72, 0.57]);
   return a.finish('portao-da-dungeon');
 }
 
@@ -227,6 +232,255 @@ function tree(a: WorldArt, x: number, z: number, size = 1): void {
     a.solid.beam([x, 2 * size, z], [x + Math.sin(i * 2.1) * size, 3.5 * size, z + Math.cos(i * 2.1) * size], 0.12 * size, C.wood);
     a.solid.orb([x + Math.sin(i * 2.1) * 0.75 * size, (3.5 + i % 2 * 0.6) * size, z + Math.cos(i * 2.1) * 0.7 * size], [1.2 * size, 1.1 * size, 1.15 * size], [0x8caa42, 0x749340, 0xa2b84e][i]!, 1);
   }
+}
+
+function hexColor(color: number): string {
+  return `#${color.toString(16).padStart(6, '0')}`;
+}
+
+interface BuildingSignSpec {
+  readonly label: string;
+  readonly icon: 'coin' | 'anvil' | 'arcane' | 'gate';
+  readonly bg: number;
+  readonly border: number;
+  readonly accent: number;
+  readonly text: number;
+  readonly position: readonly [number, number, number];
+  readonly rotationY: number;
+  readonly size: readonly [number, number];
+}
+
+const BUILDING_SIGNS: readonly BuildingSignSpec[] = [
+  {
+    label: 'LOJA',
+    icon: 'coin',
+    bg: TOWN.madeira_escura,
+    border: TOWN.ouro,
+    accent: TOWN.lampiao,
+    text: TOWN.reboco,
+    position: [3.0, 2.52, 0.26],
+    rotationY: 0,
+    size: [1.36, 0.44],
+  },
+  {
+    label: 'FERREIRO',
+    icon: 'anvil',
+    bg: TOWN.ferro,
+    border: TOWN.telha,
+    accent: TOWN.lampiao,
+    text: TOWN.reboco,
+    position: [5.5, 2.68, 9.52],
+    rotationY: Math.PI,
+    size: [1.56, 0.48],
+  },
+  {
+    label: 'TORRE',
+    icon: 'arcane',
+    bg: TOWN.tecido_azul,
+    border: TOWN.magia,
+    accent: TOWN.lampiao,
+    text: TOWN.osso,
+    position: [8.5, 2.58, 0.04],
+    rotationY: 0,
+    size: [1.36, 0.44],
+  },
+  {
+    label: 'MASMORRA',
+    icon: 'gate',
+    bg: TOWN.pedra_sombra,
+    border: TOWN.magia,
+    accent: TOWN.cristal,
+    text: TOWN.osso,
+    position: [15.48, 4.22, 5.5],
+    rotationY: -Math.PI / 2,
+    size: [2.05, 0.56],
+  },
+];
+
+function drawSignIcon(
+  ctx: CanvasRenderingContext2D,
+  icon: BuildingSignSpec['icon'],
+  cx: number,
+  cy: number,
+  accent: string,
+  border: string,
+): void {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = hexColor(TOWN.ferro);
+  ctx.fillStyle = accent;
+
+  if (icon === 'coin') {
+    ctx.beginPath();
+    ctx.arc(0, 0, 28, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = border;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(0, 0, 19, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = hexColor(TOWN.madeira_escura);
+    ctx.beginPath();
+    ctx.moveTo(0, -11);
+    ctx.lineTo(8, 0);
+    ctx.lineTo(0, 11);
+    ctx.lineTo(-8, 0);
+    ctx.closePath();
+    ctx.fill();
+  } else if (icon === 'anvil') {
+    ctx.fillStyle = hexColor(TOWN.ferro_claro);
+    ctx.beginPath();
+    ctx.moveTo(-30, -8);
+    ctx.lineTo(24, -8);
+    ctx.lineTo(30, -18);
+    ctx.lineTo(-18, -18);
+    ctx.lineTo(-30, -12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillRect(-14, -8, 28, 16);
+    ctx.strokeRect(-14, -8, 28, 16);
+    ctx.fillRect(-24, 8, 48, 12);
+    ctx.strokeRect(-24, 8, 48, 12);
+    ctx.fillStyle = accent;
+    ctx.beginPath();
+    ctx.arc(0, -24, 6, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (icon === 'arcane') {
+    ctx.fillStyle = border;
+    ctx.beginPath();
+    for (let i = 0; i < 8; i += 1) {
+      const r = i % 2 === 0 ? 30 : 12;
+      const a = (i * Math.PI) / 4 - Math.PI / 2;
+      const x = Math.cos(a) * r;
+      const y = Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = accent;
+    ctx.beginPath();
+    ctx.arc(0, 0, 8, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    ctx.fillStyle = hexColor(TOWN.ferro);
+    ctx.beginPath();
+    ctx.arc(0, -4, 24, Math.PI, 0);
+    ctx.lineTo(24, 24);
+    ctx.lineTo(-24, 24);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = border;
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    ctx.fillStyle = accent;
+    ctx.beginPath();
+    ctx.moveTo(0, -14);
+    ctx.lineTo(10, 4);
+    ctx.lineTo(0, 18);
+    ctx.lineTo(-10, 4);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+function createBuildingSigns(): Mesh | null {
+  if (typeof document === 'undefined') return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  const stripH = 128;
+  const geometries: PlaneGeometry[] = [];
+
+  BUILDING_SIGNS.forEach((spec, index) => {
+    const y0 = index * stripH;
+    const bg = hexColor(spec.bg);
+    const border = hexColor(spec.border);
+    const accent = hexColor(spec.accent);
+    const text = hexColor(spec.text);
+    const ink = hexColor(TOWN.ferro);
+
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, y0, 512, stripH);
+
+    // Moldura dupla estilo placa artesanal
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 10;
+    ctx.strokeRect(5, y0 + 5, 502, stripH - 10);
+    ctx.strokeStyle = border;
+    ctx.lineWidth = 5;
+    ctx.strokeRect(14, y0 + 14, 484, stripH - 28);
+
+    // Pinos metálicos nos cantos
+    ctx.fillStyle = accent;
+    for (const [px, py] of [
+      [26, y0 + 26],
+      [486, y0 + 26],
+      [26, y0 + stripH - 26],
+      [486, y0 + stripH - 26],
+    ]) {
+      ctx.beginPath();
+      ctx.arc(px!, py!, 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    drawSignIcon(ctx, spec.icon, 74, y0 + stripH / 2, accent, border);
+
+    ctx.font = '800 54px "Alegreya Sans", "Segoe UI", system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 8;
+    ctx.strokeStyle = ink;
+    ctx.strokeText(spec.label, 294, y0 + stripH / 2 + 3);
+    ctx.fillStyle = text;
+    ctx.fillText(spec.label, 294, y0 + stripH / 2 + 3);
+
+    const plane = new PlaneGeometry(spec.size[0], spec.size[1]);
+    const uv = plane.attributes.uv;
+    if (uv) {
+      const pad = 0.004;
+      const vTop = 1 - index * 0.25 - pad;
+      const vBottom = 1 - (index + 1) * 0.25 + pad;
+      for (let i = 0; i < uv.count; i += 1) {
+        const oldV = uv.getY(i);
+        uv.setY(i, oldV > 0.5 ? vTop : vBottom);
+      }
+      uv.needsUpdate = true;
+    }
+    plane.rotateY(spec.rotationY);
+    plane.translate(spec.position[0], spec.position[1], spec.position[2]);
+    geometries.push(plane);
+  });
+
+  const merged = mergeGeometries(geometries, false);
+  geometries.forEach((g) => g.dispose());
+  if (!merged) return null;
+
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  texture.needsUpdate = true;
+
+  const material = new MeshStandardMaterial({
+    map: texture,
+    roughness: 0.78,
+    metalness: 0.05,
+    side: DoubleSide,
+  });
+  const mesh = new Mesh(merged, material);
+  mesh.name = 'placas-predios-vila';
+  mesh.castShadow = false;
+  mesh.receiveShadow = false;
+  return mesh;
 }
 
 export function createVillage(): Group {
@@ -311,5 +565,7 @@ export function createVillage(): Group {
     for (const mesh of lights) { mesh.removeFromParent(); mesh.geometry.dispose(); (mesh.material as MeshStandardMaterial).dispose(); }
     village.add(mergedLight);
   }
+  const buildingSigns = createBuildingSigns();
+  if (buildingSigns) village.add(buildingSigns);
   return village;
 }

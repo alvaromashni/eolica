@@ -24,6 +24,7 @@ import {
   SRGBColorSpace,
   Texture,
   Vector2,
+  Vector3,
   WebGLRenderer,
 } from 'three';
 import { type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -55,6 +56,7 @@ export interface WorldScene {
   setShelfItem(slot: number, itemId: string | null): void;
   setDoorOpen(open: boolean): void;
   pick(): { kind: 'shelf' | 'counter' | 'door' | 'npc' | 'chest'; id: string } | null;
+  projectWorldPoint?(x: number, y: number, z: number): { x: number; y: number; visible: boolean } | null;
   readonly colliders: Array<{ min: [number, number, number]; max: [number, number, number] }>;
   resize(w: number, h: number): void;
   getStats(): WorldStats;
@@ -353,6 +355,9 @@ export async function createWorldScene(canvas: HTMLCanvasElement, options: { fie
 
   const raycaster = new Raycaster();
   const screenCenter = new Vector2(0, 0);
+  const projectionPoint = new Vector3();
+  let viewportWidth = 1;
+  let viewportHeight = 1;
   const interactiveRoots: Object3D[] = [counter, chest, doorPivot, ...shelfGroups, ...shelfSlots.values()].map((entry) =>
     'mesh' in entry ? entry.mesh : entry,
   );
@@ -407,6 +412,7 @@ export async function createWorldScene(canvas: HTMLCanvasElement, options: { fie
   const setCamera = (pos: { x: number; y: number; z: number }, yaw: number, pitch: number): void => {
     camera.position.set(pos.x, pos.y, pos.z);
     camera.rotation.set(pitch, yaw, 0);
+    camera.updateMatrixWorld();
     ceiling.visible = pos.z < 0.2;
   };
   const moveNpc = (handle: NpcHandle, pos: { x: number; z: number }, heading: number, walking: boolean): void => {
@@ -455,15 +461,45 @@ export async function createWorldScene(canvas: HTMLCanvasElement, options: { fie
     }
     return null;
   };
+  const projectWorldPoint = (
+    x: number,
+    y: number,
+    z: number,
+  ): { x: number; y: number; visible: boolean } | null => {
+    if (disposed || viewportWidth <= 0 || viewportHeight <= 0) return null;
+    projectionPoint.set(x, y, z).project(camera);
+    const margin = 0.12;
+    const visible =
+      projectionPoint.z >= -1 &&
+      projectionPoint.z <= 1 &&
+      projectionPoint.x >= -1 - margin &&
+      projectionPoint.x <= 1 + margin &&
+      projectionPoint.y >= -1 - margin &&
+      projectionPoint.y <= 1 + margin;
+    return {
+      x: (projectionPoint.x * 0.5 + 0.5) * viewportWidth,
+      y: (-projectionPoint.y * 0.5 + 0.5) * viewportHeight,
+      visible,
+    };
+  };
   const resize = (width: number, height: number): void => {
     const safeWidth = Math.max(1, width);
     const safeHeight = Math.max(1, height);
+    viewportWidth = safeWidth;
+    viewportHeight = safeHeight;
     camera.aspect = safeWidth / safeHeight;
     camera.updateProjectionMatrix();
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(safeWidth, safeHeight, false);
   };
   const getStats = (): WorldStats => ({ ...stats });
+  const disposeMaterial = (material: unknown): void => {
+    if (!material || typeof material !== 'object') return;
+    const entry = material as { map?: Texture | null; emissiveMap?: Texture | null; dispose?: () => void };
+    if (entry.map && entry.map !== skyTexture) entry.map.dispose();
+    if (entry.emissiveMap && entry.emissiveMap !== entry.map) entry.emissiveMap.dispose();
+    entry.dispose?.();
+  };
   const dispose = (): void => {
     disposed = true;
     if (frameRequest) cancelAnimationFrame(frameRequest);
@@ -477,11 +513,24 @@ export async function createWorldScene(canvas: HTMLCanvasElement, options: { fie
       if (!(object instanceof Mesh)) return;
       object.geometry.dispose();
       const material = object.material;
-      if (Array.isArray(material)) material.forEach((entry) => entry.dispose());
-      else material.dispose();
+      if (Array.isArray(material)) material.forEach((entry) => disposeMaterial(entry));
+      else disposeMaterial(material);
     });
   };
 
   resize(window.innerWidth, window.innerHeight);
-  return { setCamera, spawnNpc, moveNpc, removeNpc, setShelfItem, setDoorOpen, pick, colliders, resize, getStats, dispose };
+  return {
+    setCamera,
+    spawnNpc,
+    moveNpc,
+    removeNpc,
+    setShelfItem,
+    setDoorOpen,
+    pick,
+    projectWorldPoint,
+    colliders,
+    resize,
+    getStats,
+    dispose,
+  };
 }
