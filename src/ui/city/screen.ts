@@ -17,6 +17,7 @@ import type { CityData } from '../../engine/types';
 import type { CityState, CityMenu } from '../../engine/city';
 import { isGameCompleted } from '../../engine/profile';
 import type { ProfileState } from '../../engine/profile';
+import { getNextStaffLevel, getStaffLevel, hireOrUpgradeStaff } from '../../engine/staff';
 import type { AudioController } from '../audio/audio';
 
 export interface CityScreenHandle {
@@ -44,6 +45,8 @@ function reasonText(reason: string): string {
     not_upgradable: 'Essa carta não pode ser melhorada.',
     unknown_upgrade: 'Essa melhoria não existe.',
     upgrade_maxed: 'Essa melhoria já está no nível máximo.',
+    unknown_staff: 'Esse funcionário não existe.',
+    staff_maxed: 'Esse funcionário já está no nível máximo.',
     unknown_dungeon: 'Essa dungeon não existe.',
     dungeon_locked: 'Essa dungeon ainda está bloqueada.',
     invalid_city_data: 'Os dados da cidade estão incompletos.',
@@ -91,7 +94,9 @@ export function createCityScreen(
   }
 
   function runAction(
-    result: ReturnType<typeof buyBlacksmithCard>,
+    result:
+      | { ok: true; state: { profile: ProfileState; city: CityState } }
+      | { ok: false; reason: string },
     soundKind: 'purchase' | 'card_upgraded' = 'purchase',
   ): void {
     if (!result.ok) {
@@ -160,6 +165,23 @@ export function createCityScreen(
       const shopText = document.createElement('p');
       shopText.textContent = `Última loja: ${city.lastShopResult.goldEarned} ouro ganho.`;
       section.append(shopText);
+    }
+    const staffReport = city.lastRunSummary.staffReport;
+    if (staffReport && (staffReport.totalGold > 0 || staffReport.soldItemIds.length > 0)) {
+      const staffText = document.createElement('p');
+      staffText.dataset.role = 'staff-summary';
+      const parts: string[] = [];
+      if (staffReport.soldItemIds.length > 0) {
+        const itemLabel = staffReport.soldItemIds.length === 1 ? 'item' : 'itens';
+        parts.push(
+          `Balconista vendeu ${staffReport.soldItemIds.length} ${itemLabel} (+${staffReport.goldFromSales} ouro)`,
+        );
+      }
+      if (staffReport.passiveGold > 0) {
+        parts.push(`Aprendiz coletou +${staffReport.passiveGold} ouro`);
+      }
+      staffText.textContent = `Funcionários: ${parts.join(' · ')} (total: +${staffReport.totalGold} ouro).`;
+      section.append(staffText);
     }
     return section;
   }
@@ -336,6 +358,66 @@ export function createCityScreen(
       list.append(row);
     }
     section.append(list);
+
+    if (data.staff && data.staff.staff.length > 0) {
+      const staffSection = document.createElement('section');
+      staffSection.dataset.role = 'staff-list';
+      const staffTitle = document.createElement('h3');
+      staffTitle.textContent = 'Funcionários';
+      staffSection.append(staffTitle);
+
+      const staffList = document.createElement('ul');
+      for (const member of data.staff.staff) {
+        const currentLevel = getStaffLevel(profile, member.id);
+        const next = getNextStaffLevel(profile, member);
+        const row = document.createElement('li');
+        row.dataset.staffId = member.id;
+        row.dataset.level = String(currentLevel);
+        if (next) {
+          row.dataset.cost = String(next.cost);
+        }
+
+        const label = document.createElement('span');
+        label.textContent = next
+          ? `${member.name} (nível ${currentLevel}) — ${member.description} Próximo nível (${next.level}): ${next.cost} ouro `
+          : `${member.name} (nível ${currentLevel} · máximo) — ${member.description} `;
+
+        let disabledReason: string | null = null;
+        if (!next) {
+          disabledReason = 'Nível máximo';
+        } else if (profile.gold < next.cost) {
+          disabledReason = 'Ouro insuficiente';
+        }
+
+        const actionLabel = !next
+          ? 'Nível máximo'
+          : currentLevel === 0
+            ? 'Contratar'
+            : 'Melhorar';
+        const btn = button(
+          actionLabel,
+          'hire-staff',
+          () => runAction(hireOrUpgradeStaff(profile, city, member.id, data)),
+          disabledReason !== null,
+        );
+        btn.dataset.staffId = member.id;
+        btn.dataset.level = String(currentLevel);
+        if (next) {
+          btn.dataset.cost = String(next.cost);
+        }
+        if (disabledReason !== null) {
+          row.dataset.disabledReason = disabledReason;
+          btn.dataset.disabledReason = disabledReason;
+        }
+
+        row.append(label, btn);
+        staffList.append(row);
+      }
+
+      staffSection.append(staffList);
+      section.append(staffSection);
+    }
+
     return section;
   }
 

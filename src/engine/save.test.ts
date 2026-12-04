@@ -77,6 +77,27 @@ function makeData(): CityData & ShopData {
     },
     customers: [customer],
     shop,
+    staff: {
+      staff: [
+        {
+          id: 'balconista',
+          name: 'Balconista',
+          description: 'Vende itens comuns.',
+          levels: [
+            { level: 1, cost: 120, maxItemsPerRun: 2, allowedRarities: ['common'], priceMultiplier: 0.75 },
+            { level: 2, cost: 220, maxItemsPerRun: 4, allowedRarities: ['common'], priceMultiplier: 0.85 },
+          ],
+        },
+        {
+          id: 'aprendiz',
+          name: 'Aprendiz',
+          description: 'Gera ouro passivo.',
+          levels: [
+            { level: 1, cost: 100, passiveGoldPerRun: 20, autoStockShowcase: true },
+          ],
+        },
+      ],
+    },
   };
 }
 
@@ -206,5 +227,83 @@ describe('save versionado', () => {
       // golpe+ causa 9 de dano (10 -> 1 HP).
       expect(afterRestore.state.enemies[0]?.hp).toBe(1);
     }
+  });
+
+  it('mantém compatibilidade com save v2 sem staffLevels, faz round-trip com staffLevels e rejeita IDs ou níveis inválidos', () => {
+    const { data, snapshot } = makeSnapshot();
+
+    // Save v2 sem staffLevels continua carregando normalmente.
+    expect(snapshot.profile.staffLevels).toBeUndefined();
+    const rawWithoutStaff = serializeSave(snapshot, data, SAVE_CONFIG);
+    const restoredWithoutStaff = restoreSave(rawWithoutStaff, data, SAVE_CONFIG);
+    expect(restoredWithoutStaff.ok).toBe(true);
+
+    // Save v2 com staffLevels e staffReport faz round-trip completo.
+    const withStaffSnapshot = {
+      ...snapshot,
+      profile: {
+        ...snapshot.profile,
+        staffLevels: { balconista: 2, aprendiz: 1 },
+      },
+      city: recordRunSummary(createCityState(), {
+        outcome: 'victory',
+        goldEarned: 15,
+        equippedCardIds: [],
+        soldItemIds: ['item'],
+        unlockedDungeonIds: ['d2'],
+        staffReport: {
+          soldItemIds: ['item'],
+          goldFromSales: 7,
+          passiveGold: 20,
+          totalGold: 27,
+        },
+      }),
+    };
+    const rawWithStaff = serializeSave(withStaffSnapshot, data, SAVE_CONFIG);
+    const restoredWithStaff = restoreSave(rawWithStaff, data, SAVE_CONFIG);
+    expect(restoredWithStaff.ok).toBe(true);
+    if (restoredWithStaff.ok) {
+      expect(restoredWithStaff.snapshot.profile.staffLevels).toEqual({
+        balconista: 2,
+        aprendiz: 1,
+      });
+      expect(restoredWithStaff.snapshot.city.lastRunSummary?.staffReport).toEqual({
+        soldItemIds: ['item'],
+        goldFromSales: 7,
+        passiveGold: 20,
+        totalGold: 27,
+      });
+    }
+
+    // Rejeita ID de funcionário desconhecido.
+    expect(
+      reasonOf(
+        restoreSave(
+          rawWithStaff.replace('"balconista":2', '"fantasma":1'),
+          data,
+          SAVE_CONFIG,
+        ),
+      ),
+    ).toBe('invalid_reference');
+
+    // Rejeita nível acima do máximo ou não positivo.
+    expect(
+      reasonOf(
+        restoreSave(
+          rawWithStaff.replace('"aprendiz":1', '"aprendiz":5'),
+          data,
+          SAVE_CONFIG,
+        ),
+      ),
+    ).toBe('invalid_reference');
+    expect(
+      reasonOf(
+        restoreSave(
+          rawWithStaff.replace('"aprendiz":1', '"aprendiz":0'),
+          data,
+          SAVE_CONFIG,
+        ),
+      ),
+    ).toBe('invalid_reference');
   });
 });

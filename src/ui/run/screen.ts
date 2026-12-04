@@ -28,6 +28,7 @@ import type { Item } from '../../engine/types';
 import type { CityData, GameDataWithShop } from '../../engine/types';
 import { isGameDataWithShop, startShop } from '../../engine/shop';
 import type { ShopResult, ShopState } from '../../engine/shop';
+import { autoFillShowcase } from '../../engine/staff';
 import type { SaveSnapshot } from '../../engine/save';
 import { createCityScreen } from '../city/screen';
 import type { CityScreenHandle } from '../city/screen';
@@ -166,7 +167,12 @@ export function createRunScreen(
     city = recordRunSummary(city, applied.summary);
     lastSummary = applied.summary;
     lastShopResult = null;
-    shopState = startShop(state.rngState, profile, isGameDataWithShop(gameData));
+    const shopData = isGameDataWithShop(gameData);
+    const baseShop = startShop(state.rngState, profile, shopData);
+    shopState = autoFillShowcase(baseShop, profile, {
+      ...shopData,
+      staff: gameData.staff,
+    });
     shopSlots = null;
     state = null;
   }
