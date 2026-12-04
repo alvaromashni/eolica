@@ -429,6 +429,7 @@ export interface WorldConfig {
     pitch?: number;
   };
   walkable: WorldRect[];
+  npcWalkable?: WorldRect[];
   blockers: WorldRect[];
   interactables: WorldInteractable[];
   buildings?: WorldBuilding[];

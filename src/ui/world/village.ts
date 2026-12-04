@@ -199,6 +199,37 @@ function wall(a: WorldArt, length: number, height = 2.6): void {
   for (let i = 0; i < Math.floor(length / 1.05); i++) a.solid.box([0.47, 0.43, 0.76], [-length / 2 + 0.5 + i * 1.05, height + 0.3, 0], C.stone);
 }
 
+function westGate(a: WorldArt): void {
+  const r = 1.7, center = 2.15;
+  for (const x of [-2.02, 2.02]) {
+    a.solid.box([0.72, 4.1, 1.06], [x, 2.05, 0], C.mortar);
+    for (let row = 0; row < 4; row++) {
+      a.solid.box([0.78, 0.46, 1.12], [x + (row % 2 ? 0.03 : -0.03), 0.35 + row * 0.92, 0], tint(C.stone, 0.9 + n(row + x) * 0.16));
+    }
+  }
+  // True wedge-shaped stone arch spanning the 3.4 m West Gate opening.
+  for (let i = 0; i < 9; i++) {
+    const t0 = i * Math.PI / 9, t1 = (i + 1) * Math.PI / 9 - 0.014;
+    const shape = new Shape();
+    shape.moveTo(Math.cos(t0) * r, center + Math.sin(t0) * r);
+    shape.lineTo(Math.cos(t0) * (r + 0.42), center + Math.sin(t0) * (r + 0.42));
+    shape.lineTo(Math.cos(t1) * (r + 0.42), center + Math.sin(t1) * (r + 0.42));
+    shape.lineTo(Math.cos(t1) * r, center + Math.sin(t1) * r);
+    shape.closePath();
+    a.solid.add(new ExtrudeGeometry(shape, { depth: 1.06, bevelEnabled: false }), tint(C.stone, 0.9 + n(i + 5) * 0.18), [0, 0, -0.53]);
+  }
+  a.solid.box([4.76, 0.42, 1.08], [0, 4.02, 0], C.stone);
+  for (let i = 0; i < 5; i++) a.solid.box([0.46, 0.48, 0.96], [-2.0 + i * 1.0, 4.46, 0], C.stone);
+  // Open timber gate leaves tucked against the inner jambs + overhead timber tie-beam.
+  a.solid.box([3.4, 0.16, 0.24], [0, 3.68, 0.46], C.timber);
+  for (const side of [-1, 1]) {
+    a.solid.box([0.14, 2.55, 0.82], [side * 1.62, 1.28, -0.45], C.wood);
+    for (const y of [0.55, 1.95]) a.solid.box([0.18, 0.1, 0.86], [side * 1.62, y, -0.45], C.iron);
+    // Low boundary bollards on the village threshold (outside NPC lane Z = 4.2..5.8).
+    a.solid.box([0.24, 0.72, 0.24], [side * 1.62, 0.36, 0.62], C.timber);
+  }
+}
+
 function gateway(): Group {
   const a = new WorldArt();
   const r = 1.7, center = 2.15;
@@ -493,9 +524,19 @@ export function createVillage(): Group {
     const house = cottage(w!, h!, color!, true); house.position.set(x!, 0, z!); house.rotation.y = rot!; village.add(house);
   }
   const masonry = new WorldArt();
-  for (const [x, z, length, yaw, height] of [[0.5, -7.2, 31, 0, 2.6], [0.5, 14.6, 31, Math.PI, 2.6], [-14.38, 3.6, 21.8, Math.PI / 2, 2.8], [16.1, -2.3, 9.8, -Math.PI / 2, 2.8], [16.1, 11.25, 6.6, -Math.PI / 2, 2.8]]) {
+  for (const [x, z, length, yaw, height] of [
+    [0.5, -7.2, 31, 0, 2.6],
+    [0.5, 14.6, 31, Math.PI, 2.6],
+    [-14.38, -1.95, 10.5, Math.PI / 2, 2.8],
+    [-14.38, 10.65, 7.9, Math.PI / 2, 2.8],
+    [16.1, -2.3, 9.8, -Math.PI / 2, 2.8],
+    [16.1, 11.25, 6.6, -Math.PI / 2, 2.8],
+  ]) {
     const part = new WorldArt(); wall(part, length!, height); masonry.merge(part, [x!, 0, z!], yaw!);
   }
+  const westGatePart = new WorldArt();
+  westGate(westGatePart);
+  masonry.merge(westGatePart, [-14.38, 0, 5.0], Math.PI / 2);
   const gate = gateway(); gate.rotation.y = -Math.PI / 2; gate.position.set(16.08, 0, 5.5); village.add(gate);
   village.add(masonry.finish('muralhas-continuas'));
   const garden = new WorldArt();
@@ -528,6 +569,25 @@ export function createVillage(): Group {
   backdrop.block([5.6, 0.55, 4], [20.7, 2.9, 5.5], 0x687065);
   backdrop.block([0.25, 3.5, 3.5], [23.5, 1.6, 5.5], 0x252f2a);
   for (let i = 0; i < 5; i++) backdrop.solid.orb([19 + n(i) * 7, 2 + n(i + 1) * 1.2, 2 + i * 1.8], [2.7, 3, 2.4], 0x8d9878, 0);
+
+  // Shaded west tunnel behind the West Gate (mirrors the east passage for hidden NPC spawns/despawns).
+  backdrop.solid.box([5.6, 0.1, 3.6], [-17.1, -0.015, 5.0], 0x8f8b7d);
+  for (const z of [3.15, 6.85]) backdrop.solid.box([5.6, 3.2, 0.5], [-17.1, 1.6, z], 0x6f766c);
+  backdrop.solid.box([5.6, 0.55, 4.2], [-17.1, 3.35, 5.0], 0x687065);
+  backdrop.solid.box([0.25, 3.6, 3.8], [-19.8, 1.75, 5.0], 0x252f2a);
+
+  // West horizon closure: simple village roofs and trees behind the West Gate.
+  for (const [idx, [x, z, w, h]] of [
+    [-22.5, -2.5, 3.8, 4.4],
+    [-23.5, 11.2, 3.6, 4.2],
+    [-25.5, 4.8, 4.0, 5.2],
+    [-21.8, -8.5, 3.6, 3.8],
+  ].entries()) {
+    backdrop.solid.box([w!, h!, 3.2], [x!, h! / 2, z!], tint(C.plaster, 0.86 + n(idx + 31) * 0.1));
+    const r = new WorldArt(); roof(r, w! + 0.2, 3.4, h!, 1.4, 0xb6744f, false); backdrop.merge(r, [x! - (w! + 0.2) / 2, 0, z! + 1.7]);
+  }
+  tree(backdrop, -21.5, 0.8, 1.2);
+  tree(backdrop, -21.2, 8.8, 1.15);
 
   for (let i = 0; i < 26; i++) {
     const x = -25 + Math.floor(i / 2) * 4.2, z = i % 2 ? -13 - n(i) * 2 : 22 + n(i) * 2;

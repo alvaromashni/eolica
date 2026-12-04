@@ -28,7 +28,7 @@ import {
 } from './index';
 import { isCardUpgraded } from '../engine/cards';
 import { validateDoorsConfig } from '../engine/doors';
-import { validateControlsConfig, validateWorldConfig } from '../engine/firstPerson';
+import { isPositionValid, validateControlsConfig, validateWorldConfig } from '../engine/firstPerson';
 import { generateDungeonMap } from '../engine/map';
 import { enterNode, startRun } from '../engine/run';
 import { validateShopData } from '../engine/shop';
@@ -268,6 +268,50 @@ describe('integridade dos dados JSON', () => {
     expect(() => validateNpcsConfig({ ...npcsConfig, acceleration: 0 })).toThrow(/acceleration/);
     expect(() => validateNpcsConfig({ ...npcsConfig, turnSpeed: 0 })).toThrow(/turnSpeed/);
     expect(() => validateNpcsConfig({ ...npcsConfig, cornerRadius: -1 })).toThrow(/cornerRadius/);
+  });
+
+  it('garante que todo spawn e despawn de NPCs e clientes da loja ocorre fora de calcada_e_avenida (túneis ocultos)', () => {
+    const avenue = worldConfig.walkable.find((rect) => rect.id === 'calcada_e_avenida');
+    expect(avenue).toBeDefined();
+    const isInsideAvenue = (pt: { x: number; z: number }): boolean =>
+      pt.x >= avenue!.minX && pt.x <= avenue!.maxX && pt.z >= avenue!.minZ && pt.z <= avenue!.maxZ;
+
+    for (const route of worldConfig.npcRoutes ?? []) {
+      const first = route.waypoints[0]!;
+      const last = route.waypoints[route.waypoints.length - 1]!;
+      expect(
+        isInsideAvenue(first),
+        `Rota "${route.id}" spawna dentro de calcada_e_avenida: (${first.x}, ${first.z})`,
+      ).toBe(false);
+      expect(
+        isInsideAvenue(last),
+        `Rota "${route.id}" desaparece dentro de calcada_e_avenida: (${last.x}, ${last.z})`,
+      ).toBe(false);
+      expect(
+        isPositionValid(first.x, first.z, worldConfig, controlsConfig.playerRadius),
+        `Jogador não deve alcançar ponto de spawn da rota "${route.id}"`,
+      ).toBe(false);
+      expect(
+        isPositionValid(last.x, last.z, worldConfig, controlsConfig.playerRadius),
+        `Jogador não deve alcançar ponto final da rota "${route.id}"`,
+      ).toBe(false);
+    }
+
+    const shopPoints = worldConfig.shopPoints!;
+    expect(
+      isInsideAvenue(shopPoints.spawn),
+      `shopPoints.spawn está dentro de calcada_e_avenida: (${shopPoints.spawn.x}, ${shopPoints.spawn.z})`,
+    ).toBe(false);
+    expect(
+      isInsideAvenue(shopPoints.exit),
+      `shopPoints.exit está dentro de calcada_e_avenida: (${shopPoints.exit.x}, ${shopPoints.exit.z})`,
+    ).toBe(false);
+    expect(
+      isPositionValid(shopPoints.spawn.x, shopPoints.spawn.z, worldConfig, controlsConfig.playerRadius),
+    ).toBe(false);
+    expect(
+      isPositionValid(shopPoints.exit.x, shopPoints.exit.z, worldConfig, controlsConfig.playerRadius),
+    ).toBe(false);
   });
 
   it('valida models.json e confirma que todo arquivo do manifesto existe em public/models/', async () => {

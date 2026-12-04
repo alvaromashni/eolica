@@ -1,6 +1,6 @@
 import { getClosedDoorBlockers, isDoorPassable } from './doors';
 import type { DoorOccupant, DoorRequest, DoorState } from './doors';
-import { isPositionValid } from './firstPerson';
+import { isPositionValid, withNpcWalkable } from './firstPerson';
 import type { FpCircleBlocker } from './firstPerson';
 import { isCornerCutClear, stepAngle } from './townNpcs';
 import {
@@ -166,7 +166,7 @@ function getShelfIndexForSlot(slot: number, world: WorldConfig): number {
 function getShopPoints(world: WorldConfig) {
   return (
     world.shopPoints ?? {
-      spawn: { x: 1.2, z: 2.2 },
+      spawn: { x: -16.8, z: 4.4 },
       doorOutside: { x: 3.0, z: 1.4 },
       doorThreshold: { x: 3.0, z: 0.0 },
       doorInside: { x: 3.0, z: -0.7 },
@@ -176,19 +176,44 @@ function getShopPoints(world: WorldConfig) {
         { x: 3.0, z: -2.4 },
         { x: 3.7, z: -2.55 },
       ],
-      exit: { x: 6.5, z: 2.2 },
+      exit: { x: 18.2, z: 5.4 },
     }
   );
 }
 
+function makeEnterWaypoints(
+  world: WorldConfig,
+  shelfPoint: { x: number; z: number },
+): Shop3dWaypoint[] {
+  const pts = getShopPoints(world);
+  const waypoints: Shop3dWaypoint[] = [];
+  if (pts.spawn.x < -14.0) {
+    waypoints.push({ x: -13.2, z: pts.spawn.z });
+  } else if (pts.spawn.x > 16.0) {
+    waypoints.push({ x: 14.8, z: pts.spawn.z });
+  }
+  waypoints.push(
+    { x: pts.doorOutside.x, z: pts.doorOutside.z, isDoor: true },
+    { x: pts.doorThreshold.x, z: pts.doorThreshold.z },
+    { x: shelfPoint.x, z: shelfPoint.z },
+  );
+  return waypoints;
+}
+
 function makeLeaveWaypoints(world: WorldConfig): Shop3dWaypoint[] {
   const pts = getShopPoints(world);
-  return [
+  const waypoints: Shop3dWaypoint[] = [
     { x: pts.doorInside.x, z: pts.doorInside.z, isDoor: true },
     { x: pts.doorThreshold.x, z: pts.doorThreshold.z },
     { x: pts.doorOutside.x, z: pts.doorOutside.z },
-    { x: pts.exit.x, z: pts.exit.z },
   ];
+  if (pts.exit.x > 16.0) {
+    waypoints.push({ x: 14.8, z: pts.exit.z });
+  } else if (pts.exit.x < -14.0) {
+    waypoints.push({ x: -13.2, z: pts.exit.z });
+  }
+  waypoints.push({ x: pts.exit.x, z: pts.exit.z });
+  return waypoints;
 }
 
 export function startShop3d(
@@ -391,6 +416,7 @@ export function stepShop3d(
     : null;
 
   const pts = getShopPoints(world);
+  const npcWorld = withNpcWalkable(world);
   const worldDoors = world.doors ?? [];
   const closedDoorBlockers = getClosedDoorBlockers(doors, world);
   const acceleration = npcsConfig.acceleration ?? DEFAULT_NPC_ACCELERATION;
@@ -411,11 +437,8 @@ export function stepShop3d(
     const shelfIdx = Math.max(0, Math.min(pts.shelves.length - 1, getShelfIndexForSlot(browseSlot, world)));
     const shelfPoint = pts.shelves[shelfIdx] ?? pts.shelves[0]!;
 
-    const waypoints: Shop3dWaypoint[] = [
-      { x: pts.doorOutside.x, z: pts.doorOutside.z, isDoor: true },
-      { x: pts.doorThreshold.x, z: pts.doorThreshold.z },
-      { x: shelfPoint.x, z: shelfPoint.z },
-    ];
+    const waypoints = makeEnterWaypoints(world, shelfPoint);
+    const firstWp = waypoints[0] ?? pts.doorOutside;
     const uid = `shop_npc_${nextUid}`;
     nextUid += 1;
 
@@ -426,7 +449,7 @@ export function stepShop3d(
       targetSlot: picked?.slot ?? null,
       targetItemId: picked?.itemId ?? null,
       position: { x: normalizeZero(pts.spawn.x), z: normalizeZero(pts.spawn.z) },
-      heading: headingFromDelta(pts.doorOutside.x - pts.spawn.x, pts.doorOutside.z - pts.spawn.z, 0),
+      heading: headingFromDelta(firstWp.x - pts.spawn.x, firstWp.z - pts.spawn.z, 0),
       speed: 0,
       walking: false,
       waypoints,
@@ -586,7 +609,7 @@ export function stepShop3d(
         customer.position.z,
         nextWp.x,
         nextWp.z,
-        world,
+        npcWorld,
         npcsConfig.npcRadius,
         closedDoorBlockers,
       )
@@ -769,7 +792,7 @@ export function stepShop3d(
     const nx = customer.position.x + vx * stepDist;
     const nz = customer.position.z + vz * stepDist;
 
-    if (!isPositionValid(nx, nz, world, npcsConfig.npcRadius, { rects: closedDoorBlockers })) {
+    if (!isPositionValid(nx, nz, npcWorld, npcsConfig.npcRadius, { rects: closedDoorBlockers })) {
       continue;
     }
     if (player && !customer.yielding) {
@@ -1081,6 +1104,7 @@ export function validateShop3dWorldConfig(
   }
 
   if (world.shopPoints !== undefined) {
+    const npcWorld = withNpcWalkable(world);
     const pts = world.shopPoints;
     const namedPoints: Array<[string, { x: number; z: number }]> = [
       ['spawn', pts.spawn],
@@ -1092,7 +1116,7 @@ export function validateShop3dWorldConfig(
       ...pts.shelves.map((p, idx): [string, { x: number; z: number }] => [`shelves[${idx}]`, p]),
     ];
     for (const [label, pt] of namedPoints) {
-      if (!isPositionValid(pt.x, pt.z, world, npcsConfig.npcRadius)) {
+      if (!isPositionValid(pt.x, pt.z, npcWorld, npcsConfig.npcRadius)) {
         throw new Error(
           `world.json inválido: shopPoints.${label} (${pt.x}, ${pt.z}) fora de walkable ou colidindo com blocker.`,
         );

@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 900" width="900" height="900">
+  <defs>
+    <style>
+      .bg { fill: #181410; }
+      .paper { fill: #f5eedc; stroke: #1a1612; stroke-width: 3; }
+      .meadow { fill: #8ca065; opacity: 0.32; }
+      .hill { fill: #7c9a6e; stroke: #3a5234; stroke-width: 1.5; opacity: 0.72; }
+      .castle-hill { fill: #698c5c; stroke: #1a1612; stroke-width: 2; }
+      .castle { fill: #aeb5bc; stroke: #1a1612; stroke-width: 2; }
+      .roof-belt { fill: #c77543; stroke: #1a1612; stroke-width: 1.2; opacity: 0.85; }
+      .playable { fill: #e6d4b3; stroke: #1a1612; stroke-width: 2.8; }
+      .cloud { fill: #ffffff; stroke: #9aa3ad; stroke-width: 1.2; opacity: 0.75; }
+      .ring { fill: none; stroke: #6b5e4b; stroke-width: 1.2; stroke-dasharray: 5 5; }
+      .title { font: 700 20px system-ui, sans-serif; fill: #1a1612; }
+      .subtitle { font: 500 12.5px system-ui, sans-serif; fill: #574938; }
+      .label { font: 700 12px system-ui, sans-serif; fill: #1a1612; text-anchor: middle; }
+      .small { font: 600 10.5px system-ui, sans-serif; fill: #3b3126; text-anchor: middle; }
+    </style>
+  </defs>
+
+  <!-- Escala macro: 1 metro = 5.5 px | Origem (x=0, z=0) em (450, 470) -->
+  <!-- Cobre X=-75..+75m, Z=-75..+75m -->
+  <rect class="bg" width="900" height="900"/>
+  <rect class="paper" x="14" y="14" width="872" height="872" rx="12"/>
+
+  <text class="title" x="34" y="46">PLANTA MACRO 2D — VILA + CINTURÃO DE TELHADOS + HORIZONTE (1m = 5,5px)</text>
+  <text class="subtitle" x="34" y="66">Anel de colinas (r ≈ 50–60m), Castelo no morro (+31m, -24m), cinturão de 26 casas de fundo e faixa de nuvens</text>
+
+  <!-- Gramado base 160m x 160m -->
+  <rect class="meadow" x="34" y="84" width="832" height="772" rx="8"/>
+
+  <!-- Círculos de referência de distância (20m, 40m, 60m) -->
+  <circle class="ring" cx="450" cy="470" r="110"/>
+  <circle class="ring" cx="450" cy="470" r="220"/>
+  <circle class="ring" cx="450" cy="470" r="330"/>
+  <text class="small" x="450" y="354">r = 20m</text>
+  <text class="small" x="450" y="244">r = 40m</text>
+  <text class="small" x="450" y="134">r = 60m (anel de colinas)</text>
+
+  <!-- 16 colinas perimetrais (r ~ 50-60m -> 275-330px) -->
+  <g>
+    <ellipse class="hill" cx="755" cy="470" rx="72" ry="66"/>
+    <ellipse class="hill" cx="725" cy="590" rx="68" ry="64"/>
+    <ellipse class="hill" cx="655" cy="680" rx="70" ry="65"/>
+    <ellipse class="hill" cx="555" cy="748" rx="68" ry="62"/>
+    <ellipse class="hill" cx="450" cy="770" rx="74" ry="66"/>
+    <ellipse class="hill" cx="342" cy="744" rx="68" ry="62"/>
+    <ellipse class="hill" cx="242" cy="675" rx="70" ry="66"/>
+    <ellipse class="hill" cx="172" cy="585" rx="66" ry="62"/>
+    <ellipse class="hill" cx="148" cy="470" rx="72" ry="66"/>
+    <ellipse class="hill" cx="175" cy="352" rx="68" ry="64"/>
+    <ellipse class="hill" cx="245" cy="260" rx="70" ry="64"/>
+    <ellipse class="hill" cx="345" cy="196" rx="68" ry="62"/>
+    <ellipse class="hill" cx="450" cy="172" rx="74" ry="66"/>
+    <ellipse class="hill" cx="558" cy="196" rx="68" ry="62"/>
+    <ellipse class="hill" cx="655" cy="262" rx="70" ry="64"/>
+    <ellipse class="hill" cx="728" cy="354" rx="68" ry="64"/>
+  </g>
+
+  <!-- Castelo no morro: (x=+31m, z=-24m) -> (620, 338) -->
+  <circle class="castle-hill" cx="620" cy="338" r="64"/>
+  <rect class="castle" x="595" y="324" width="50" height="28" rx="3"/>
+  <circle class="castle" cx="600" cy="330" r="6"/>
+  <circle class="castle" cx="614" cy="340" r="6"/>
+  <circle class="castle" cx="628" cy="330" r="6"/>
+  <circle class="castle" cx="642" cy="340" r="6"/>
+  <text class="label" x="620" y="314">CASTELO (31m, -24m)</text>
+
+  <!-- Faixa de nuvens ao norte (z ~ -29m a -44m -> y ~ 230..310) -->
+  <g>
+    <ellipse class="cloud" cx="260" cy="270" rx="36" ry="14"/>
+    <ellipse class="cloud" cx="370" cy="235" rx="40" ry="15"/>
+    <ellipse class="cloud" cx="490" cy="265" rx="38" ry="14"/>
+    <ellipse class="cloud" cx="610" cy="230" rx="42" ry="15"/>
+    <ellipse class="cloud" cx="710" cy="270" rx="34" ry="13"/>
+    <text class="small" x="490" y="218" fill="#506273">Faixa de nuvens (altitude 16–20m)</text>
+  </g>
+
+  <!-- Cinturão de telhados de fundo: X=-25..+25m (312..588), Norte Z=-13..-15m (388..398) e Sul Z=+22..+24m (591..602) -->
+  <g>
+    <!-- Norte -->
+    <rect class="roof-belt" x="312" y="384" width="20" height="17"/>
+    <rect class="roof-belt" x="336" y="388" width="20" height="17"/>
+    <rect class="roof-belt" x="360" y="383" width="20" height="17"/>
+    <rect class="roof-belt" x="384" y="389" width="20" height="17"/>
+    <rect class="roof-belt" x="408" y="384" width="20" height="17"/>
+    <rect class="roof-belt" x="432" y="387" width="20" height="17"/>
+    <rect class="roof-belt" x="456" y="383" width="20" height="17"/>
+    <rect class="roof-belt" x="480" y="389" width="20" height="17"/>
+    <rect class="roof-belt" x="504" y="384" width="20" height="17"/>
+    <rect class="roof-belt" x="528" y="388" width="20" height="17"/>
+    <rect class="roof-belt" x="552" y="383" width="20" height="17"/>
+    <rect class="roof-belt" x="576" y="388" width="20" height="17"/>
+    <!-- Sul -->
+    <rect class="roof-belt" x="312" y="588" width="20" height="17"/>
+    <rect class="roof-belt" x="336" y="592" width="20" height="17"/>
+    <rect class="roof-belt" x="360" y="587" width="20" height="17"/>
+    <rect class="roof-belt" x="384" y="593" width="20" height="17"/>
+    <rect class="roof-belt" x="408" y="588" width="20" height="17"/>
+    <rect class="roof-belt" x="432" y="591" width="20" height="17"/>
+    <rect class="roof-belt" x="456" y="587" width="20" height="17"/>
+    <rect class="roof-belt" x="480" y="593" width="20" height="17"/>
+    <rect class="roof-belt" x="504" y="588" width="20" height="17"/>
+    <rect class="roof-belt" x="528" y="592" width="20" height="17"/>
+    <rect class="roof-belt" x="552" y="587" width="20" height="17"/>
+    <rect class="roof-belt" x="576" y="592" width="20" height="17"/>
+    <!-- Proposta U03: fechar cinturão de telhados a Oeste (X=-24..-20m) atrás do Portão Oeste! -->
+    <rect class="roof-belt" x="312" y="425" width="18" height="22" stroke-dasharray="3 2"/>
+    <rect class="roof-belt" x="312" y="520" width="18" height="22" stroke-dasharray="3 2"/>
+    <text class="small" x="450" y="376">Cinturão de 26 telhados de fundo (Norte/Sul + fechamento Oeste U03)</text>
+  </g>
+
+  <!-- Área murada jogável: X=-14.4..+16.1 (371..538), Z=-7.2..+14.6 (430..550) -->
+  <rect class="playable" x="371" y="430" width="167" height="120"/>
+  <!-- Loja -->
+  <rect x="450" y="449" width="33" height="21" fill="#e8b658" stroke="#1a1612" stroke-width="1.5"/>
+  <!-- Túnel Oeste (U03) -->
+  <rect x="342" y="488" width="29" height="18" fill="#2b9e63" stroke="#1a1612" stroke-width="1.5"/>
+  <!-- Túnel Leste (Masmorra) -->
+  <rect x="538" y="490" width="42" height="18" fill="#4a6864" stroke="#1a1612" stroke-width="1.5"/>
+  <text class="label" x="454" y="502">BAIRRO JOGÁVEL</text>
+  <text class="small" x="454" y="516">30,5m × 21,8m</text>
+  <text class="small" x="304" y="500" fill="#17613a">Entrada Vila (Oeste)</text>
+  <text class="small" x="626" y="502" fill="#2c4441">Masmorra (Leste)</text>
+
+  <!-- Rosa dos ventos -->
+  <g transform="translate(808, 132)">
+    <circle cx="0" cy="0" r="28" fill="#ede4cc" stroke="#1a1612" stroke-width="1.8"/>
+    <path d="M 0 -22 L 6 0 L 0 -5 L -6 0 Z" fill="#a81f16"/>
+    <path d="M 0 22 L 6 0 L 0 5 L -6 0 Z" fill="#1a1612"/>
+    <text class="small" x="0" y="-32">N (-Z)</text>
+    <text class="small" x="36" y="4">L (+X)</text>
+    <text class="small" x="0" y="42">S (+Z)</text>
+    <text class="small" x="-38" y="4">O (-X)</text>
+  </g>
+</svg>

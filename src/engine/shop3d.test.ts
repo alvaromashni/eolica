@@ -320,8 +320,10 @@ describe('camada da loja 3D (shop3d)', () => {
     expect(state.customer!.speed).toBeLessThan(npcsConfig.walkSpeed);
 
     // Avança até o balcão verificando que |Δheading| nunca ultrapassa turnSpeed * dt.
+    // Como o cliente agora nasce dentro do túnel oeste (-16.8, 4.4) e caminha ~25m até o balcão,
+    // simulamos até 600 passos (30s a 1.38 m/s + tempo de olhar a prateleira).
     let maxHeadingDelta = 0;
-    for (let i = 0; i < 400; i += 1) {
+    for (let i = 0; i < 600; i += 1) {
       const prevHeading = state.customer!.heading;
       const res = stepShop3d(state, dt, null, doors, worldConfig, npcsConfig, SHOP_DATA);
       state = res.state;
