@@ -16,8 +16,10 @@ import type {
   Item,
   ModelsManifest,
   NpcsConfig,
+  Rarity,
   RunData,
   ShopConfig,
+  StaffConfig,
   WorldConfig,
 } from '../engine/types';
 import type { SaveConfig } from '../engine/save';
@@ -36,6 +38,7 @@ import controlsJson from './controls.json';
 import worldJson from './world.json';
 import npcsJson from './npcs.json';
 import modelsJson from './models.json';
+import staffJson from './staff.json';
 
 export const config: Config = configJson as Config;
 export const cards: readonly Card[] = cardsJson as Card[];
@@ -52,6 +55,7 @@ export const worldConfig: WorldConfig = worldJson as WorldConfig;
 export const npcsConfig: NpcsConfig = npcsJson as NpcsConfig;
 export const modelsManifest: ModelsManifest = modelsJson as ModelsManifest;
 export const audioConfig: AudioConfig = audioJson as AudioConfig;
+export const staffConfig: StaffConfig = staffJson as StaffConfig;
 
 const VALID_AUDIO_WAVES = new Set(['sine', 'triangle', 'square', 'sawtooth', 'noise']);
 const VALID_MUSIC_WAVES = new Set(['sine', 'triangle', 'square', 'sawtooth']);
@@ -224,6 +228,91 @@ export function validateModelsManifest(
   }
 }
 
+export function validateStaffConfig(
+  cfg: StaffConfig,
+  validRarities: readonly Rarity[],
+): void {
+  if (!Array.isArray(cfg.staff) || cfg.staff.length === 0) {
+    throw new Error('staff.json inválido: "staff" deve conter pelo menos um funcionário.');
+  }
+  const raritySet = new Set<Rarity>(validRarities);
+  const seenIds = new Set<string>();
+  for (const member of cfg.staff) {
+    if (!member.id || member.id.trim() === '' || seenIds.has(member.id)) {
+      throw new Error(`staff.json inválido: id vazio ou duplicado "${member.id}".`);
+    }
+    seenIds.add(member.id);
+    if (!member.name || member.name.trim() === '') {
+      throw new Error(`staff.json inválido: funcionário "${member.id}" sem nome.`);
+    }
+    if (!member.description || member.description.trim() === '') {
+      throw new Error(`staff.json inválido: funcionário "${member.id}" sem descrição.`);
+    }
+    if (!Array.isArray(member.levels) || member.levels.length === 0) {
+      throw new Error(`staff.json inválido: funcionário "${member.id}" sem níveis.`);
+    }
+    let prevLevel = 0;
+    for (const level of member.levels) {
+      if (!Number.isInteger(level.level) || level.level < 1 || level.level <= prevLevel) {
+        throw new Error(
+          `staff.json inválido: níveis de "${member.id}" devem ser inteiros positivos crescentes.`,
+        );
+      }
+      prevLevel = level.level;
+      if (!Number.isInteger(level.cost) || level.cost <= 0) {
+        throw new Error(
+          `staff.json inválido: custo inválido (${level.cost}) no nível ${level.level} de "${member.id}".`,
+        );
+      }
+      if (
+        level.maxItemsPerRun !== undefined &&
+        (!Number.isInteger(level.maxItemsPerRun) || level.maxItemsPerRun < 0)
+      ) {
+        throw new Error(
+          `staff.json inválido: maxItemsPerRun inválido no nível ${level.level} de "${member.id}".`,
+        );
+      }
+      if (
+        level.priceMultiplier !== undefined &&
+        (!Number.isFinite(level.priceMultiplier) ||
+          level.priceMultiplier <= 0 ||
+          level.priceMultiplier > 1)
+      ) {
+        throw new Error(
+          `staff.json inválido: priceMultiplier fora de (0, 1] no nível ${level.level} de "${member.id}".`,
+        );
+      }
+      if (level.allowedRarities !== undefined) {
+        if (!Array.isArray(level.allowedRarities) || level.allowedRarities.length === 0) {
+          throw new Error(
+            `staff.json inválido: allowedRarities vazio no nível ${level.level} de "${member.id}".`,
+          );
+        }
+        for (const rarity of level.allowedRarities) {
+          if (!raritySet.has(rarity)) {
+            throw new Error(
+              `staff.json inválido: raridade desconhecida "${rarity}" no nível ${level.level} de "${member.id}".`,
+            );
+          }
+        }
+      }
+      if (
+        level.passiveGoldPerRun !== undefined &&
+        (!Number.isInteger(level.passiveGoldPerRun) || level.passiveGoldPerRun < 0)
+      ) {
+        throw new Error(
+          `staff.json inválido: passiveGoldPerRun inválido no nível ${level.level} de "${member.id}".`,
+        );
+      }
+      if (level.autoStockShowcase !== undefined && typeof level.autoStockShowcase !== 'boolean') {
+        throw new Error(
+          `staff.json inválido: autoStockShowcase deve ser booleano no nível ${level.level} de "${member.id}".`,
+        );
+      }
+    }
+  }
+}
+
 validateControlsConfig(controlsConfig);
 validateWorldConfig(worldConfig, controlsConfig);
 validateDoorsConfig(worldConfig);
@@ -232,6 +321,7 @@ validateWorldNpcRoutes(worldConfig, npcsConfig);
 validateShop3dWorldConfig(worldConfig, controlsConfig, npcsConfig);
 validateModelsManifest(modelsManifest, customers);
 validateAudioConfig(audioConfig);
+validateStaffConfig(staffConfig, config.rarities);
 
 export const cardsById: ReadonlyMap<string, Card> = buildCardsMap(cards);
 
@@ -276,6 +366,7 @@ export const gameData: RunData & {
   customers: readonly Customer[];
   shop: ShopConfig;
   city: CityConfig;
+  staff: StaffConfig;
 } = {
   config,
   cardsById,
@@ -286,4 +377,5 @@ export const gameData: RunData & {
   customers,
   shop,
   city,
+  staff: staffConfig,
 };

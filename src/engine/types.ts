@@ -288,8 +288,37 @@ export interface CityConfig {
   upgrades: CityUpgrade[];
 }
 
+export interface StaffLevelConfig {
+  level: number;
+  cost: number;
+  maxItemsPerRun?: number;
+  allowedRarities?: Rarity[];
+  priceMultiplier?: number;
+  passiveGoldPerRun?: number;
+  autoStockShowcase?: boolean;
+}
+
+export interface StaffMemberConfig {
+  id: string;
+  name: string;
+  description: string;
+  levels: StaffLevelConfig[];
+}
+
+export interface StaffConfig {
+  staff: StaffMemberConfig[];
+}
+
+export interface StaffBetweenRunsReport {
+  soldItemIds: string[];
+  goldFromSales: number;
+  passiveGold: number;
+  totalGold: number;
+}
+
 export interface CityData extends RunData {
   city: CityConfig;
+  staff?: StaffConfig;
 }
 
 export interface ControlsConfig {

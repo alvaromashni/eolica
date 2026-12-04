@@ -19,9 +19,11 @@ import {
   npcsConfig,
   shop,
   saveConfig,
+  staffConfig,
   validateAudioConfig,
   validateDungeonUnlocks,
   validateModelsManifest,
+  validateStaffConfig,
   worldConfig,
 } from './index';
 import { isCardUpgraded } from '../engine/cards';
@@ -408,5 +410,87 @@ describe('integridade dos dados JSON', () => {
         sfx: [...audioConfig.sfx, audioConfig.sfx[0]!],
       }),
     ).toThrow(/audio\.json inválido/);
+  });
+
+  it('valida staff.json (IDs únicos, custos positivos, multiplicadores em (0, 1], raridades válidas e níveis crescentes)', () => {
+    expect(() => validateStaffConfig(staffConfig, config.rarities)).not.toThrow();
+    expect(staffConfig.staff.map((member) => member.id)).toEqual(['balconista', 'aprendiz']);
+    expect(gameData.staff).toBe(staffConfig);
+
+    // Rejeita ID duplicado
+    expect(() =>
+      validateStaffConfig(
+        { staff: [...staffConfig.staff, staffConfig.staff[0]!] },
+        config.rarities,
+      ),
+    ).toThrow(/staff\.json inválido/);
+
+    // Rejeita multiplicador fora de (0, 1]
+    expect(() =>
+      validateStaffConfig(
+        {
+          staff: [
+            {
+              ...staffConfig.staff[0]!,
+              levels: [{ ...staffConfig.staff[0]!.levels[0]!, priceMultiplier: 1.5 }],
+            },
+          ],
+        },
+        config.rarities,
+      ),
+    ).toThrow(/staff\.json inválido/);
+
+    // Rejeita custo não positivo
+    expect(() =>
+      validateStaffConfig(
+        {
+          staff: [
+            {
+              ...staffConfig.staff[0]!,
+              levels: [{ ...staffConfig.staff[0]!.levels[0]!, cost: 0 }],
+            },
+          ],
+        },
+        config.rarities,
+      ),
+    ).toThrow(/staff\.json inválido/);
+
+    // Rejeita raridade inválida
+    expect(() =>
+      validateStaffConfig(
+        {
+          staff: [
+            {
+              ...staffConfig.staff[0]!,
+              levels: [
+                {
+                  ...staffConfig.staff[0]!.levels[0]!,
+                  allowedRarities: ['mitico' as never],
+                },
+              ],
+            },
+          ],
+        },
+        config.rarities,
+      ),
+    ).toThrow(/staff\.json inválido/);
+
+    // Rejeita níveis fora de ordem crescente
+    expect(() =>
+      validateStaffConfig(
+        {
+          staff: [
+            {
+              ...staffConfig.staff[0]!,
+              levels: [
+                staffConfig.staff[0]!.levels[1]!,
+                staffConfig.staff[0]!.levels[0]!,
+              ],
+            },
+          ],
+        },
+        config.rarities,
+      ),
+    ).toThrow(/staff\.json inválido/);
   });
 });
