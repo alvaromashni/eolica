@@ -63,8 +63,8 @@ a profundidade da coroa para não formar lâminas soltas na vista lateral.
 
 ## Revisão e reprodução
 
-Execute `npm run dev` e abra `/?cena=modelos&personagem=todos` (ou
-`/?cena=personagens`). O seletor abre cada personagem com o conceito 2D ao lado;
+Execute `npm run dev` e abra `/?cena=modelos&personagem=todos&animacao=nenhuma`.
+O seletor abre cada personagem com o conceito 2D ao lado;
 arraste para girar, use a roda para aproximar e os botões para vistas ortográficas.
 `personagem=orc&angle=side` abre diretamente um modelo e um ângulo.
 `personagem=todos&angle=rear` abre a formação em três quartos de costas.
@@ -88,5 +88,5 @@ A validação no navegador verifica outros 42 raios nos GLBs exportados para
 detectar pele exposta na parte posterior da cabeça. As capturas incluem frente,
 perfil, costas e três quartos frontal e traseiro de cada personagem.
 
-Esta entrega cobre os assets estáticos e o estúdio de revisão. O sistema de
-movimentação dos NPCs do jogo é uma etapa separada.
+Estes assets preservam a pose original sem rig. Os equivalentes animados e a
+integração com os clientes da loja estão em `../characters-v5/`.

@@ -3,25 +3,25 @@
   "models": [
     {
       "id": "npc_nobre",
-      "path": "/models/characters-v3/npc_nobre.glb",
+      "path": "/models/characters-v5/nobre.glb",
       "group": "npc",
       "required": true
     },
     {
       "id": "npc_aventureiro",
-      "path": "/models/characters-v3/npc_aventureiro.glb",
+      "path": "/models/characters-v5/aventureira.glb",
       "group": "npc",
       "required": true
     },
     {
       "id": "npc_mago",
-      "path": "/models/characters-v3/npc_mago.glb",
+      "path": "/models/characters-v5/mago.glb",
       "group": "npc",
       "required": true
     },
     {
       "id": "npc_colecionador",
-      "path": "/models/characters-v3/npc_colecionador.glb",
+      "path": "/models/characters-v5/colecionador.glb",
       "group": "npc",
       "required": true
     }

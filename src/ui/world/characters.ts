@@ -4,21 +4,22 @@ import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
 export const CHARACTER_IDS = ['mago', 'nobre', 'aventureiro', 'colecionador'] as const;
 export type CharacterId = typeof CHARACTER_IDS[number];
-const WALK_SPEED = 1; // 0.60 m stance travel / 0.60 s (Blender clip at 30 fps).
+export const MODEL_IDS = ['mago', 'nobre', 'aventureira', 'colecionador', 'elfo', 'goblin', 'orc'] as const;
+export type ModelId = typeof MODEL_IDS[number];
 
 export interface CharacterActor {
   root: Group;
   update(delta: number, walking: boolean, speed: number): void;
-  sample(clip: 'Idle' | 'Walk', time: number): void;
+  sample(clip: 'Idle' | 'Walk' | 'Greet', time: number): void;
   setDistance(distance: number): void;
   dispose(): void;
 }
 
-export async function loadCharacter(id: CharacterId): Promise<GLTF> {
-  return new GLTFLoader().loadAsync(`/models/characters-v3/npc_${id}.glb`);
+export async function loadCharacter(id: CharacterId | ModelId): Promise<GLTF> {
+  return new GLTFLoader().loadAsync(`/models/characters-v5/${id === 'aventureiro' ? 'aventureira' : id}.glb`);
 }
 
-export function createCharacter(asset: GLTF, id: CharacterId): CharacterActor {
+export function createCharacter(asset: GLTF, id: CharacterId | ModelId): CharacterActor {
   const root = clone(asset.scene) as Group;
   const near: Mesh[] = [], far: Mesh[] = [];
   root.name = `personagem-${id}`;
@@ -32,21 +33,26 @@ export function createCharacter(asset: GLTF, id: CharacterId): CharacterActor {
       const copy = material.clone() as MeshStandardMaterial;
       copy.roughness = 0.86;
       copy.metalness = 0;
-      copy.flatShading = false;
+      copy.flatShading = true;
       return copy;
     });
     node.material = materials.length === 1 ? materials[0]! : materials;
     node.castShadow = true;
-    node.receiveShadow = true;
+    node.receiveShadow = false; // Keep small, overlapping cloth planes free of shadow acne.
     node.frustumCulled = false; // Animated extremities move outside the rest-pose sphere.
   });
   const mixer = new AnimationMixer(root);
   const idleClip = asset.animations.find(clip => clip.name === 'Idle');
   const walkClip = asset.animations.find(clip => clip.name === 'Walk');
+  const greetClip = asset.animations.find(clip => clip.name === 'Greet');
   if (!idleClip || !walkClip) throw new Error(`Personagem sem Idle/Walk: ${id}`);
   const idle = mixer.clipAction(idleClip).setLoop(LoopRepeat, Infinity).play();
   const walk = mixer.clipAction(walkClip).setLoop(LoopRepeat, Infinity).play();
   walk.setEffectiveWeight(0);
+  const greet = greetClip ? mixer.clipAction(greetClip).setLoop(LoopRepeat, Infinity).play() : undefined;
+  greet?.setEffectiveWeight(0);
+  let referenceSpeed = .65;
+  root.traverse(node => { if (typeof node.userData.walkSpeed === 'number') referenceSpeed = node.userData.walkSpeed; });
   let weight = 0;
   return {
     root,
@@ -59,14 +65,17 @@ export function createCharacter(asset: GLTF, id: CharacterId): CharacterActor {
       weight += (target - weight) * (1 - Math.exp(-delta * 10));
       idle.setEffectiveWeight(1 - weight);
       walk.setEffectiveWeight(weight);
-      const referenceSpeed = id === 'mago' ? WALK_SPEED * 0.8 : WALK_SPEED;
+      greet?.setEffectiveWeight(0);
       walk.setEffectiveTimeScale(Math.max(0.1, Math.min(2.5, speed / referenceSpeed)));
       mixer.update(delta);
     },
     sample(clip, time): void {
       weight = clip === 'Walk' ? 1 : 0;
       idle.setEffectiveWeight(1 - weight); walk.setEffectiveWeight(weight);
+      if (clip === 'Greet') { idle.setEffectiveWeight(greet ? 0 : 1); walk.setEffectiveWeight(0); }
+      greet?.setEffectiveWeight(clip === 'Greet' ? 1 : 0);
       idle.time = time % idleClip.duration; walk.time = time % walkClip.duration;
+      if (greet && greetClip) greet.time = time % greetClip.duration;
       mixer.update(0);
       root.updateMatrixWorld(true);
     },

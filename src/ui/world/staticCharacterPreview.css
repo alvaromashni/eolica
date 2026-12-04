@@ -16,4 +16,7 @@
 .model-studio__reference img { display: block; width: 100%; margin-top: 8px; }
 .model-studio__reference p { margin: 8px 0 0; line-height: 1.5; }
 .model-studio footer { position: fixed; bottom: 12px; left: 16px; font-size: 12px; color: #6d5b46; }
+.model-studio__animation { position: fixed; bottom: 40px; left: 16px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; max-width: calc(100vw - 32px); padding: 10px 14px; background: #faf5ebf5; border: 1px solid #c9bca6; border-radius: 8px; }
+.model-studio__animation label { display: flex; align-items: center; gap: 8px; }
+.model-studio__animation select, .model-studio__animation button { min-height: 36px; background: #fffaf2; border: 1px solid #bca98d; border-radius: 5px; padding: 5px 10px; color: inherit; font: inherit; cursor: pointer; }
 @media (max-width: 700px) { .model-studio__toolbar { gap: 8px; } .model-studio__toolbar div { width: 100%; } .model-studio__toolbar [data-role=metrics] { display: none; } .model-studio__reference { display: none; } .model-studio__labels span { font-size: 10px; } .model-studio footer { max-width: 80%; } }

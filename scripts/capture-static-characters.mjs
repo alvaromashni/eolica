@@ -33,7 +33,7 @@ try {
   for (const id of ['todos', ...(process.argv.includes('--quick') ? ['aventureira', 'orc', 'mago', 'colecionador'] : ids)]) {
     await page.setViewportSize({ width: id === 'todos' ? 2400 : 1280, height: 900 });
     for (const angle of id === 'todos' ? ['front', 'three', 'back', 'rear'] : ['front', 'three', 'side', 'back', 'rear']) {
-      await page.goto(`${url}/?cena=modelos&personagem=${id}&angle=${angle}`);
+      await page.goto(`${url}/?cena=modelos&personagem=${id}&angle=${angle}&animacao=nenhuma`);
       await page.waitForSelector('#app[data-ready="true"]');
       await page.screenshot({ path: path.join(output, `${id}-${angle}.png`) });
       console.log(id, angle, await page.locator('[data-role=metrics]').textContent());
