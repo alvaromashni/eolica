@@ -37,7 +37,7 @@ O enquadramento individual move a câmera, mantendo a escala do objeto.
 - Cada corpo usa uma malha/material com a paleta gravada em `COLOR_0` e normais
   facetadas. O mago usa uma segunda malha para o bastão. Preservar vertex colors
   ao importar em outra ferramenta.
-- As sete figuras totalizam aproximadamente 10,9 mil triângulos. Os GLBs dos
+- As sete figuras totalizam aproximadamente 12,8 mil triângulos. Os GLBs dos
   personagens somados ficam abaixo de 1 MB.
 - [Fonte Blender editável](../../../art/models/characters-v4/personagens.blend):
   partes nomeadas, materiais de cor, unidades métricas, formação comparativa,
@@ -55,17 +55,24 @@ O capuz da aventureira tem abertura frontal em V, e o rabo de cavalo usa um
 contorno curvo e afunilado ligado à faixa do cabelo.
 As alturas da tabela e o pivô do bastão continuam os mesmos.
 
+O cabelo tem uma cobertura fechada que acompanha cada seção do crânio, com
+espessura e margem sobre a pele. A linha junto às orelhas, as pontas da nuca e
+o comprimento variam por personagem. O cabelo longo do elfo cai sobre a capa;
+a aventureira tem cobertura completa sob o rabo de cavalo. A franja acompanha
+a profundidade da coroa para não formar lâminas soltas na vista lateral.
+
 ## Revisão e reprodução
 
 Execute `npm run dev` e abra `/?cena=modelos&personagem=todos` (ou
 `/?cena=personagens`). O seletor abre cada personagem com o conceito 2D ao lado;
 arraste para girar, use a roda para aproximar e os botões para vistas ortográficas.
 `personagem=orc&angle=side` abre diretamente um modelo e um ângulo.
+`personagem=todos&angle=rear` abre a formação em três quartos de costas.
 
 Geração reproduzível, sem plugins ou serviços pagos:
 
 ```text
-blender --background --factory-startup --python scripts/build-static-characters.py -- --render
+blender --background --factory-startup --python-exit-code 1 --python scripts/build-static-characters.py -- --render
 node scripts/capture-static-characters.mjs
 ```
 
@@ -74,6 +81,12 @@ As capturas são dos GLBs efetivamente carregados no Three.js. A validação con
 escala, origem no chão, vertex colors, coordenadas finitas, orçamento de triângulos,
 ausência de animações/skinning e o bastão independente. Capturas e resultados em
 `art/screens/characters-v4/`.
+
+O gerador confere 168 raios sobre as malhas de cabelo e crânio, já com as
+proporções finais aplicadas, e registra a folga mínima em `hair-coverage.json`.
+A validação no navegador verifica outros 42 raios nos GLBs exportados para
+detectar pele exposta na parte posterior da cabeça. As capturas incluem frente,
+perfil, costas e três quartos frontal e traseiro de cada personagem.
 
 Esta entrega cobre os assets estáticos e o estúdio de revisão. O sistema de
 movimentação dos NPCs do jogo é uma etapa separada.

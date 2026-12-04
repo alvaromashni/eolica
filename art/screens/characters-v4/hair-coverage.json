@@ -1,0 +1,103 @@
+{
+  "checks": "Hair encloses the skull at the back and temples",
+  "characters": [
+    {
+      "id": "mago",
+      "samples": 24,
+      "minimumClearanceMeters": 0.01509,
+      "skinColor": [
+        0.8148465722161012,
+        0.4178850708481375,
+        0.20155625379439707
+      ],
+      "exportCheckHeights": [
+        1.5999999999999999,
+        1.703030303030303
+      ]
+    },
+    {
+      "id": "nobre",
+      "samples": 24,
+      "minimumClearanceMeters": 0.01486,
+      "skinColor": [
+        0.8148465722161012,
+        0.4178850708481375,
+        0.20155625379439707
+      ],
+      "exportCheckHeights": [
+        1.5822222222222222,
+        1.684107744107744
+      ]
+    },
+    {
+      "id": "aventureira",
+      "samples": 24,
+      "minimumClearanceMeters": 0.01425,
+      "skinColor": [
+        0.8148465722161012,
+        0.4178850708481375,
+        0.20155625379439707
+      ],
+      "exportCheckHeights": [
+        1.4886666666666666,
+        1.587232323232323
+      ]
+    },
+    {
+      "id": "colecionador",
+      "samples": 24,
+      "minimumClearanceMeters": 0.01318,
+      "skinColor": [
+        0.8148465722161012,
+        0.4178850708481375,
+        0.20155625379439707
+      ],
+      "exportCheckHeights": [
+        1.4027,
+        1.4837333333333333
+      ]
+    },
+    {
+      "id": "elfo",
+      "samples": 24,
+      "minimumClearanceMeters": 0.01563,
+      "skinColor": [
+        0.8148465722161012,
+        0.4178850708481375,
+        0.20155625379439707
+      ],
+      "exportCheckHeights": [
+        1.7226666666666666,
+        1.8243232323232321
+      ]
+    },
+    {
+      "id": "goblin",
+      "samples": 24,
+      "minimumClearanceMeters": 0.00828,
+      "skinColor": [
+        0.2831487404299921,
+        0.3662525955988395,
+        0.07421356838014963
+      ],
+      "exportCheckHeights": [
+        0.9370108695652175,
+        0.9952173913043479
+      ]
+    },
+    {
+      "id": "orc",
+      "samples": 24,
+      "minimumClearanceMeters": 0.01698,
+      "skinColor": [
+        0.20863687014525575,
+        0.26635560480286247,
+        0.05448027644244237
+      ],
+      "exportCheckHeights": [
+        1.9781666666666669,
+        2.0924444444444448
+      ]
+    }
+  ]
+}
