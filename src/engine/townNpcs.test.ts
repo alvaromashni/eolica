@@ -462,4 +462,59 @@ describe('motor de NPCs da cidade (townNpcs)', () => {
     expect(aFinal ? aFinal.position.x : 4.0).toBeGreaterThan(1.5);
     expect(bFinal ? bFinal.position.x : -4.0).toBeLessThan(-1.5);
   });
+
+  it('distribui NPCs iniciais na avenida visível e spawna novos NPCs apenas dentro dos túneis ocultos', () => {
+    const tunnelWorld: WorldConfig = {
+      ...TEST_WORLD,
+      npcWalkable: [
+        { id: 'tunel_oeste', minX: -19.5, maxX: -13.0, minZ: 3.4, maxZ: 6.6 },
+        { id: 'corredor_leste', minX: 15.0, maxX: 19.8, minZ: 3.85, maxZ: 7.15 },
+      ],
+      npcRoutes: [
+        {
+          id: 'avenida_leste',
+          kind: 'avenue',
+          weight: 1,
+          waypoints: [
+            { x: -17.5, z: 4.4 },
+            { x: -13.2, z: 4.2 },
+            { x: 3.0, z: 3.4 },
+            { x: 15.2, z: 5.0 },
+            { x: 18.5, z: 5.0 },
+          ],
+        },
+      ],
+    };
+    const cfg: NpcsConfig = {
+      ...TEST_NPCS_CONFIG,
+      maxConcurrent: 3,
+      initialCount: 2,
+      spawnInterval: 0.5,
+    };
+
+    const initial = createTownNpcs(42, tunnelWorld, cfg, CUSTOMERS);
+    expect(initial.npcs).toHaveLength(2);
+    // NPCs iniciais já aparecem distribuídos na avenida visível (X em [-14, 16]), não empilhados no túnel.
+    for (const npc of initial.npcs) {
+      expect(npc.position.x).toBeGreaterThan(-14.0);
+      expect(npc.position.x).toBeLessThan(16.0);
+    }
+
+    // Novo spawn após spawnInterval nasce exatamente no waypoint 0 dentro do túnel oeste (X = -17.5).
+    const doors = createDoorsState(tunnelWorld);
+    let state = initial;
+    let spawnedUid: string | null = null;
+    for (let i = 0; i < 20; i += 1) {
+      const res = stepTownNpcs(state, 0.05, null, doors, tunnelWorld, cfg, CUSTOMERS);
+      state = res.state;
+      const ev = res.events.find((e) => e.type === 'npcSpawned');
+      if (ev && ev.type === 'npcSpawned') {
+        spawnedUid = ev.uid;
+        break;
+      }
+    }
+    expect(spawnedUid).not.toBeNull();
+    const spawnedNpc = state.npcs.find((n) => n.uid === spawnedUid);
+    expect(spawnedNpc?.position).toEqual({ x: -17.5, z: 4.4 });
+  });
 });

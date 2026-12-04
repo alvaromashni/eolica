@@ -1,6 +1,6 @@
 import { getClosedDoorBlockers, isDoorPassable } from './doors';
 import type { DoorOccupant, DoorRequest, DoorState } from './doors';
-import { isPositionValid } from './firstPerson';
+import { isPositionValid, withNpcWalkable } from './firstPerson';
 import type { FpCircleBlocker } from './firstPerson';
 import { createRng, restoreRng } from './rng';
 import type { Rng } from './rng';
@@ -173,20 +173,29 @@ export function createTownNpcs(
     };
   }
 
+  const npcWorld = withNpcWalkable(world);
   const targetInitial = Math.min(npcsConfig.initialCount, npcsConfig.maxConcurrent);
   for (let i = 0; i < targetInitial; i += 1) {
     const route = pickWeightedRoute(routes, rng);
     const customerId = rng.pick(customerIds);
     const wp0 = route.waypoints[0]!;
-    const wp1 = route.waypoints[1] ?? wp0;
+    // Se a rota nasce dentro de um túnel oculto (fora de world.walkable), distribui os NPCs iniciais
+    // no primeiro trecho visível da avenida (wp1 -> wp2) para não ficarem empilhados no túnel no quadro 0.
+    const startsInTunnel =
+      route.waypoints.length > 2 && !isPositionValid(wp0.x, wp0.z, world, npcsConfig.npcRadius);
+    const segStartIdx = startsInTunnel ? 1 : 0;
+    const segEndIdx = Math.min(route.waypoints.length - 1, segStartIdx + 1);
+    const wpStart = route.waypoints[segStartIdx]!;
+    const wpEnd = route.waypoints[segEndIdx]!;
 
-    // Distribui NPCs iniciais ao longo do primeiro trecho (sempre fora da loja) para que já apareçam na calçada.
+    // Distribui NPCs iniciais ao longo do trecho escolhido (sempre fora da loja) para que já apareçam na calçada.
     const t = Math.min(0.75, 0.15 + i * 0.22);
-    let spawnX = wp0.x + (wp1.x - wp0.x) * t;
-    let spawnZ = wp0.z + (wp1.z - wp0.z) * t;
+    let spawnX = wpStart.x + (wpEnd.x - wpStart.x) * t;
+    let spawnZ = wpStart.z + (wpEnd.z - wpStart.z) * t;
+    let nextIdx = segEndIdx;
     if (
       spawnZ < SHOP_EXIT_Z ||
-      !isPositionValid(spawnX, spawnZ, world, npcsConfig.npcRadius) ||
+      !isPositionValid(spawnX, spawnZ, npcWorld, npcsConfig.npcRadius) ||
       !isClearOfCircles(
         spawnX,
         spawnZ,
@@ -196,6 +205,7 @@ export function createTownNpcs(
     ) {
       spawnX = wp0.x;
       spawnZ = wp0.z;
+      nextIdx = route.waypoints.length > 1 ? 1 : 0;
     }
 
     if (
@@ -209,7 +219,6 @@ export function createTownNpcs(
       continue;
     }
 
-    const nextIdx = route.waypoints.length > 1 ? 1 : 0;
     const target = route.waypoints[nextIdx]!;
     const pace = WALK_PACE[customerId] ?? 1;
     npcs.push({
@@ -249,6 +258,7 @@ export function stepTownNpcs(
 ): TownNpcsStepResult {
   const safeDt = Number.isFinite(dt) && dt > 0 ? Math.min(dt, MAX_STEP_DT) : 0;
   const rng = restoreRng(state.rngState);
+  const npcWorld = withNpcWalkable(world);
   const routes = world.npcRoutes ?? [];
   const routesById = new Map<string, NpcRoute>(routes.map((r) => [r.id, r]));
   const closedDoorBlockers = getClosedDoorBlockers(doors, world);
@@ -359,7 +369,7 @@ export function stepTownNpcs(
           npc.position.z,
           nextWp.x,
           nextWp.z,
-          world,
+          npcWorld,
           npcsConfig.npcRadius,
           closedDoorBlockers,
         )
@@ -545,7 +555,7 @@ export function stepTownNpcs(
       const nx = npc.position.x + vx * stepDist;
       const nz = npc.position.z + vz * stepDist;
 
-      if (!isPositionValid(nx, nz, world, npcsConfig.npcRadius, { rects: closedDoorBlockers })) {
+      if (!isPositionValid(nx, nz, npcWorld, npcsConfig.npcRadius, { rects: closedDoorBlockers })) {
         continue;
       }
       if (!isClearOfCircles(nx, nz, npcsConfig.npcRadius, otherCircles)) {
@@ -614,7 +624,7 @@ export function stepTownNpcs(
         occupied.push({ x: player.x, z: player.z, radius: player.radius });
       }
       if (
-        isPositionValid(wp0.x, wp0.z, world, npcsConfig.npcRadius) &&
+        isPositionValid(wp0.x, wp0.z, npcWorld, npcsConfig.npcRadius) &&
         isClearOfCircles(wp0.x, wp0.z, npcsConfig.npcRadius, occupied)
       ) {
         const spawned: TownNpc = {
@@ -759,6 +769,7 @@ export function validateNpcsConfig(config: NpcsConfig): void {
 }
 
 export function validateWorldNpcRoutes(world: WorldConfig, npcsConfig: NpcsConfig): void {
+  const npcWorld = withNpcWalkable(world);
   const seenIds = new Set<string>();
   for (const route of world.npcRoutes ?? []) {
     if (!route.id || seenIds.has(route.id)) {
@@ -778,7 +789,7 @@ export function validateWorldNpcRoutes(world: WorldConfig, npcsConfig: NpcsConfi
       if (!Number.isFinite(wp.x) || !Number.isFinite(wp.z)) {
         throw new Error(`world.json inválido: waypoint ${idx} da rota "${route.id}" tem coordenada inválida.`);
       }
-      if (!isPositionValid(wp.x, wp.z, world, npcsConfig.npcRadius)) {
+      if (!isPositionValid(wp.x, wp.z, npcWorld, npcsConfig.npcRadius)) {
         throw new Error(
           `world.json inválido: waypoint ${idx} (${wp.x}, ${wp.z}) da rota "${route.id}" está fora de walkable ou colide com blocker.`,
         );

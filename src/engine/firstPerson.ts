@@ -106,6 +106,14 @@ function circleIntersectsCircle(
   return dx * dx + dz * dz < minDist * minDist;
 }
 
+export function withNpcWalkable(world: WorldConfig): WorldConfig {
+  if (!world.npcWalkable || world.npcWalkable.length === 0) return world;
+  return {
+    ...world,
+    walkable: [...world.walkable, ...world.npcWalkable],
+  };
+}
+
 export function isPositionValid(
   x: number,
   z: number,
@@ -496,6 +504,7 @@ export function validateWorldConfig(world: WorldConfig, controls: ControlsConfig
     throw new Error('world.json inválido: "walkable" não pode ser vazio.');
   }
   for (const rect of world.walkable) validateRect(rect, 'walkable');
+  for (const rect of world.npcWalkable ?? []) validateRect(rect, 'npcWalkable');
   for (const rect of world.blockers) validateRect(rect, 'blockers');
 
   const seenIds = new Set<string>();
