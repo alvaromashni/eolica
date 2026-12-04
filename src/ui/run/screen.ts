@@ -24,7 +24,7 @@ import {
   upgradeAtCampfire,
 } from '../../engine/run';
 import type { LootDecision, RunState } from '../../engine/run';
-import type { Item } from '../../engine/types';
+import type { Card, Item } from '../../engine/types';
 import type { CityData, GameDataWithShop } from '../../engine/types';
 import { isGameDataWithShop, startShop } from '../../engine/shop';
 import type { ShopResult, ShopState } from '../../engine/shop';
@@ -35,6 +35,7 @@ import type { CityScreenHandle } from '../city/screen';
 import { createCardFace } from '../combat/render';
 import { createCombatScreen } from '../combat/screen';
 import type { CombatScreenHandle } from '../combat/screen';
+import { renderMenuCard } from '../art/cardPreview';
 import { createItemFace } from '../art/itemFace';
 import { formatCardType } from '../format';
 import { renderDungeonMap } from '../map/render';
@@ -433,11 +434,13 @@ export function createRunScreen(
       redraw();
     });
 
-    const seedLabel = document.createElement('span');
-    seedLabel.className = 'seed-badge';
-    seedLabel.textContent = state ? `seed: ${state.seed}` : 'Cidade';
-
-    right.append(backpackBtn, deckBtn, seedLabel);
+    right.append(backpackBtn, deckBtn);
+    if (state) {
+      const seedLabel = document.createElement('span');
+      seedLabel.className = 'seed-badge';
+      seedLabel.textContent = `seed: ${state.seed}`;
+      right.append(seedLabel);
+    }
     const is3dActive = (shopState !== null || state === null) && isWorld3dEnabled(gameData.config);
     if (options.audio && !is3dActive) {
       activeAudioControls = createAudioControls(options.audio);
@@ -689,32 +692,54 @@ export function createRunScreen(
 
     if (showCampfireUpgradeList) {
       const list = document.createElement('ul');
-      list.className = 'deck-list';
+      list.className = 'deck-list menu-card-grid';
       list.dataset.role = 'campfire-upgrade-list';
 
+      const grouped = new Map<string, { card: Card; count: number; firstDeckIndex: number }>();
       state.deck.forEach((cardId, deckIndex) => {
         const card = gameData.cardsById.get(cardId);
         if (!card) return;
+        const existing = grouped.get(cardId);
+        if (existing) {
+          existing.count += 1;
+        } else {
+          grouped.set(cardId, { card, count: 1, firstDeckIndex: deckIndex });
+        }
+      });
 
+      const entries = [...grouped.values()].sort((a, b) => {
+        const aUpgradable = isCardUpgradable(a.card) ? 0 : 1;
+        const bUpgradable = isCardUpgradable(b.card) ? 0 : 1;
+        return aUpgradable - bUpgradable;
+      });
+
+      for (const { card, count, firstDeckIndex } of entries) {
         const li = document.createElement('li');
-        li.className = 'deck-list-item';
+        li.className = 'deck-list-item menu-card-slot';
         li.dataset.cardId = card.id;
-        li.dataset.deckIndex = String(deckIndex);
+        li.dataset.deckIndex = String(firstDeckIndex);
         if (isCardUpgraded(card)) {
           li.dataset.upgraded = 'true';
         }
 
         const upgradable = isCardUpgradable(card);
         const upgradedCard = upgradable
-          ? gameData.cardsById.get(getUpgradedCardId(card.id))
-          : undefined;
+          ? gameData.cardsById.get(getUpgradedCardId(card.id)) ?? null
+          : null;
+
+        const body = document.createElement('div');
+        body.className = 'menu-card-body';
+        body.innerHTML = renderMenuCard(card, { count, upgradedCard });
+
+        const footer = document.createElement('div');
+        footer.className = 'menu-card-footer';
 
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = upgradable ? 'secondary-btn' : 'secondary-btn';
+        btn.className = 'secondary-btn';
         btn.dataset.action = 'upgrade-card';
         btn.dataset.cardId = card.id;
-        btn.dataset.deckIndex = String(deckIndex);
+        btn.dataset.deckIndex = String(firstDeckIndex);
         if (isCardUpgraded(card)) {
           btn.dataset.upgraded = 'true';
         }
@@ -725,15 +750,18 @@ export function createRunScreen(
             : 'Não pode ser melhorada';
         }
         btn.textContent = upgradedCard
-          ? `${card.name} → ${upgradedCard.name} (${upgradedCard.description})`
-          : `${card.name} (${isCardUpgraded(card) ? 'já melhorada' : 'sem melhoria'})`;
+          ? `Melhorar para ${upgradedCard.name}`
+          : isCardUpgraded(card)
+            ? 'Já melhorada'
+            : 'Sem melhoria';
         if (upgradable) {
-          btn.addEventListener('click', () => handleCampfireUpgrade(deckIndex));
+          btn.addEventListener('click', () => handleCampfireUpgrade(firstDeckIndex));
         }
 
-        li.append(btn);
+        footer.append(btn);
+        li.append(body, footer);
         list.append(li);
-      });
+      }
 
       panel.append(list);
     }

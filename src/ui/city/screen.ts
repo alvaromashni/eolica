@@ -13,11 +13,12 @@ import {
   removeMageCard,
   upgradeBlacksmithCard,
 } from '../../engine/city';
-import type { CityData } from '../../engine/types';
+import type { Card, CardType, CityData } from '../../engine/types';
 import type { CityState, CityMenu } from '../../engine/city';
 import { isGameCompleted } from '../../engine/profile';
-import type { ProfileState } from '../../engine/profile';
+import type { ProfileState, RunResultSummary } from '../../engine/profile';
 import { getNextStaffLevel, getStaffLevel, hireOrUpgradeStaff } from '../../engine/staff';
+import { renderMenuCard } from '../art/cardPreview';
 import type { AudioController } from '../audio/audio';
 
 export interface CityScreenHandle {
@@ -30,6 +31,69 @@ export interface CityScreenOptions {
   onError?: (message: string) => void;
   errorMessage?: string | null;
   audio?: AudioController;
+}
+
+type DeckFilter = 'all' | CardType;
+
+interface GroupedDeckCard {
+  card: Card;
+  count: number;
+  firstDeckIndex: number;
+}
+
+interface CityUiSession {
+  feedback: string | null;
+  feedbackMenu: CityMenu | null;
+  dismissedSummaryKey: string | null;
+  mageDeckFilter: DeckFilter;
+}
+
+const uiSession: CityUiSession = {
+  feedback: null,
+  feedbackMenu: null,
+  dismissedSummaryKey: null,
+  mageDeckFilter: 'all',
+};
+
+const MASCULINE_DUNGEON_IDS = new Set(['covil_do_dragao']);
+
+const DECK_FILTER_OPTIONS: ReadonlyArray<{ value: DeckFilter; label: string }> = [
+  { value: 'all', label: 'Todas' },
+  { value: 'attack', label: 'Ataque' },
+  { value: 'defense', label: 'Defesa' },
+  { value: 'skill', label: 'Habilidade' },
+];
+
+function getSummaryKey(summary: RunResultSummary | null): string | null {
+  if (!summary) return null;
+  return JSON.stringify(summary);
+}
+
+function formatDungeonUnlockedNotice(dungeonId: string, dungeonName: string): string {
+  const isMasculine =
+    MASCULINE_DUNGEON_IDS.has(dungeonId) ||
+    /^(covil|templo|abismo|castelo|pântano|labirinto)\b/i.test(dungeonName);
+  return isMasculine
+    ? `O ${dungeonName} foi liberado!`
+    : `A ${dungeonName} foi liberada!`;
+}
+
+function groupDeckCards(
+  deck: readonly string[],
+  cardsById: ReadonlyMap<string, Card>,
+): GroupedDeckCard[] {
+  const groups = new Map<string, GroupedDeckCard>();
+  deck.forEach((cardId, deckIndex) => {
+    const card = cardsById.get(cardId);
+    if (!card) return;
+    const existing = groups.get(cardId);
+    if (existing) {
+      existing.count += 1;
+    } else {
+      groups.set(cardId, { card, count: 1, firstDeckIndex: deckIndex });
+    }
+  });
+  return [...groups.values()];
 }
 
 function reasonText(reason: string): string {
@@ -69,6 +133,51 @@ function button(
   return result;
 }
 
+interface CardSlotOptions {
+  card: Card;
+  count?: number;
+  upgradedCard?: Card | null;
+  cost?: number | null;
+  deckIndex?: number;
+  actionButton: HTMLButtonElement;
+  disabledReason?: string | null;
+}
+
+function createCardSlot(opts: CardSlotOptions): HTMLLIElement {
+  const row = document.createElement('li');
+  row.className = 'menu-card-slot';
+  row.dataset.cardId = opts.card.id;
+  if (opts.cost !== undefined && opts.cost !== null) {
+    row.dataset.cost = String(opts.cost);
+  }
+  if (opts.deckIndex !== undefined) {
+    row.dataset.deckIndex = String(opts.deckIndex);
+  }
+  if (isCardUpgraded(opts.card)) {
+    row.dataset.upgraded = 'true';
+  }
+
+  const body = document.createElement('div');
+  body.className = 'menu-card-body';
+  body.innerHTML = renderMenuCard(opts.card, {
+    count: opts.count,
+    upgradedCard: opts.upgradedCard,
+  });
+
+  const footer = document.createElement('div');
+  footer.className = 'menu-card-footer';
+  footer.append(opts.actionButton);
+  if (opts.disabledReason) {
+    const reason = document.createElement('span');
+    reason.className = 'menu-card-reason';
+    reason.textContent = opts.disabledReason;
+    footer.append(reason);
+  }
+
+  row.append(body, footer);
+  return row;
+}
+
 export function createCityScreen(
   root: HTMLElement,
   initialProfile: ProfileState,
@@ -80,15 +189,24 @@ export function createCityScreen(
   let city = initialCity;
   let error: string | null = null;
 
-  function commit(next: { profile: ProfileState; city: CityState }): void {
+  function commit(
+    next: { profile: ProfileState; city: CityState },
+    feedbackMessage?: string,
+  ): void {
     profile = next.profile;
     city = next.city;
     error = null;
+    if (feedbackMessage) {
+      uiSession.feedback = feedbackMessage;
+      uiSession.feedbackMenu = next.city.openMenu;
+    }
     options.onStateChange(next);
   }
 
   function fail(reason: string): void {
     error = reasonText(reason);
+    uiSession.feedback = null;
+    uiSession.feedbackMenu = null;
     options.onError?.(error);
     render();
   }
@@ -98,16 +216,23 @@ export function createCityScreen(
       | { ok: true; state: { profile: ProfileState; city: CityState } }
       | { ok: false; reason: string },
     soundKind: 'purchase' | 'card_upgraded' = 'purchase',
+    feedbackMessage?: string,
   ): void {
     if (!result.ok) {
       fail(result.reason);
       return;
     }
     options.audio?.handleEvents('city', [{ kind: soundKind }]);
-    commit(result.state);
+    commit(result.state, feedbackMessage);
   }
 
   function open(menu: CityMenu): void {
+    const summaryKey = getSummaryKey(city.lastRunSummary);
+    if (summaryKey !== null) {
+      uiSession.dismissedSummaryKey = summaryKey;
+    }
+    uiSession.feedback = null;
+    uiSession.feedbackMenu = null;
     city = openCityMenu(city, menu);
     error = null;
     options.audio?.handleEvents('ui', [{ kind: 'click' }]);
@@ -115,10 +240,18 @@ export function createCityScreen(
   }
 
   function close(): void {
+    uiSession.feedback = null;
+    uiSession.feedbackMenu = null;
     city = closeCityMenu(city);
     error = null;
     options.audio?.handleEvents('ui', [{ kind: 'click' }]);
     options.onStateChange({ profile, city });
+  }
+
+  function dismissSummary(): void {
+    uiSession.dismissedSummaryKey = getSummaryKey(city.lastRunSummary);
+    options.audio?.handleEvents('ui', [{ kind: 'click' }]);
+    render();
   }
 
   function renderProfile(): HTMLElement {
@@ -146,19 +279,34 @@ export function createCityScreen(
 
   function renderSummary(): HTMLElement | null {
     if (!city.lastRunSummary) return null;
+    const summaryKey = getSummaryKey(city.lastRunSummary);
+    if (summaryKey !== null && uiSession.dismissedSummaryKey === summaryKey) {
+      return null;
+    }
+
     const section = document.createElement('section');
     section.dataset.role = 'run-summary';
+
+    const header = document.createElement('div');
+    header.className = 'run-summary-header';
     const title = document.createElement('h2');
     title.textContent = city.lastRunSummary.outcome === 'victory' ? 'Resumo da vitória' : 'Resumo da derrota';
+    const dismissBtn = button('× Fechar', 'dismiss-summary', dismissSummary);
+    dismissBtn.className = 'run-summary-dismiss';
+    dismissBtn.setAttribute('aria-label', 'Fechar resumo da run');
+    header.append(title, dismissBtn);
+    section.append(header);
+
     const text = document.createElement('p');
     text.textContent = `Ouro da run: ${city.lastRunSummary.goldEarned} · Cartas equipadas: ${city.lastRunSummary.equippedCardIds.length} · Itens enviados à loja: ${city.lastRunSummary.soldItemIds.length}`;
-    section.append(title, text);
+    section.append(text);
+
     for (const dungeonId of city.lastRunSummary.unlockedDungeonIds) {
       const dungeonName = data.dungeonsById.get(dungeonId)?.name ?? dungeonId;
       const notice = document.createElement('p');
       notice.dataset.role = 'unlocked-notice';
       notice.dataset.dungeonId = dungeonId;
-      notice.textContent = `A ${dungeonName} foi liberada!`;
+      notice.textContent = formatDungeonUnlockedNotice(dungeonId, dungeonName);
       section.append(notice);
     }
     if (city.lastShopResult) {
@@ -191,27 +339,41 @@ export function createCityScreen(
     section.dataset.building = 'blacksmith';
     const title = document.createElement('h2');
     title.textContent = 'Ferreiro';
-    section.append(title, document.createTextNode('Cartas de ataque e defesa disponíveis:'));
+    const subtitle = document.createElement('p');
+    subtitle.className = 'city-section-lead';
+    subtitle.textContent = 'Cartas de ataque e defesa disponíveis:';
+    section.append(title, subtitle);
+
     const list = document.createElement('ul');
+    list.className = 'menu-card-grid';
+    list.dataset.role = 'card-grid';
     for (const offer of getCardOffers(data, 'blacksmith')) {
       const card = data.cardsById.get(offer.cardId);
       if (!card) continue;
-      const row = document.createElement('li');
-      row.dataset.cardId = card.id;
-      row.dataset.cost = String(offer.price);
-      const label = document.createElement('span');
-      label.textContent = `${card.name} — ${offer.price} ouro`;
+      const disabledReason = profile.gold < offer.price ? 'Ouro insuficiente' : null;
       const buy = button(
-        'Comprar',
+        `Comprar · ${offer.price} ouro`,
         'buy-card',
-        () => runAction(buyBlacksmithCard(profile, city, card.id, data)),
-        profile.gold < offer.price,
+        () =>
+          runAction(
+            buyBlacksmithCard(profile, city, card.id, data),
+            'purchase',
+            `${card.name} adicionado ao baralho`,
+          ),
+        disabledReason !== null,
       );
       buy.dataset.cardId = card.id;
       buy.dataset.cost = String(offer.price);
-      if (profile.gold < offer.price) buy.dataset.disabledReason = 'Ouro insuficiente';
-      row.append(label, buy);
-      list.append(row);
+      if (disabledReason) buy.dataset.disabledReason = disabledReason;
+
+      list.append(
+        createCardSlot({
+          card,
+          cost: offer.price,
+          actionButton: buy,
+          disabledReason,
+        }),
+      );
     }
     section.append(list);
 
@@ -221,56 +383,106 @@ export function createCityScreen(
     upgradeTitle.textContent = 'Melhorar carta';
     upgradeSection.append(upgradeTitle);
 
-    const upgradeList = document.createElement('ul');
-    profile.deck.forEach((cardId, deckIndex) => {
-      const card = data.cardsById.get(cardId);
-      if (!card) return;
-      const row = document.createElement('li');
-      row.dataset.cardId = card.id;
-      row.dataset.deckIndex = String(deckIndex);
-      if (isCardUpgraded(card)) {
-        row.dataset.upgraded = 'true';
-      }
+    const grouped = groupDeckCards(profile.deck, data.cardsById);
+    const upgradableGroups: GroupedDeckCard[] = [];
+    const otherGroups: GroupedDeckCard[] = [];
 
-      const cost = getBlacksmithUpgradeCost(card, data);
-      const upgraded = cost !== null ? data.cardsById.get(getUpgradedCardId(card.id)) : undefined;
-      const label = document.createElement('span');
-      label.textContent = upgraded && cost !== null
-        ? `${card.name} → ${upgraded.name} (${upgraded.description}) — ${cost} ouro `
-        : `${card.name} `;
-
-      let disabledReason: string | null = null;
-      if (isCardUpgraded(card)) {
-        disabledReason = 'Já melhorada';
-      } else if (!isCardUpgradable(card) || cost === null) {
-        disabledReason = 'Não pode ser melhorada';
-      } else if (profile.gold < cost) {
-        disabledReason = 'Ouro insuficiente';
+    for (const group of grouped) {
+      const cost = getBlacksmithUpgradeCost(group.card, data);
+      if (isCardUpgradable(group.card) && cost !== null) {
+        upgradableGroups.push(group);
+      } else {
+        otherGroups.push(group);
       }
+    }
 
-      const btn = button(
-        cost !== null ? `Melhorar (${cost} ouro)` : 'Indisponível',
-        'upgrade-card',
-        () => runAction(upgradeBlacksmithCard(profile, city, deckIndex, data), 'card_upgraded'),
-        disabledReason !== null,
-      );
-      btn.dataset.cardId = card.id;
-      btn.dataset.deckIndex = String(deckIndex);
-      if (isCardUpgraded(card)) {
-        btn.dataset.upgraded = 'true';
-      }
-      if (cost !== null) {
-        row.dataset.cost = String(cost);
+    if (upgradableGroups.length > 0) {
+      const upgradeList = document.createElement('ul');
+      upgradeList.className = 'menu-card-grid';
+      upgradeList.dataset.role = 'card-grid';
+
+      for (const group of upgradableGroups) {
+        const { card, count, firstDeckIndex } = group;
+        const cost = getBlacksmithUpgradeCost(card, data)!;
+        const upgraded = data.cardsById.get(getUpgradedCardId(card.id)) ?? null;
+        const disabledReason = profile.gold < cost ? 'Ouro insuficiente' : null;
+
+        const btn = button(
+          `Melhorar · ${cost} ouro`,
+          'upgrade-card',
+          () =>
+            runAction(
+              upgradeBlacksmithCard(profile, city, firstDeckIndex, data),
+              'card_upgraded',
+              `${card.name} melhorado para ${upgraded?.name ?? `${card.name}+`}`,
+            ),
+          disabledReason !== null,
+        );
+        btn.dataset.cardId = card.id;
+        btn.dataset.deckIndex = String(firstDeckIndex);
         btn.dataset.cost = String(cost);
-      }
-      if (disabledReason !== null) {
-        btn.dataset.disabledReason = disabledReason;
-      }
+        if (disabledReason) btn.dataset.disabledReason = disabledReason;
 
-      row.append(label, btn);
-      upgradeList.append(row);
-    });
-    upgradeSection.append(upgradeList);
+        upgradeList.append(
+          createCardSlot({
+            card,
+            count,
+            upgradedCard: upgraded,
+            cost,
+            deckIndex: firstDeckIndex,
+            actionButton: btn,
+            disabledReason,
+          }),
+        );
+      }
+      upgradeSection.append(upgradeList);
+    } else {
+      const empty = document.createElement('p');
+      empty.className = 'menu-card-empty';
+      empty.textContent = 'Nenhuma carta disponível para melhoria no seu baralho.';
+      upgradeSection.append(empty);
+    }
+
+    if (otherGroups.length > 0) {
+      const details = document.createElement('details');
+      details.className = 'menu-card-upgraded-section';
+      const summary = document.createElement('summary');
+      summary.textContent = `Já melhoradas ou sem melhoria (${otherGroups.length})`;
+      details.append(summary);
+
+      const otherList = document.createElement('ul');
+      otherList.className = 'menu-card-grid';
+      for (const group of otherGroups) {
+        const { card, count, firstDeckIndex } = group;
+        const alreadyUpgraded = isCardUpgraded(card);
+        const disabledReason = alreadyUpgraded ? 'Já melhorada' : 'Não pode ser melhorada';
+
+        const btn = button(
+          alreadyUpgraded ? 'Já melhorada' : 'Sem melhoria',
+          'upgrade-card',
+          () => {},
+          true,
+        );
+        btn.dataset.cardId = card.id;
+        btn.dataset.deckIndex = String(firstDeckIndex);
+        if (alreadyUpgraded) {
+          btn.dataset.upgraded = 'true';
+        }
+        btn.dataset.disabledReason = disabledReason;
+
+        otherList.append(
+          createCardSlot({
+            card,
+            count,
+            deckIndex: firstDeckIndex,
+            actionButton: btn,
+          }),
+        );
+      }
+      details.append(otherList);
+      upgradeSection.append(details);
+    }
+
     section.append(upgradeSection);
     return section;
   }
@@ -280,55 +492,138 @@ export function createCityScreen(
     section.dataset.building = 'mage_tower';
     const title = document.createElement('h2');
     title.textContent = 'Torre do mago';
-    section.append(title);
+    const subtitle = document.createElement('p');
+    subtitle.className = 'city-section-lead';
+    subtitle.textContent = 'Habilidades arcanas disponíveis:';
+    section.append(title, subtitle);
 
     const offers = document.createElement('ul');
+    offers.className = 'menu-card-grid';
+    offers.dataset.role = 'card-grid';
     for (const offer of getCardOffers(data, 'mage_tower')) {
       const card = data.cardsById.get(offer.cardId);
       if (!card) continue;
-      const row = document.createElement('li');
-      row.dataset.cardId = card.id;
-      row.dataset.cost = String(offer.price);
-      row.textContent = `${card.name} — ${offer.price} ouro `;
-      const buy = button('Comprar', 'buy-card', () => runAction(buyMageCard(profile, city, card.id, data)), profile.gold < offer.price);
+      const disabledReason = profile.gold < offer.price ? 'Ouro insuficiente' : null;
+      const buy = button(
+        `Comprar · ${offer.price} ouro`,
+        'buy-card',
+        () =>
+          runAction(
+            buyMageCard(profile, city, card.id, data),
+            'purchase',
+            `${card.name} adicionado ao baralho`,
+          ),
+        disabledReason !== null,
+      );
       buy.dataset.cardId = card.id;
       buy.dataset.cost = String(offer.price);
-      if (profile.gold < offer.price) buy.dataset.disabledReason = 'Ouro insuficiente';
-      row.append(buy);
-      offers.append(row);
+      if (disabledReason) buy.dataset.disabledReason = disabledReason;
+
+      offers.append(
+        createCardSlot({
+          card,
+          cost: offer.price,
+          actionButton: buy,
+          disabledReason,
+        }),
+      );
     }
     section.append(offers);
 
+    const removeSection = document.createElement('section');
+    removeSection.className = 'mage-remove-section';
+    const removeCost = data.city.mageTower.removeCardCost;
     const removalTitle = document.createElement('h3');
-    removalTitle.textContent = `Remover carta — ${data.city.mageTower.removeCardCost} ouro`;
-    removalTitle.dataset.cost = String(data.city.mageTower.removeCardCost);
-    const deck = document.createElement('ul');
-    for (const cardId of [...new Set(profile.deck)]) {
-      const card = data.cardsById.get(cardId);
-      if (!card) continue;
-      const row = document.createElement('li');
-      row.dataset.cardId = card.id;
-      if (isCardUpgraded(card)) {
-        row.dataset.upgraded = 'true';
-      }
-      row.textContent = card.name;
-      const remove = button(
-        'Remover',
-        'remove-card',
-        () => runAction(removeMageCard(profile, city, card.id, data)),
-        profile.gold < data.city.mageTower.removeCardCost || profile.deck.length <= data.city.mageTower.minDeckSize,
-      );
-      remove.dataset.cardId = card.id;
-      remove.dataset.cost = String(data.city.mageTower.removeCardCost);
-      if (isCardUpgraded(card)) {
-        remove.dataset.upgraded = 'true';
-      }
-      if (profile.gold < data.city.mageTower.removeCardCost) remove.dataset.disabledReason = 'Ouro insuficiente';
-      if (profile.deck.length <= data.city.mageTower.minDeckSize) remove.dataset.disabledReason = 'Baralho no limite mínimo';
-      row.append(remove);
-      deck.append(row);
+    removalTitle.textContent = `Remover carta — ${removeCost} ouro`;
+    removalTitle.dataset.cost = String(removeCost);
+    removeSection.append(removalTitle);
+
+    const filterBar = document.createElement('div');
+    filterBar.className = 'deck-filter-bar';
+    filterBar.dataset.role = 'deck-filter';
+    filterBar.setAttribute('role', 'group');
+    filterBar.setAttribute('aria-label', 'Filtrar baralho por tipo');
+
+    const groupedDeck = groupDeckCards(profile.deck, data.cardsById);
+    for (const opt of DECK_FILTER_OPTIONS) {
+      const countForType =
+        opt.value === 'all'
+          ? profile.deck.length
+          : groupedDeck
+              .filter((g) => g.card.type === opt.value)
+              .reduce((sum, g) => sum + g.count, 0);
+      const isActive = uiSession.mageDeckFilter === opt.value;
+      const filterBtn = button(`${opt.label} (${countForType})`, 'filter-deck', () => {
+        uiSession.mageDeckFilter = opt.value;
+        options.audio?.handleEvents('ui', [{ kind: 'click' }]);
+        render();
+      });
+      filterBtn.className = 'deck-filter-btn';
+      filterBtn.dataset.filterType = opt.value;
+      filterBtn.setAttribute('aria-pressed', String(isActive));
+      filterBar.append(filterBtn);
     }
-    section.append(removalTitle, deck);
+    removeSection.append(filterBar);
+
+    const filteredDeck =
+      uiSession.mageDeckFilter === 'all'
+        ? groupedDeck
+        : groupedDeck.filter((g) => g.card.type === uiSession.mageDeckFilter);
+
+    if (filteredDeck.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'menu-card-empty';
+      empty.textContent = 'Nenhuma carta desse tipo no baralho.';
+      removeSection.append(empty);
+    } else {
+      const deck = document.createElement('ul');
+      deck.className = 'menu-card-grid';
+      deck.dataset.role = 'card-grid';
+
+      for (const group of filteredDeck) {
+        const { card, count } = group;
+        let disabledReason: string | null = null;
+        if (profile.gold < removeCost) {
+          disabledReason = 'Ouro insuficiente';
+        }
+        if (profile.deck.length <= data.city.mageTower.minDeckSize) {
+          disabledReason = 'Baralho no limite mínimo';
+        }
+
+        const remove = button(
+          `Remover · ${removeCost} ouro`,
+          'remove-card',
+          () =>
+            runAction(
+              removeMageCard(profile, city, card.id, data),
+              'purchase',
+              `1× ${card.name} removido`,
+            ),
+          disabledReason !== null,
+        );
+        remove.dataset.cardId = card.id;
+        remove.dataset.cost = String(removeCost);
+        if (isCardUpgraded(card)) {
+          remove.dataset.upgraded = 'true';
+        }
+        if (disabledReason) {
+          remove.dataset.disabledReason = disabledReason;
+        }
+
+        deck.append(
+          createCardSlot({
+            card,
+            count,
+            cost: removeCost,
+            actionButton: remove,
+            disabledReason,
+          }),
+        );
+      }
+      removeSection.append(deck);
+    }
+
+    section.append(removeSection);
     return section;
   }
 
@@ -343,11 +638,23 @@ export function createCityScreen(
       const next = getNextCityUpgrade(profile, upgrade);
       const row = document.createElement('li');
       row.dataset.upgradeId = upgrade.id;
-      row.textContent = next
+      const label = document.createElement('span');
+      label.textContent = next
         ? `${upgrade.name} — nível ${next.level}, ${next.value} espaços, ${next.cost} ouro`
         : `${upgrade.name} — nível máximo`;
+      row.append(label);
       if (next) {
-        const buy = button('Melhorar', 'buy-upgrade', () => runAction(buyCityUpgrade(profile, city, upgrade.id, data)), profile.gold < next.cost);
+        const buy = button(
+          'Melhorar',
+          'buy-upgrade',
+          () =>
+            runAction(
+              buyCityUpgrade(profile, city, upgrade.id, data),
+              'purchase',
+              `${upgrade.name} melhorado para o nível ${next.level}`,
+            ),
+          profile.gold < next.cost,
+        );
         buy.dataset.upgradeId = upgrade.id;
         buy.dataset.cost = String(next.cost);
         if (profile.gold < next.cost) buy.dataset.disabledReason = 'Ouro insuficiente';
@@ -394,10 +701,14 @@ export function createCityScreen(
           : currentLevel === 0
             ? 'Contratar'
             : 'Melhorar';
+        const feedbackText =
+          currentLevel === 0
+            ? `${member.name} contratado!`
+            : `${member.name} melhorado para o nível ${next?.level ?? currentLevel + 1}`;
         const btn = button(
           actionLabel,
           'hire-staff',
-          () => runAction(hireOrUpgradeStaff(profile, city, member.id, data)),
+          () => runAction(hireOrUpgradeStaff(profile, city, member.id, data), 'purchase', feedbackText),
           disabledReason !== null,
         );
         btn.dataset.staffId = member.id;
@@ -489,6 +800,17 @@ export function createCityScreen(
     if (completedSummary) panel.append(completedSummary);
     const summary = renderSummary();
     if (summary) panel.append(summary);
+
+    const feedbackNode = document.createElement('p');
+    feedbackNode.dataset.role = 'city-feedback';
+    feedbackNode.setAttribute('role', 'status');
+    feedbackNode.setAttribute('aria-live', 'polite');
+    const activeFeedback =
+      uiSession.feedback && uiSession.feedbackMenu === city.openMenu ? uiSession.feedback : '';
+    feedbackNode.textContent = activeFeedback;
+    feedbackNode.hidden = activeFeedback.length === 0;
+    panel.append(feedbackNode);
+
     if (city.openMenu === 'blacksmith') panel.append(renderBlacksmith());
     if (city.openMenu === 'mage_tower') panel.append(renderMageTower());
     if (city.openMenu === 'upgrades') panel.append(renderUpgrades());
