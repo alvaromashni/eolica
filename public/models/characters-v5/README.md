@@ -8,6 +8,11 @@ esqueletos de 20 ossos, skinning e três clipes exportados em cada GLB:
   contrarrotação do tórax, balanço dos braços e acompanhamento de capa/cabelo.
 - **Greet**: levantar o braço, acenar com a mão e retornar ao repouso.
 
+O cumprimento usa arcos limitados em um plano estável: ombro e cotovelo levantam
+uma vez, o punho acena enquanto o braço permanece elevado, e o braço baixa.
+As rotações não são reconstruídas a partir de direções opostas, evitando giros
+de roll ao cruzar a altura do ombro. Os quaternions mantêm sinais contínuos.
+
 O goblin tem passada rápida; o orc tem transferência lateral de peso mais forte;
 o elfo anda com movimento mais contido; o mago e o colecionador dão passos curtos.
 O bastão usa peso integral em um osso próprio, ligado à posição da mão por uma
@@ -52,4 +57,6 @@ coordenadas válidas, contato com o chão, continuidade no fechamento do ciclo,
 movimento do corpo e deslizamento durante o apoio. Confere também esqueletos
 independentes por instância e preservação das distâncias no bastão. A verificação
 da loja carrega os quatro clientes v5, os desloca e registra erros do navegador.
+O cumprimento recebe ainda 240 amostras por personagem para limitar a rotação
+acumulada e os saltos de ombro, cotovelo e punho, detectando giros completos.
 Relatórios e capturas reais ficam em `art/screens/characters-v5/`.

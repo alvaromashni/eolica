@@ -24,6 +24,19 @@ try{
    let shared=false;second.root.traverse(n=>{if(n.isBone&&bones.includes(n))shared=true;});
    if(shared||bones.length<20)throw new Error(`${id}: skeleton clone error`);
    const record={id,bones:bones.length,clips:[],minimumY:Infinity,maximumContactError:0};
+   const armBones=bones.filter(b=>['upper_armR','forearmR','handR'].includes(b.name.replaceAll('.','')));
+   const angles=armBones.map(b=>({bone:b.name,travel:0,maxStep:0}));let previous;
+   for(let frame=0;frame<=240;frame++){
+    actor.sample('Greet',3*frame/240);
+    const current=armBones.map(b=>b.quaternion.clone());
+    if(previous)current.forEach((q,i)=>{const angle=q.angleTo(previous[i]);angles[i].travel+=angle;angles[i].maxStep=Math.max(angles[i].maxStep,angle);});
+    previous=current;
+   }
+   record.greetRotation=angles;
+   if(armBones.length!==3)throw new Error(`${id}: missing greeting arm joints`);
+   for(const [i,angle] of angles.entries()){
+    if(angle.travel>[3,4,3][i]||angle.maxStep>.12)throw new Error(`${id}: spinning greeting joint ${JSON.stringify(angle)}`);
+   }
    let speed=0;actor.root.traverse(n=>{if(n.userData.walkSpeed)speed=n.userData.walkSpeed;});
    for(const name of ['Idle','Walk','Greet']){
     const clip=asset.animations.find(c=>c.name===name);if(!clip)throw new Error(`${id}: missing ${name}`);
@@ -69,7 +82,7 @@ try{
    }
    rows.push(record);actor.dispose();second.dispose();disposeCharacterAsset(asset);
   }
-  return {checks:'7 independent rigs, Idle/Walk/Greet, finite skinning, floor contact, loop seams, full-body motion, stance speed and rigid staff passed',characters:rows};
+  return {checks:'7 independent rigs, Idle/Walk/Greet, finite skinning, floor contact, loop seams, full-body motion, stance speed, bounded greeting rotations and rigid staff passed',characters:rows};
  });
  await writeFile(`${output}/validation.json`,JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2));
  }
@@ -99,5 +112,16 @@ try{
   }
  }
  if(errors.length)throw new Error(errors.join('\n'));
+ if(process.argv.includes('--greet-sequence')){
+  await page.setViewportSize({width:2400,height:1000});
+  await page.goto(`${base}/?cena=modelos&personagem=todos&animacao=Greet&paused=1&angle=three`);
+  await page.waitForSelector('#app[data-ready="true"]');
+  await mkdir(`${output}/greet-frames`,{recursive:true});
+  for(let i=0;i<72;i++){
+   await page.locator('input[type=range]').evaluate((input,time)=>{input.value=String(time);input.dispatchEvent(new Event('input',{bubbles:true}));},i/24);
+   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+   await page.screenshot({path:`${output}/greet-frames/${String(i).padStart(3,'0')}.png`});
+  }
+ }
  console.log('Animated GLB capture completed.');
 }finally{if(browser)await browser.close();server.kill();}

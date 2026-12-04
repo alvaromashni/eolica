@@ -130,6 +130,12 @@ def ik(a,b,length1,length2,pole):
  perpendicular=Vector(pole)-direction*Vector(pole).dot(direction)
  return a+direction*along+perpendicular.normalized()*height
 
+def pose_rotation(rig,name,head,rotation):
+ """Preserve an authored rotation frame rather than deriving roll from direction."""
+ matrix=rotation.to_4x4()@rig.data.bones[name].matrix_local.to_3x3().to_4x4()
+ matrix.translation=Vector(head);rig.pose.bones[name].matrix=matrix
+ bpy.context.view_layer.update()
+
 def bake(rig,kind,feet):
  period,stride,arm,lean,sway=STYLE[kind];F=s.FACTOR
  rig.animation_data_create();scene=bpy.context.scene;scene.render.fps=30
@@ -137,6 +143,7 @@ def bake(rig,kind,feet):
  for clip,duration in [('Idle',4.0),('Walk',period),('Greet',3.0)]:
   frames=round(duration*30);duration=frames/30
   action=bpy.data.actions.new(clip);rig.animation_data.action=action
+  previous_rotations={}
   for frame in range(frames+1):
    t=frame/frames;p=math.tau*t;walking=clip=='Walk';greet=math.sin(math.pi*t)**2 if clip=='Greet' else 0
    for bone in rig.pose.bones:bone.matrix_basis=Matrix.Identity(4)
@@ -177,19 +184,31 @@ def bake(rig,kind,feet):
     upperRotation=Matrix.Rotation(swing,3,'X')
     elbow=shoulder+upperRotation@(upper.tail_local-upper.head_local)
     wrist=elbow+Matrix.Rotation(swing-bend,3,'X')@(lower.tail_local-lower.head_local)
+    if clip=='Greet' and side=='R':
+     # A bounded FK arc avoids the antiparallel direction/IK roll singularities
+     # that made the elbow and wrist spin while the hand crossed shoulder height.
+     raised=smooth(.08,.30,t)*(1-smooth(.72,.94,t))
+     waving=smooth(.30,.38,t)*(1-smooth(.64,.72,t))
+     wave=.16*math.sin(math.tau*2*(t-.38)/.26)*waving
+     chest_rotation=(rig.pose.bones['chest'].matrix@rest['chest'].matrix_local.inverted()).to_3x3()
+     upper_rotation=chest_rotation@Matrix.Rotation(-math.radians(65)*raised,3,'Y')@upperRotation
+     lower_rotation=chest_rotation@Matrix.Rotation(-math.radians(155)*raised,3,'Y')@Matrix.Rotation(swing-bend,3,'X')
+     hand_rotation=chest_rotation@Matrix.Rotation(-math.radians(155)*raised+wave,3,'Y')@upperRotation
+     elbow=shoulder+upper_rotation@(upper.tail_local-upper.head_local)
+     wrist=elbow+lower_rotation@(lower.tail_local-lower.head_local)
+     pose_rotation(rig,f'upper_arm.{side}',shoulder,upper_rotation)
+     pose_rotation(rig,f'forearm.{side}',elbow,lower_rotation)
+     pose_rotation(rig,f'hand.{side}',wrist,hand_rotation)
+     continue
     if kind=='mago' and side=='L':
      grip=Vector((-.53*F,-.015*F,(.88+(lift*.45 if walking else .004*math.sin(p)))*F))
      wrist=grip+Vector((0,0,.10*F))
      elbow=ik(shoulder,wrist,upper.length,lower.length,(0,-1,0))
      pose(rig,'prop.staff',grip,(.008*math.sin(p),0,1))
-    elif side=='R' and greet>0:
-     wrist=wrist.lerp(shoulder+Vector((.19*F,-.12*F,.27*F)),greet)
-     elbow=elbow.lerp(ik(shoulder,wrist,upper.length,lower.length,(1,-.5,-.2)),greet)
     pose(rig,f'upper_arm.{side}',shoulder,elbow-shoulder)
     pose(rig,f'forearm.{side}',elbow,wrist-elbow)
     handDirection=upperRotation@(hand.tail_local-hand.head_local)
     if kind=='mago' and side=='L':handDirection=Vector((0,0,-1))
-    elif side=='R' and greet>0:handDirection=handDirection.lerp(Vector((.06*math.sin(p*3)*F,-.02*F,.12*F)),greet)
     pose(rig,f'hand.{side}',wrist,handDirection)
    # Delayed follow-through; rigid props stay on chest/hips, cloth alone flexes.
    for name in ['cape','ponytail','coat.L','coat.R']:
@@ -198,6 +217,11 @@ def bake(rig,kind,feet):
     bone.rotation_quaternion=Quaternion((1,0,0),amount*math.sin((p*2 if name=='cape' else p)-.8))
    if kind!='mago':rig.pose.bones['prop.staff'].matrix_basis=Matrix.Identity(4)
    for bone in rig.pose.bones:
+    if clip=='Greet':
+     q=bone.rotation_quaternion.copy()
+     if bone.name in previous_rotations and q.dot(previous_rotations[bone.name])<0:
+      q.negate();bone.rotation_quaternion=q
+     previous_rotations[bone.name]=q
     for channel in ['location','rotation_quaternion']:bone.keyframe_insert(channel,frame=frame,group=bone.name)
   track=rig.animation_data.nla_tracks.new();track.name=clip
   track.strips.new(clip,0,action);track.mute=True;rig.animation_data.action=None

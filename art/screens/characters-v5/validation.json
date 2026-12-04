@@ -29,6 +29,23 @@
       ],
       "minimumY": -0.004975999958467585,
       "maximumContactError": 0.006975999958467585,
+      "greetRotation": [
+        {
+          "bone": "upper_armR",
+          "travel": 2.2883561840701403,
+          "maxStep": 0.032193676449944156
+        },
+        {
+          "bone": "forearmR",
+          "travel": 3.2191063318756203,
+          "maxStep": 0.0445697473571754
+        },
+        {
+          "bone": "handR",
+          "travel": 1.7537726347743146,
+          "maxStep": 0.031679672604784416
+        }
+      ],
       "rigidStaff": true
     },
     {
@@ -58,7 +75,24 @@
         }
       ],
       "minimumY": 0.0018119072726460565,
-      "maximumContactError": 0.00018809272735394351
+      "maximumContactError": 0.00018809272735394351,
+      "greetRotation": [
+        {
+          "bone": "upper_armR",
+          "travel": 2.297157349572852,
+          "maxStep": 0.032188820955907575
+        },
+        {
+          "bone": "forearmR",
+          "travel": 3.2094961987343886,
+          "maxStep": 0.0445715149339665
+        },
+        {
+          "bone": "handR",
+          "travel": 1.7526769915730422,
+          "maxStep": 0.03167530240293119
+        }
+      ]
     },
     {
       "id": "aventureira",
@@ -87,7 +121,24 @@
         }
       ],
       "minimumY": 0.0016726184595615215,
-      "maximumContactError": 0.00032738154043847854
+      "maximumContactError": 0.00032738154043847854,
+      "greetRotation": [
+        {
+          "bone": "upper_armR",
+          "travel": 2.285888152902928,
+          "maxStep": 0.032194878483677955
+        },
+        {
+          "bone": "forearmR",
+          "travel": 3.2027943726071553,
+          "maxStep": 0.0445723172769658
+        },
+        {
+          "bone": "handR",
+          "travel": 1.741464311310968,
+          "maxStep": 0.03167800832465541
+        }
+      ]
     },
     {
       "id": "colecionador",
@@ -116,7 +167,24 @@
         }
       ],
       "minimumY": 0.0014364425362591478,
-      "maximumContactError": 0.0005635574637408523
+      "maximumContactError": 0.0005635574637408523,
+      "greetRotation": [
+        {
+          "bone": "upper_armR",
+          "travel": 2.2875982463017905,
+          "maxStep": 0.032193709195794167
+        },
+        {
+          "bone": "forearmR",
+          "travel": 3.200551023038638,
+          "maxStep": 0.044571490114877564
+        },
+        {
+          "bone": "handR",
+          "travel": 1.7692463966934877,
+          "maxStep": 0.03168192599807303
+        }
+      ]
     },
     {
       "id": "elfo",
@@ -145,7 +213,24 @@
         }
       ],
       "minimumY": 0.001978695634917281,
-      "maximumContactError": 0.00013346163351023827
+      "maximumContactError": 0.00013346163351023827,
+      "greetRotation": [
+        {
+          "bone": "upper_armR",
+          "travel": 2.3376388386398608,
+          "maxStep": 0.03219785224336476
+        },
+        {
+          "bone": "forearmR",
+          "travel": 3.2014427127926663,
+          "maxStep": 0.04457086705113472
+        },
+        {
+          "bone": "handR",
+          "travel": 1.7400429223598564,
+          "maxStep": 0.03167392842413651
+        }
+      ]
     },
     {
       "id": "goblin",
@@ -174,7 +259,24 @@
         }
       ],
       "minimumY": 0.0009831695161731362,
-      "maximumContactError": 0.0010168304838268638
+      "maximumContactError": 0.0010168304838268638,
+      "greetRotation": [
+        {
+          "bone": "upper_armR",
+          "travel": 2.3028908678288467,
+          "maxStep": 0.032190462585869675
+        },
+        {
+          "bone": "forearmR",
+          "travel": 3.205350941908713,
+          "maxStep": 0.04457521090787089
+        },
+        {
+          "bone": "handR",
+          "travel": 1.751743995505423,
+          "maxStep": 0.031676080615844156
+        }
+      ]
     },
     {
       "id": "orc",
@@ -203,7 +305,24 @@
         }
       ],
       "minimumY": 0.0022735469411794967,
-      "maximumContactError": 0.0004445033279781951
+      "maximumContactError": 0.0004445033279781951,
+      "greetRotation": [
+        {
+          "bone": "upper_armR",
+          "travel": 2.283428817676786,
+          "maxStep": 0.032191697139069386
+        },
+        {
+          "bone": "forearmR",
+          "travel": 3.2002574095678202,
+          "maxStep": 0.044569454144926045
+        },
+        {
+          "bone": "handR",
+          "travel": 1.7481040926374791,
+          "maxStep": 0.03167591943238352
+        }
+      ]
     }
   ]
 }
