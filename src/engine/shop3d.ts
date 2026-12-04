@@ -2,6 +2,7 @@ import { getClosedDoorBlockers, isDoorPassable } from './doors';
 import type { DoorOccupant, DoorRequest, DoorState } from './doors';
 import { isPositionValid } from './firstPerson';
 import type { FpCircleBlocker } from './firstPerson';
+import { isCornerCutClear, stepAngle } from './townNpcs';
 import {
   finishShop,
   getCurrentCustomer,
@@ -48,6 +49,7 @@ export interface Shop3dCustomer {
   targetItemId: string | null;
   position: { x: number; z: number };
   heading: number;
+  speed?: number;
   walking: boolean;
   waypoints: Shop3dWaypoint[];
   waypointIndex: number;
@@ -111,6 +113,9 @@ export interface Shop3dPlayer {
 }
 
 const MAX_STEP_DT = 0.1;
+const DEFAULT_NPC_ACCELERATION = 3.2;
+const DEFAULT_NPC_TURN_SPEED = 5.5;
+const DEFAULT_NPC_CORNER_RADIUS = 0.75;
 
 function rectCenter(rect: WorldRect): { x: number; z: number } {
   return {
@@ -388,6 +393,10 @@ export function stepShop3d(
   const pts = getShopPoints(world);
   const worldDoors = world.doors ?? [];
   const closedDoorBlockers = getClosedDoorBlockers(doors, world);
+  const acceleration = npcsConfig.acceleration ?? DEFAULT_NPC_ACCELERATION;
+  const turnSpeed = npcsConfig.turnSpeed ?? DEFAULT_NPC_TURN_SPEED;
+  const cornerRadius = npcsConfig.cornerRadius ?? DEFAULT_NPC_CORNER_RADIUS;
+  const maxTurn = turnSpeed * safeDt;
 
   // 1. Sem cliente ativo: spawna o próximo da fila assim que houver ao menos 1 item exposto.
   if (
@@ -418,7 +427,8 @@ export function stepShop3d(
       targetItemId: picked?.itemId ?? null,
       position: { x: normalizeZero(pts.spawn.x), z: normalizeZero(pts.spawn.z) },
       heading: headingFromDelta(pts.doorOutside.x - pts.spawn.x, pts.doorOutside.z - pts.spawn.z, 0),
-      walking: true,
+      speed: 0,
+      walking: false,
       waypoints,
       waypointIndex: 0,
       timer: 0,
@@ -459,9 +469,13 @@ export function stepShop3d(
     customer.yielding = false;
   }
 
+  let currentSpeed = customer.speed ?? 0;
+
   // 2. Fase browsing: olha a prateleira por shopBrowseTime, depois decide ir ao balcão ou rejeitar.
   if (customer.phase === 'browsing') {
     customer.walking = false;
+    customer.speed = normalizeZero(Math.max(0, currentSpeed - acceleration * 2 * safeDt));
+    customer.heading = stepAngle(customer.heading, Math.PI, maxTurn);
     customer.timer = Math.max(0, customer.timer - safeDt);
     if (customer.timer <= 0) {
       const picked = pickAcceptedSlotForCurrentCustomer(
@@ -475,7 +489,8 @@ export function stepShop3d(
         customer.phase = 'toCounter';
         customer.waypoints = [{ x: pts.counter.x, z: pts.counter.z }];
         customer.waypointIndex = 0;
-        customer.walking = true;
+        customer.speed = 0;
+        customer.walking = false;
       } else {
         // Nenhum item exposto serve: usa serveCustomer do shop.ts com um item rejeitado para a fila andar igual à loja DOM.
         const rejectedItem = nextShop.showcase[0];
@@ -489,7 +504,8 @@ export function stepShop3d(
         customer.phase = 'leaving';
         customer.waypoints = makeLeaveWaypoints(world);
         customer.waypointIndex = 0;
-        customer.walking = true;
+        customer.speed = 0;
+        customer.walking = false;
         events.push({
           type: 'customerRejected',
           uid: customer.uid,
@@ -509,7 +525,8 @@ export function stepShop3d(
   // 3. Fase atCounter: aguarda atendimento do jogador (ou timeout opcional).
   if (customer.phase === 'atCounter') {
     customer.walking = false;
-    customer.heading = Math.PI / 2;
+    customer.speed = normalizeZero(Math.max(0, currentSpeed - acceleration * 2 * safeDt));
+    customer.heading = stepAngle(customer.heading, Math.PI / 2, maxTurn);
     const maxWait = npcsConfig.shopCounterWaitMax;
     if (typeof maxWait === 'number' && maxWait > 0 && nextShop.pendingHaggle === null) {
       customer.timer += safeDt;
@@ -517,7 +534,8 @@ export function stepShop3d(
         customer.phase = 'leaving';
         customer.waypoints = makeLeaveWaypoints(world);
         customer.waypointIndex = 0;
-        customer.walking = true;
+        customer.speed = 0;
+        customer.walking = false;
       }
     }
     return {
@@ -528,7 +546,7 @@ export function stepShop3d(
   }
 
   // 4. Fases de movimento: entering, toCounter, leaving.
-  const wp = customer.waypoints[customer.waypointIndex];
+  let wp = customer.waypoints[customer.waypointIndex];
   if (!wp) {
     if (customer.phase === 'leaving') {
       const leftUid = customer.uid;
@@ -550,9 +568,36 @@ export function stepShop3d(
     };
   }
 
-  const dx = wp.x - customer.position.x;
-  const dz = wp.z - customer.position.z;
-  const distToWp = Math.hypot(dx, dz);
+  let dx = wp.x - customer.position.x;
+  let dz = wp.z - customer.position.z;
+  let distToWp = Math.hypot(dx, dz);
+
+  // Arredonda curvas em waypoints intermediários sem ação de porta.
+  if (
+    !wp.isDoor &&
+    customer.waypointIndex < customer.waypoints.length - 1 &&
+    cornerRadius > npcsConfig.waypointThreshold &&
+    distToWp <= cornerRadius
+  ) {
+    const nextWp = customer.waypoints[customer.waypointIndex + 1]!;
+    if (
+      isCornerCutClear(
+        customer.position.x,
+        customer.position.z,
+        nextWp.x,
+        nextWp.z,
+        world,
+        npcsConfig.npcRadius,
+        closedDoorBlockers,
+      )
+    ) {
+      customer.waypointIndex += 1;
+      wp = nextWp;
+      dx = wp.x - customer.position.x;
+      dz = wp.z - customer.position.z;
+      distToWp = Math.hypot(dx, dz);
+    }
+  }
 
   if (distToWp <= npcsConfig.waypointThreshold) {
     if (wp.isDoor) {
@@ -567,10 +612,15 @@ export function stepShop3d(
           requestDoorOpen(door.id);
           blocked = true;
           customer.walking = false;
-          customer.heading = headingFromDelta(
-            center.x - customer.position.x,
-            center.z - customer.position.z,
+          customer.speed = normalizeZero(Math.max(0, currentSpeed - acceleration * 2 * safeDt));
+          customer.heading = stepAngle(
             customer.heading,
+            headingFromDelta(
+              center.x - customer.position.x,
+              center.z - customer.position.z,
+              customer.heading,
+            ),
+            maxTurn,
           );
         }
       }
@@ -588,7 +638,8 @@ export function stepShop3d(
       if (customer.phase === 'entering') {
         customer.phase = 'browsing';
         customer.walking = false;
-        customer.heading = Math.PI;
+        customer.speed = 0;
+        customer.heading = stepAngle(customer.heading, Math.PI, maxTurn);
         customer.timer = npcsConfig.shopBrowseTime ?? 2.0;
         events.push({
           type: 'customerBrowsing',
@@ -600,7 +651,8 @@ export function stepShop3d(
       } else if (customer.phase === 'toCounter') {
         customer.phase = 'atCounter';
         customer.walking = false;
-        customer.heading = Math.PI / 2;
+        customer.speed = 0;
+        customer.heading = stepAngle(customer.heading, Math.PI / 2, maxTurn);
         customer.timer = 0;
         if (customer.targetSlot !== null && customer.targetItemId !== null) {
           events.push({
@@ -641,7 +693,12 @@ export function stepShop3d(
       if (approaching && !isDoorPassable(doors, door.id)) {
         requestDoorOpen(door.id);
         customer.walking = false;
-        customer.heading = headingFromDelta(toDoorX, toDoorZ, customer.heading);
+        customer.speed = normalizeZero(Math.max(0, currentSpeed - acceleration * 2 * safeDt));
+        customer.heading = stepAngle(
+          customer.heading,
+          headingFromDelta(toDoorX, toDoorZ, customer.heading),
+          maxTurn,
+        );
         return {
           state: { ...state, shop: nextShop, customer, nextCustomerUid: nextUid },
           events,
@@ -651,16 +708,64 @@ export function stepShop3d(
     }
   }
 
+  // Desvio tangencial suave do jogador (preferência pela direita).
+  let steerX = dirX;
+  let steerZ = dirZ;
+  let speedFactor = 1;
+  if (player && !customer.yielding) {
+    const toPlayerX = player.x - customer.position.x;
+    const toPlayerZ = player.z - customer.position.z;
+    const distPlayer = Math.hypot(toPlayerX, toPlayerZ);
+    if (distPlayer > 1e-5 && distPlayer < npcsConfig.avoidDistance) {
+      const pDirX = toPlayerX / distPlayer;
+      const pDirZ = toPlayerZ / distPlayer;
+      const aheadDot = pDirX * dirX + pDirZ * dirZ;
+      if (aheadDot > -0.25) {
+        const rightX = -dirZ;
+        const rightZ = dirX;
+        const prox = (npcsConfig.avoidDistance - distPlayer) / npcsConfig.avoidDistance;
+        const latDot = pDirX * rightX + pDirZ * rightZ;
+        const sideSign = latDot > 0.35 ? -1 : 1;
+        const tangentWeight = prox * npcsConfig.avoidStrength;
+        steerX += rightX * sideSign * tangentWeight;
+        steerZ += rightZ * sideSign * tangentWeight;
+        if (aheadDot > 0.2) {
+          speedFactor = Math.min(speedFactor, 1 - 0.35 * prox * aheadDot);
+        }
+      }
+    }
+  }
+
+  const steerLen = Math.hypot(steerX, steerZ);
+  const baseDirX = steerLen > 1e-5 ? steerX / steerLen : dirX;
+  const baseDirZ = steerLen > 1e-5 ? steerZ / steerLen : dirZ;
+
+  // Aceleração e desaceleração suaves (frenagem ao se aproximar do destino).
+  const isFinalStop =
+    customer.waypointIndex === customer.waypoints.length - 1 &&
+    (customer.phase === 'entering' || customer.phase === 'toCounter');
+  const willStopAtWp = isFinalStop || Boolean(wp.isDoor);
+  let targetSpeed = npcsConfig.walkSpeed * speedFactor;
+  if (willStopAtWp) {
+    const brakeSpeed = Math.sqrt(2 * acceleration * Math.max(0, distToWp));
+    targetSpeed = Math.min(targetSpeed, Math.max(npcsConfig.walkSpeed * 0.25, brakeSpeed));
+  }
+  if (currentSpeed < targetSpeed) {
+    currentSpeed = Math.min(targetSpeed, currentSpeed + acceleration * safeDt);
+  } else {
+    currentSpeed = Math.max(targetSpeed, currentSpeed - acceleration * safeDt);
+  }
+
   // Move em direção ao waypoint desviando do jogador quando necessário.
-  const stepDist = Math.min(distToWp, npcsConfig.walkSpeed * safeDt);
-  const candidateAngles = [0, 0.55, -0.55, 1.1, -1.1, 1.57, -1.57];
+  const stepDist = Math.min(distToWp, currentSpeed * safeDt);
+  const candidateAngles = [0, 0.45, -0.45, 0.9, -0.9, 1.35, -1.35];
   let moved = false;
 
   for (const offset of candidateAngles) {
     const cos = Math.cos(offset);
     const sin = Math.sin(offset);
-    const vx = dirX * cos - dirZ * sin;
-    const vz = dirX * sin + dirZ * cos;
+    const vx = baseDirX * cos - baseDirZ * sin;
+    const vz = baseDirX * sin + baseDirZ * cos;
     const nx = customer.position.x + vx * stepDist;
     const nz = customer.position.z + vz * stepDist;
 
@@ -676,15 +781,22 @@ export function stepShop3d(
       }
     }
 
-    customer.heading = headingFromDelta(nx - customer.position.x, nz - customer.position.z, customer.heading);
+    const desiredHeading = headingFromDelta(
+      nx - customer.position.x,
+      nz - customer.position.z,
+      customer.heading,
+    );
+    customer.heading = stepAngle(customer.heading, desiredHeading, maxTurn);
     customer.position.x = normalizeZero(nx);
     customer.position.z = normalizeZero(nz);
-    customer.walking = true;
+    customer.speed = normalizeZero(currentSpeed);
+    customer.walking = currentSpeed > 0.02;
     moved = true;
     break;
   }
 
   if (!moved) {
+    customer.speed = normalizeZero(Math.max(0, currentSpeed - acceleration * 2 * safeDt));
     customer.walking = false;
   }
 
@@ -781,7 +893,8 @@ export function serveAtCounter(
         phase: 'leaving',
         waypoints: makeLeaveWaypoints(world),
         waypointIndex: 0,
-        walking: true,
+        speed: 0,
+        walking: false,
       },
     },
     events,
@@ -844,7 +957,8 @@ export function answerHaggle(
         phase: 'leaving',
         waypoints: makeLeaveWaypoints(world),
         waypointIndex: 0,
-        walking: true,
+        speed: 0,
+        walking: false,
       }
     : null;
 

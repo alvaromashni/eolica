@@ -407,4 +407,47 @@ describe('motor de primeira pessoa (firstPerson)', () => {
       findInteractable({ ...baseState, pitch: 0.55 }, TEST_WORLD, TEST_CONTROLS, stackedSlots, opts),
     ).toEqual({ id: '5', kind: 'shelfSlot' });
   });
+
+  it('desliza suavemente em quinas preservando velocidade no eixo livre e não gruda no vão da porta', () => {
+    // Colisão diagonal contra a quina do balcão (x=4.25..5.2, z=-3.5..-1.2):
+    // encostado no lado esquerdo do balcão andando para +X e +Z (diagonal), o eixo Z livre preserva sua velocidade.
+    let state: FpState = {
+      position: { x: 3.94, z: -1.6 },
+      velocity: { x: 1.5, z: 1.5 },
+      yaw: 0,
+      pitch: 0,
+      interactPressed: false,
+    };
+    const res = stepFp(
+      state,
+      { ...IDLE, move: { x: 1, y: -1 } }, // +X e +Z
+      0.05,
+      TEST_WORLD,
+      TEST_CONTROLS,
+    );
+    expect(res.state.position.z).toBeGreaterThan(state.position.z);
+    expect(res.state.velocity.z).toBeGreaterThan(1.0);
+    expect(res.state.velocity.x).toBe(0);
+
+    // Ao contornar a quina inferior do balcão em vários passos diagonais, contorna sem travar.
+    state = res.state;
+    for (let i = 0; i < 20; i += 1) {
+      state = stepFp(state, { ...IDLE, move: { x: 1, y: -1 } }, 0.05, TEST_WORLD, TEST_CONTROLS).state;
+    }
+    expect(state.position.x).toBeGreaterThan(4.1);
+    expect(state.position.z).toBeGreaterThan(-1.0);
+
+    // Aproximação levemente desalinhada do vão da porta (x=2.62, fora do centro 3.0) escorrega para dentro sem travar na quina.
+    let doorState: FpState = {
+      position: { x: 2.68, z: 0.65 },
+      velocity: { x: 0, z: 0 },
+      yaw: 0,
+      pitch: 0,
+      interactPressed: false,
+    };
+    for (let i = 0; i < 25; i += 1) {
+      doorState = stepFp(doorState, { ...IDLE, move: { x: 0, y: 1 } }, 0.05, TEST_WORLD, TEST_CONTROLS).state;
+    }
+    expect(doorState.position.z).toBeLessThan(-0.3);
+  });
 });
