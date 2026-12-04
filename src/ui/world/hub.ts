@@ -32,6 +32,7 @@ import type { InputSource } from '../controls/input';
 import { createKeyboardMouseInput } from '../controls/keyboard-mouse';
 import { createTouchInput } from '../controls/touch';
 import type { NpcHandle, WorldScene } from './scene';
+import { createJuice, prefersReducedMotion } from '../juice';
 
 export interface City3dHubData extends CityData {
   customers: readonly Customer[];
@@ -87,6 +88,8 @@ export function createCity3dHub(
   let profile = initialProfile;
   let city = initialCity;
   let destroyed = false;
+  const juice = createJuice();
+  let departureElapsed: number | null = null;
 
   const { worldConfig, controlsConfig, npcsConfig } = data;
   const customerIds = data.customers.map((c) => c.id);
@@ -278,7 +281,14 @@ export function createCity3dHub(
         renderMenuOverlay();
       },
       onStartDungeon: (dungeonId) => {
-        options.onStartDungeon(dungeonId);
+        if (departureElapsed !== null) return;
+        departureElapsed = 0;
+        input.reset();
+        // Keep the 3D scene running beneath the fade; no simulation state is moved.
+        menuOverlay.hidden = true;
+        juice.transition(() => {
+          if (!destroyed) options.onStartDungeon(dungeonId);
+        }, 900);
       },
       errorMessage: options.errorMessage,
       audio: options.audio,
@@ -309,6 +319,23 @@ export function createCity3dHub(
   function syncScene(): void {
     if (!scene) return;
     const pose = getCameraPose(fpState, controlsConfig);
+    if (departureElapsed !== null && !prefersReducedMotion()) {
+      const gate = worldConfig.buildings?.find((building) => building.menu === 'gate');
+      if (gate) {
+        const dx = gate.position.x - pose.position.x;
+        const dz = gate.position.z - pose.position.z;
+        const distance = Math.hypot(dx, dz);
+        const progress = Math.min(1, departureElapsed / .9);
+        const travel = Math.min(.9, distance * .3) * progress;
+        if (distance > .01) {
+          pose.position.x += dx / distance * travel;
+          pose.position.z += dz / distance * travel;
+          const yaw = Math.atan2(-dx, -dz);
+          const delta = Math.atan2(Math.sin(yaw - pose.yaw), Math.cos(yaw - pose.yaw));
+          pose.yaw += delta * progress;
+        }
+      }
+    }
     scene.setCamera(pose.position, pose.yaw, pose.pitch);
 
     const shopDoor = doorsState.find((d) => d.id === 'loja_porta');
@@ -336,6 +363,12 @@ export function createCity3dHub(
 
   function stepFrame(dt: number): void {
     if (destroyed) return;
+    if (departureElapsed !== null) {
+      departureElapsed += Math.max(0, dt);
+      input.read();
+      syncScene();
+      return;
+    }
     if (city.openMenu !== null) {
       // Consome deltas acumulados enquanto o menu está aberto para não dar salto ao voltar.
       input.read();
@@ -479,6 +512,7 @@ export function createCity3dHub(
     destroy(): void {
       if (destroyed) return;
       destroyed = true;
+      juice.destroy();
       cancelAnimationFrame(animationFrame);
       window.removeEventListener('resize', onResize);
       window.removeEventListener('keydown', onKeyDown);

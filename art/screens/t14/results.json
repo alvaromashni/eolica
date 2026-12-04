@@ -1,0 +1,38 @@
+[
+  {
+    "name": "desktop-motion",
+    "errors": [],
+    "tenRapidCards": "passed",
+    "cleanup": "passed",
+    "sale": "passed",
+    "gate3d": "passed",
+    "overflow": "none"
+  },
+  {
+    "name": "desktop-reduced",
+    "errors": [],
+    "tenRapidCards": "passed",
+    "cleanup": "passed",
+    "sale": "passed",
+    "gate3d": "passed",
+    "overflow": "none"
+  },
+  {
+    "name": "phone-motion",
+    "errors": [],
+    "tenRapidCards": "passed",
+    "cleanup": "passed",
+    "sale": "passed",
+    "gate3d": "passed",
+    "overflow": "none"
+  },
+  {
+    "name": "phone-reduced",
+    "errors": [],
+    "tenRapidCards": "passed",
+    "cleanup": "passed",
+    "sale": "passed",
+    "gate3d": "passed",
+    "overflow": "none"
+  }
+]
