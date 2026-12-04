@@ -31,6 +31,6 @@ Uma linha = uma tarefa = um PR. Faça em ordem. Detalhes da tarefa em andamento 
 - [x] **T13 — Conteúdo completo.** ~25 cartas, 8 inimigos + 3 chefes, 20 itens, Floresta Viva e Covil do Dragão.
 - [x] 🎨 **T14 — Juice.** Tela tremendo, números de dano, partículas de moeda, animação das cartas, transição cidade → dungeon. **Arte.** Ver `docs/tasks/T14-juice.md` e `art/screens/t14/`.
 - [x] **T15 — Áudio.** Efeito em toda ação, trilha da cidade e da dungeon, controle de volume.
-- [ ] **T16 — Funcionários (idle).** Balconista e aprendiz. **Cortável.**
+- [x] **T16 — Funcionários (idle).** Balconista e aprendiz. **Cortável.**
 
 **Ordem de corte se o tempo apertar:** Covil do Dragão, T16, eventos do mapa, menos NPCs na avenida. Se a primeira pessoa livre atrasar: andar só dentro da loja e a cidade vira um menu. **Nunca cortar:** combate e loja.

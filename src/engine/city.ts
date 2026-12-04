@@ -63,6 +63,14 @@ function cloneCity(city: CityState): CityState {
           equippedCardIds: [...city.lastRunSummary.equippedCardIds],
           soldItemIds: [...city.lastRunSummary.soldItemIds],
           unlockedDungeonIds: [...city.lastRunSummary.unlockedDungeonIds],
+          ...(city.lastRunSummary.staffReport
+            ? {
+                staffReport: {
+                  ...city.lastRunSummary.staffReport,
+                  soldItemIds: [...city.lastRunSummary.staffReport.soldItemIds],
+                },
+              }
+            : {}),
         }
       : null,
     lastShopResult: city.lastShopResult
@@ -148,6 +156,14 @@ export function recordRunSummary(
       equippedCardIds: [...summary.equippedCardIds],
       soldItemIds: [...summary.soldItemIds],
       unlockedDungeonIds: [...summary.unlockedDungeonIds],
+      ...(summary.staffReport
+        ? {
+            staffReport: {
+              ...summary.staffReport,
+              soldItemIds: [...summary.staffReport.soldItemIds],
+            },
+          }
+        : {}),
     },
     lastShopResult: shopResult
       ? { goldEarned: shopResult.goldEarned, soldItemIds: [...shopResult.soldItemIds] }
