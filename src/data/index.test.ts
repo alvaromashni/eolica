@@ -253,6 +253,21 @@ describe('integridade dos dados JSON', () => {
     expect((worldConfig.doors ?? []).map((d) => d.id)).toContain('loja_porta');
     expect((worldConfig.npcRoutes ?? []).length).toBeGreaterThanOrEqual(3);
     expect(config.world3d?.enabled).toBe(false);
+
+    // Parâmetros de fluidez da U02 em controls.json e npcs.json.
+    expect(controlsConfig.cameraSmoothing).toBeGreaterThan(0);
+    expect(controlsConfig.headBobAmplitude).toBeGreaterThanOrEqual(0);
+    expect(controlsConfig.headBobFrequency).toBeGreaterThan(0);
+    expect(npcsConfig.acceleration).toBeGreaterThan(0);
+    expect(npcsConfig.turnSpeed).toBeGreaterThan(0);
+    expect(npcsConfig.cornerRadius).toBeGreaterThanOrEqual(0);
+
+    expect(() => validateControlsConfig({ ...controlsConfig, cameraSmoothing: 0 })).toThrow(/cameraSmoothing/);
+    expect(() => validateControlsConfig({ ...controlsConfig, headBobAmplitude: -0.1 })).toThrow(/headBobAmplitude/);
+    expect(() => validateControlsConfig({ ...controlsConfig, headBobFrequency: 0 })).toThrow(/headBobFrequency/);
+    expect(() => validateNpcsConfig({ ...npcsConfig, acceleration: 0 })).toThrow(/acceleration/);
+    expect(() => validateNpcsConfig({ ...npcsConfig, turnSpeed: 0 })).toThrow(/turnSpeed/);
+    expect(() => validateNpcsConfig({ ...npcsConfig, cornerRadius: -1 })).toThrow(/cornerRadius/);
   });
 
   it('valida models.json e confirma que todo arquivo do manifesto existe em public/models/', async () => {

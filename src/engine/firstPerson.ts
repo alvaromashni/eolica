@@ -331,24 +331,87 @@ export function stepFp(
     : 1;
   const stepDt = safeDt / subSteps;
 
+  const stepVx = vx;
+  const stepVz = vz;
+  let lastBlockedX = false;
+  let lastBlockedZ = false;
+
   for (let i = 0; i < subSteps; i += 1) {
-    if (vx !== 0) {
-      const nextX = x + vx * stepDt;
-      if (canMoveTo(x, z, nextX, z, world, config.playerRadius, dynamicBlockers)) {
-        x = nextX;
-      } else {
-        vx = 0;
+    const dx = stepVx * stepDt;
+    const dz = stepVz * stepDt;
+
+    if (
+      dx !== 0 &&
+      dz !== 0 &&
+      canMoveTo(x, z, x + dx, z + dz, world, config.playerRadius, dynamicBlockers)
+    ) {
+      x += dx;
+      z += dz;
+      lastBlockedX = false;
+      lastBlockedZ = false;
+      continue;
+    }
+
+    let movedX = false;
+    let movedZ = false;
+
+    if (dx !== 0 && canMoveTo(x, z, x + dx, z, world, config.playerRadius, dynamicBlockers)) {
+      x += dx;
+      movedX = true;
+    }
+    if (dz !== 0 && canMoveTo(x, z, x, z + dz, world, config.playerRadius, dynamicBlockers)) {
+      z += dz;
+      movedZ = true;
+    }
+
+    // Se um eixo deslizou e liberou uma quina, tenta completar o outro eixo no mesmo subpasso.
+    if (!movedX && movedZ && dx !== 0) {
+      if (canMoveTo(x, z, x + dx, z, world, config.playerRadius, dynamicBlockers)) {
+        x += dx;
+        movedX = true;
+      }
+    } else if (!movedZ && movedX && dz !== 0) {
+      if (canMoveTo(x, z, x, z + dz, world, config.playerRadius, dynamicBlockers)) {
+        z += dz;
+        movedZ = true;
       }
     }
-    if (vz !== 0) {
-      const nextZ = z + vz * stepDt;
-      if (canMoveTo(x, z, x, nextZ, world, config.playerRadius, dynamicBlockers)) {
-        z = nextZ;
-      } else {
-        vz = 0;
+
+    // Assistência leve em quinas/vão de porta: ao encostar reto numa borda onde só um lado está livre, escorrega para o vão.
+    if (!movedZ && dz !== 0 && dx === 0) {
+      const nudge = Math.min(config.playerRadius * 0.5, Math.abs(dz));
+      const canPos =
+        canMoveTo(x, z, x + nudge, z, world, config.playerRadius, dynamicBlockers) &&
+        canMoveTo(x + nudge, z, x + nudge, z + dz, world, config.playerRadius, dynamicBlockers);
+      const canNeg =
+        canMoveTo(x, z, x - nudge, z, world, config.playerRadius, dynamicBlockers) &&
+        canMoveTo(x - nudge, z, x - nudge, z + dz, world, config.playerRadius, dynamicBlockers);
+      if (canPos !== canNeg) {
+        x += canPos ? nudge : -nudge;
+        z += dz;
+        movedZ = true;
+      }
+    } else if (!movedX && dx !== 0 && dz === 0) {
+      const nudge = Math.min(config.playerRadius * 0.5, Math.abs(dx));
+      const canPos =
+        canMoveTo(x, z, x, z + nudge, world, config.playerRadius, dynamicBlockers) &&
+        canMoveTo(x, z + nudge, x + dx, z + nudge, world, config.playerRadius, dynamicBlockers);
+      const canNeg =
+        canMoveTo(x, z, x, z - nudge, world, config.playerRadius, dynamicBlockers) &&
+        canMoveTo(x, z - nudge, x + dx, z - nudge, world, config.playerRadius, dynamicBlockers);
+      if (canPos !== canNeg) {
+        z += canPos ? nudge : -nudge;
+        x += dx;
+        movedX = true;
       }
     }
+
+    lastBlockedX = dx !== 0 && !movedX;
+    lastBlockedZ = dz !== 0 && !movedZ;
   }
+
+  if (lastBlockedX) vx = 0;
+  if (lastBlockedZ) vz = 0;
 
   const nextState: FpState = {
     position: { x: x === 0 ? 0 : x, z: z === 0 ? 0 : z },
@@ -397,6 +460,24 @@ export function validateControlsConfig(config: ControlsConfig): void {
   }
   if (!Number.isFinite(config.joystickDeadzone) || config.joystickDeadzone < 0 || config.joystickDeadzone >= 1) {
     throw new Error('controls.json inválido: "joystickDeadzone" deve estar em [0, 1).');
+  }
+  if (
+    config.cameraSmoothing !== undefined &&
+    (!Number.isFinite(config.cameraSmoothing) || config.cameraSmoothing <= 0)
+  ) {
+    throw new Error('controls.json inválido: "cameraSmoothing" deve ser finito e > 0.');
+  }
+  if (
+    config.headBobAmplitude !== undefined &&
+    (!Number.isFinite(config.headBobAmplitude) || config.headBobAmplitude < 0)
+  ) {
+    throw new Error('controls.json inválido: "headBobAmplitude" deve ser finito e >= 0.');
+  }
+  if (
+    config.headBobFrequency !== undefined &&
+    (!Number.isFinite(config.headBobFrequency) || config.headBobFrequency <= 0)
+  ) {
+    throw new Error('controls.json inválido: "headBobFrequency" deve ser finito e > 0.');
   }
 }
 

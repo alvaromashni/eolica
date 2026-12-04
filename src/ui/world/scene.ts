@@ -51,7 +51,7 @@ export interface WorldStats {
 export interface WorldScene {
   setCamera(pos: { x: number; y: number; z: number }, yaw: number, pitch: number): void;
   spawnNpc(customerId: string): NpcHandle;
-  moveNpc(handle: NpcHandle, pos: { x: number; z: number }, heading: number, walking: boolean): void;
+  moveNpc(handle: NpcHandle, pos: { x: number; z: number }, heading: number, walking: boolean, speed?: number): void;
   removeNpc(handle: NpcHandle): void;
   setShelfItem(slot: number, itemId: string | null): void;
   setDoorOpen(open: boolean): void;
@@ -69,6 +69,7 @@ interface NpcInternal extends NpcHandle {
   walking: boolean;
   distance: number;
   speed: number;
+  reportedSpeed: number | null;
   heading: number;
   positioned: boolean;
 }
@@ -348,7 +349,17 @@ export async function createWorldScene(canvas: HTMLCanvasElement, options: { fie
     root.name = `npc-${id}`;
     root.userData = { kind: 'npc', id };
     world.add(root);
-    const handle: NpcInternal = { id, root, actor, walking: false, distance: 0, speed: 0, heading: 0, positioned: false };
+    const handle: NpcInternal = {
+      id,
+      root,
+      actor,
+      walking: false,
+      distance: 0,
+      speed: 0,
+      reportedSpeed: null,
+      heading: 0,
+      positioned: false,
+    };
     npcs.set(id, handle);
     return handle;
   };
@@ -371,8 +382,15 @@ export async function createWorldScene(canvas: HTMLCanvasElement, options: { fie
   const update = (delta: number): void => {
     doorPivot.rotation.y += (doorTarget - doorPivot.rotation.y) * Math.min(1, delta * 8);
     for (const npc of npcs.values()) {
-      const speed = npc.walking ? npc.distance / delta : 0;
-      npc.speed += (speed - npc.speed) * (1 - Math.exp(-delta * 12));
+      const targetSpeed =
+        npc.reportedSpeed !== null
+          ? npc.walking
+            ? npc.reportedSpeed
+            : 0
+          : npc.walking
+            ? npc.distance / delta
+            : 0;
+      npc.speed += (targetSpeed - npc.speed) * (1 - Math.exp(-delta * 12));
       npc.distance = 0;
       const turn = Math.atan2(Math.sin(npc.heading - npc.root.rotation.y), Math.cos(npc.heading - npc.root.rotation.y));
       npc.root.rotation.y += turn * (1 - Math.exp(-delta * 12));
@@ -415,7 +433,13 @@ export async function createWorldScene(canvas: HTMLCanvasElement, options: { fie
     camera.updateMatrixWorld();
     ceiling.visible = pos.z < 0.2;
   };
-  const moveNpc = (handle: NpcHandle, pos: { x: number; z: number }, heading: number, walking: boolean): void => {
+  const moveNpc = (
+    handle: NpcHandle,
+    pos: { x: number; z: number },
+    heading: number,
+    walking: boolean,
+    speed?: number,
+  ): void => {
     const npc = npcs.get(handle.id);
     if (!npc) return;
     if (npc.positioned) npc.distance += Math.hypot(pos.x - npc.root.position.x, pos.z - npc.root.position.z);
@@ -423,6 +447,7 @@ export async function createWorldScene(canvas: HTMLCanvasElement, options: { fie
     npc.root.position.set(pos.x, 0, pos.z);
     npc.heading = heading;
     npc.walking = walking;
+    npc.reportedSpeed = typeof speed === 'number' && Number.isFinite(speed) ? Math.max(0, speed) : null;
   };
   const removeNpc = (handle: NpcHandle): void => {
     const npc = npcs.get(handle.id);

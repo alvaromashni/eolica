@@ -42,6 +42,7 @@ import type { InputSource } from '../controls/input';
 import { createKeyboardMouseInput } from '../controls/keyboard-mouse';
 import { createTouchInput } from '../controls/touch';
 import type { ShopScreenHandle } from '../shop/screen';
+import { createCameraFeel } from './cameraFeel';
 import type { NpcHandle, WorldScene } from './scene';
 
 export interface Shop3dScreenData extends ShopData {
@@ -103,6 +104,8 @@ export function createShop3dScreen(
     : worldConfig;
 
   let fpState: FpState = createFpState(shopWorldForSpawn, controlsConfig);
+  const cameraFeel = createCameraFeel(controlsConfig);
+  cameraFeel.reset(getCameraPose(fpState, controlsConfig));
   let doorsState: DoorState[] = createDoorsState(worldConfig);
   let shop3dState: Shop3dState = startShop3d(
     initialShop,
@@ -543,6 +546,7 @@ export function createShop3dScreen(
     panelError = null;
     panelOverlay.replaceChildren();
     panelOverlay.hidden = true;
+    cameraFeel.reset(getCameraPose(fpState, controlsConfig));
     updateInteractHint(currentTarget);
     updateWorldLabels();
   }
@@ -833,9 +837,9 @@ export function createShop3dScreen(
   };
   window.addEventListener('keydown', onKeyDown);
 
-  function syncScene(): void {
+  function syncScene(dt = 0): void {
     if (!scene) return;
-    const pose = getCameraPose(fpState, controlsConfig);
+    const pose = cameraFeel.update(getCameraPose(fpState, controlsConfig), fpState.velocity, dt);
     scene.setCamera(pose.position, pose.yaw, pose.pitch);
 
     const shopDoor = doorsState.find((d) => d.id === 'loja_porta');
@@ -850,6 +854,7 @@ export function createShop3dScreen(
       position: { x: number; z: number },
       heading: number,
       walking: boolean,
+      speed?: number,
     ): void => {
       activeUids.add(uid);
       let handle = npcHandles.get(uid);
@@ -857,15 +862,15 @@ export function createShop3dScreen(
         handle = scene!.spawnNpc(customerId);
         npcHandles.set(uid, handle);
       }
-      scene!.moveNpc(handle, position, heading, walking);
+      scene!.moveNpc(handle, position, heading, walking, speed);
     };
 
     if (shop3dState.customer) {
       const c = shop3dState.customer;
-      syncNpc(c.uid, c.customerId, c.position, c.heading, c.walking);
+      syncNpc(c.uid, c.customerId, c.position, c.heading, c.walking, c.speed);
     }
     for (const npc of passersbyState.npcs) {
-      syncNpc(npc.uid, npc.customerId, npc.position, npc.heading, npc.walking);
+      syncNpc(npc.uid, npc.customerId, npc.position, npc.heading, npc.walking, npc.speed);
     }
 
     for (const [uid, handle] of npcHandles.entries()) {
@@ -1015,7 +1020,7 @@ export function createShop3dScreen(
     }
 
     updateInteractHint(currentTarget);
-    syncScene();
+    syncScene(dt);
   }
 
   const onResize = (): void => {

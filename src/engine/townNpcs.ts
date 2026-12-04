@@ -21,6 +21,7 @@ export interface TownNpc {
   waypointIndex: number;
   position: { x: number; z: number };
   heading: number;
+  speed?: number;
   walking: boolean;
   phase: TownNpcPhase;
   pauseTimer: number;
@@ -59,9 +60,52 @@ export interface TownNpcsStepResult {
 const SHOP_ENTER_Z = -0.25;
 const SHOP_EXIT_Z = 0.35;
 const MAX_STEP_DT = 0.1;
+const DEFAULT_NPC_ACCELERATION = 3.2;
+const DEFAULT_NPC_TURN_SPEED = 5.5;
+const DEFAULT_NPC_CORNER_RADIUS = 0.75;
 // The route pace matches the character's gait instead of accelerating short
 // wizard/collector steps into a rapid shuffle to keep up with the adventurer.
 const WALK_PACE: Record<string, number> = { mago: .55, colecionador: .65, nobre: .90 };
+
+export function shortestAngleDiff(from: number, to: number): number {
+  return Math.atan2(Math.sin(to - from), Math.cos(to - from));
+}
+
+export function stepAngle(current: number, target: number, maxDelta: number): number {
+  const diff = shortestAngleDiff(current, target);
+  if (Math.abs(diff) <= maxDelta) {
+    return Math.atan2(Math.sin(target), Math.cos(target));
+  }
+  const next = current + Math.sign(diff) * maxDelta;
+  return Math.atan2(Math.sin(next), Math.cos(next));
+}
+
+export function isCornerCutClear(
+  fromX: number,
+  fromZ: number,
+  toX: number,
+  toZ: number,
+  world: WorldConfig,
+  radius: number,
+  closedDoorBlockers: readonly WorldRect[],
+): boolean {
+  const dx = toX - fromX;
+  const dz = toZ - fromZ;
+  const dist = Math.hypot(dx, dz);
+  if (dist <= 1e-5) return true;
+  const ux = dx / dist;
+  const uz = dz / dist;
+  const checkDist = Math.min(dist, 1.6);
+  const step = Math.max(0.25, radius);
+  for (let d = step; d <= checkDist + 1e-6; d += step) {
+    const px = fromX + ux * Math.min(d, checkDist);
+    const pz = fromZ + uz * Math.min(d, checkDist);
+    if (!isPositionValid(px, pz, world, radius, { rects: closedDoorBlockers })) {
+      return false;
+    }
+  }
+  return true;
+}
 
 function rectCenter(rect: WorldRect): { x: number; z: number } {
   return {
@@ -167,6 +211,7 @@ export function createTownNpcs(
 
     const nextIdx = route.waypoints.length > 1 ? 1 : 0;
     const target = route.waypoints[nextIdx]!;
+    const pace = WALK_PACE[customerId] ?? 1;
     npcs.push({
       uid: `npc_${nextUid}`,
       customerId,
@@ -174,6 +219,7 @@ export function createTownNpcs(
       waypointIndex: nextIdx,
       position: { x: normalizeZero(spawnX), z: normalizeZero(spawnZ) },
       heading: headingFromDelta(target.x - spawnX, target.z - spawnZ, 0),
+      speed: normalizeZero(npcsConfig.walkSpeed * pace),
       walking: true,
       phase: 'walking',
       pauseTimer: 0,
@@ -207,6 +253,10 @@ export function stepTownNpcs(
   const routesById = new Map<string, NpcRoute>(routes.map((r) => [r.id, r]));
   const closedDoorBlockers = getClosedDoorBlockers(doors, world);
   const worldDoors = world.doors ?? [];
+  const acceleration = npcsConfig.acceleration ?? DEFAULT_NPC_ACCELERATION;
+  const turnSpeed = npcsConfig.turnSpeed ?? DEFAULT_NPC_TURN_SPEED;
+  const cornerRadius = npcsConfig.cornerRadius ?? DEFAULT_NPC_CORNER_RADIUS;
+  const maxTurn = turnSpeed * safeDt;
 
   const events: TownNpcEvent[] = [];
   const requestedDoors = new Set<string>();
@@ -256,10 +306,21 @@ export function stepTownNpcs(
       npc.yielding = false;
     }
 
+    const pace = WALK_PACE[npc.customerId] ?? 1;
+    const maxSpeed = npcsConfig.walkSpeed * pace;
+    const effectiveAccel = acceleration * pace;
+    let currentSpeed = npc.speed ?? 0;
+
     // Se está pausado em prateleira ou balcão.
     if (npc.pauseTimer > 0) {
       npc.pauseTimer = Math.max(0, npc.pauseTimer - safeDt);
       npc.walking = false;
+      npc.speed = normalizeZero(Math.max(0, currentSpeed - effectiveAccel * 2 * safeDt));
+      if (npc.phase === 'browsing') {
+        npc.heading = stepAngle(npc.heading, Math.PI, maxTurn);
+      } else if (npc.phase === 'atCounter') {
+        npc.heading = stepAngle(npc.heading, Math.PI / 2, maxTurn);
+      }
       if (npc.pauseTimer <= 0) {
         npc.waypointIndex += 1;
         if (npc.waypointIndex >= route.waypoints.length) {
@@ -268,27 +329,56 @@ export function stepTownNpcs(
           continue;
         }
         npc.phase = npc.phase === 'atCounter' ? 'leaving' : 'walking';
+        npc.speed = 0;
       }
       continue;
     }
 
-    const wp = route.waypoints[npc.waypointIndex];
+    let wp = route.waypoints[npc.waypointIndex];
     if (!wp) {
       events.push({ type: 'npcRemoved', uid: npc.uid, customerId: npc.customerId });
       working[i] = null;
       continue;
     }
 
-    const dx = wp.x - npc.position.x;
-    const dz = wp.z - npc.position.z;
-    const distToWp = Math.hypot(dx, dz);
+    let dx = wp.x - npc.position.x;
+    let dz = wp.z - npc.position.z;
+    let distToWp = Math.hypot(dx, dz);
+
+    // Arredonda curvas em waypoints intermediários sem ação de parada.
+    if (
+      !wp.action &&
+      npc.waypointIndex < route.waypoints.length - 1 &&
+      cornerRadius > npcsConfig.waypointThreshold &&
+      distToWp <= cornerRadius
+    ) {
+      const nextWp = route.waypoints[npc.waypointIndex + 1]!;
+      if (
+        isCornerCutClear(
+          npc.position.x,
+          npc.position.z,
+          nextWp.x,
+          nextWp.z,
+          world,
+          npcsConfig.npcRadius,
+          closedDoorBlockers,
+        )
+      ) {
+        npc.waypointIndex += 1;
+        wp = nextWp;
+        dx = wp.x - npc.position.x;
+        dz = wp.z - npc.position.z;
+        distToWp = Math.hypot(dx, dz);
+      }
+    }
 
     // Verifica chegada no waypoint atual.
     if (distToWp <= npcsConfig.waypointThreshold) {
       if (wp.action === 'shelf') {
         npc.phase = 'browsing';
         npc.walking = false;
-        npc.heading = Math.PI;
+        npc.speed = 0;
+        npc.heading = stepAngle(npc.heading, Math.PI, maxTurn);
         npc.pauseTimer =
           npcsConfig.shelfPause.min +
           rng.next() * Math.max(0, npcsConfig.shelfPause.max - npcsConfig.shelfPause.min);
@@ -298,7 +388,8 @@ export function stepTownNpcs(
       if (wp.action === 'counter') {
         npc.phase = 'atCounter';
         npc.walking = false;
-        npc.heading = Math.PI / 2;
+        npc.speed = 0;
+        npc.heading = stepAngle(npc.heading, Math.PI / 2, maxTurn);
         npc.pauseTimer =
           npcsConfig.counterPause.min +
           rng.next() * Math.max(0, npcsConfig.counterPause.max - npcsConfig.counterPause.min);
@@ -317,7 +408,12 @@ export function stepTownNpcs(
               blockedByClosedDoor = true;
               npc.phase = 'waitingDoor';
               npc.walking = false;
-              npc.heading = headingFromDelta(center.x - npc.position.x, center.z - npc.position.z, npc.heading);
+              npc.speed = normalizeZero(Math.max(0, currentSpeed - effectiveAccel * 2 * safeDt));
+              npc.heading = stepAngle(
+                npc.heading,
+                headingFromDelta(center.x - npc.position.x, center.z - npc.position.z, npc.heading),
+                maxTurn,
+              );
             }
           }
         }
@@ -350,7 +446,12 @@ export function stepTownNpcs(
           waitingDoor = true;
           npc.phase = 'waitingDoor';
           npc.walking = false;
-          npc.heading = headingFromDelta(toDoorX, toDoorZ, npc.heading);
+          npc.speed = normalizeZero(Math.max(0, currentSpeed - effectiveAccel * 2 * safeDt));
+          npc.heading = stepAngle(
+            npc.heading,
+            headingFromDelta(toDoorX, toDoorZ, npc.heading),
+            maxTurn,
+          );
           break;
         }
       }
@@ -359,9 +460,12 @@ export function stepTownNpcs(
       continue;
     }
 
-    // Calcula desvio suave do jogador e de outros NPCs.
+    // Calcula desvio tangencial suave (preferência pela direita) para jogador e outros NPCs.
     let steerX = dirX;
     let steerZ = dirZ;
+    const rightX = -dirZ;
+    const rightZ = dirX;
+    let speedFactor = 1;
 
     const otherCircles: Array<{ x: number; z: number; radius: number }> = [];
     for (let j = 0; j < working.length; j += 1) {
@@ -383,27 +487,55 @@ export function stepTownNpcs(
     }
 
     for (const obstacle of otherCircles) {
-      const rx = npc.position.x - obstacle.x;
-      const rz = npc.position.z - obstacle.z;
-      const distObs = Math.hypot(rx, rz);
+      const toObsX = obstacle.x - npc.position.x;
+      const toObsZ = obstacle.z - npc.position.z;
+      const distObs = Math.hypot(toObsX, toObsZ);
       if (distObs > 1e-5 && distObs < npcsConfig.avoidDistance) {
-        const weight = ((npcsConfig.avoidDistance - distObs) / npcsConfig.avoidDistance) * npcsConfig.avoidStrength;
-        const ux = rx / distObs;
-        const uz = rz / distObs;
-        // Empurrão radial + leve desvio lateral para evitar impasse frontal.
-        const sideSign = (i % 2 === 0 ? 1 : -1);
-        steerX += (ux - uz * 0.45 * sideSign) * weight;
-        steerZ += (uz + ux * 0.45 * sideSign) * weight;
+        const obsDirX = toObsX / distObs;
+        const obsDirZ = toObsZ / distObs;
+        const aheadDot = obsDirX * dirX + obsDirZ * dirZ;
+        if (aheadDot > -0.25) {
+          const prox = (npcsConfig.avoidDistance - distObs) / npcsConfig.avoidDistance;
+          const latDot = obsDirX * rightX + obsDirZ * rightZ;
+          // Regra de mão direita: encontros frontais desviam para a direita de cada agente.
+          const sideSign = latDot > 0.35 ? -1 : 1;
+          const tangentWeight = prox * npcsConfig.avoidStrength;
+          steerX += rightX * sideSign * tangentWeight;
+          steerZ += rightZ * sideSign * tangentWeight;
+
+          const closeDist = npcsConfig.npcRadius + obstacle.radius + 0.16;
+          if (distObs < closeDist) {
+            const sepWeight = ((closeDist - distObs) / closeDist) * 0.6;
+            steerX -= obsDirX * sepWeight;
+            steerZ -= obsDirZ * sepWeight;
+          }
+          if (aheadDot > 0.2) {
+            speedFactor = Math.min(speedFactor, 1 - 0.35 * prox * aheadDot);
+          }
+        }
       }
     }
 
     const steerLen = Math.hypot(steerX, steerZ);
     const baseDirX = steerLen > 1e-5 ? steerX / steerLen : dirX;
     const baseDirZ = steerLen > 1e-5 ? steerZ / steerLen : dirZ;
-    const stepDist = Math.min(distToWp, npcsConfig.walkSpeed * (WALK_PACE[npc.customerId] ?? 1) * safeDt);
 
-    // Tenta a direção desviada; se bloqueada, tenta ângulos laterais (desvio local).
-    const candidateAngles = [0, 0.55, -0.55, 1.1, -1.1, 1.57, -1.57];
+    // Acelera e desacelera suavemente (frenagem progressiva ao se aproximar de pontos de parada).
+    const willStopAtWp = wp.action === 'shelf' || wp.action === 'counter' || wp.action === 'door';
+    let targetSpeed = maxSpeed * speedFactor;
+    if (willStopAtWp) {
+      const brakeSpeed = Math.sqrt(2 * effectiveAccel * Math.max(0, distToWp));
+      targetSpeed = Math.min(targetSpeed, Math.max(maxSpeed * 0.25, brakeSpeed));
+    }
+    if (currentSpeed < targetSpeed) {
+      currentSpeed = Math.min(targetSpeed, currentSpeed + effectiveAccel * safeDt);
+    } else {
+      currentSpeed = Math.max(targetSpeed, currentSpeed - effectiveAccel * safeDt);
+    }
+    const stepDist = Math.min(distToWp, currentSpeed * safeDt);
+
+    // Tenta a direção desviada; se bloqueada, tenta ângulos laterais (preferindo direita).
+    const candidateAngles = [0, 0.45, -0.45, 0.9, -0.9, 1.35, -1.35];
     let moved = false;
     for (const offset of candidateAngles) {
       const cos = Math.cos(offset);
@@ -432,10 +564,12 @@ export function stepTownNpcs(
         if (gettingCloser) continue;
       }
 
-      npc.heading = headingFromDelta(nx - npc.position.x, nz - npc.position.z, npc.heading);
+      const desiredHeading = headingFromDelta(nx - npc.position.x, nz - npc.position.z, npc.heading);
+      npc.heading = stepAngle(npc.heading, desiredHeading, maxTurn);
       npc.position.x = normalizeZero(nx);
       npc.position.z = normalizeZero(nz);
-      npc.walking = true;
+      npc.speed = normalizeZero(currentSpeed);
+      npc.walking = currentSpeed > 0.02;
       if (npc.phase === 'waitingDoor') {
         npc.phase = 'walking';
       }
@@ -444,6 +578,7 @@ export function stepTownNpcs(
     }
 
     if (!moved) {
+      npc.speed = normalizeZero(Math.max(0, currentSpeed - effectiveAccel * 2 * safeDt));
       npc.walking = false;
     }
 
@@ -489,7 +624,8 @@ export function stepTownNpcs(
           waypointIndex: route.waypoints.length > 1 ? 1 : 0,
           position: { x: normalizeZero(wp0.x), z: normalizeZero(wp0.z) },
           heading: headingFromDelta(wp1.x - wp0.x, wp1.z - wp0.z, 0),
-          walking: true,
+          speed: 0,
+          walking: false,
           phase: 'walking',
           pauseTimer: 0,
           inShop: false,
@@ -601,6 +737,24 @@ export function validateNpcsConfig(config: NpcsConfig): void {
     config.counterPause.max < config.counterPause.min
   ) {
     throw new Error('npcs.json inválido: "counterPause" inválido.');
+  }
+  if (
+    config.acceleration !== undefined &&
+    (!Number.isFinite(config.acceleration) || config.acceleration <= 0)
+  ) {
+    throw new Error('npcs.json inválido: "acceleration" deve ser finito e > 0.');
+  }
+  if (
+    config.turnSpeed !== undefined &&
+    (!Number.isFinite(config.turnSpeed) || config.turnSpeed <= 0)
+  ) {
+    throw new Error('npcs.json inválido: "turnSpeed" deve ser finito e > 0.');
+  }
+  if (
+    config.cornerRadius !== undefined &&
+    (!Number.isFinite(config.cornerRadius) || config.cornerRadius < 0)
+  ) {
+    throw new Error('npcs.json inválido: "cornerRadius" deve ser finito e >= 0.');
   }
 }
 

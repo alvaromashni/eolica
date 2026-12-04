@@ -62,11 +62,12 @@ export function createCharacter(asset: GLTF, id: CharacterId | ModelId): Charact
     },
     update(delta, walking, speed): void {
       const target = walking && speed > 0.035 ? Math.min(1, speed / 0.3) : 0;
+      // Crossfade suave (~0.2 s) entre idle e walk.
       weight += (target - weight) * (1 - Math.exp(-delta * 10));
       idle.setEffectiveWeight(1 - weight);
       walk.setEffectiveWeight(weight);
       greet?.setEffectiveWeight(0);
-      walk.setEffectiveTimeScale(Math.max(0.1, Math.min(2.5, speed / referenceSpeed)));
+      walk.setEffectiveTimeScale(Math.max(0.1, Math.min(3.0, speed / referenceSpeed)));
       mixer.update(delta);
     },
     sample(clip, time): void {

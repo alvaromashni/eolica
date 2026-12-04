@@ -5,6 +5,7 @@ import {
   getNpcCollisionCircles,
   getNpcOccupants,
   npcInteractables,
+  shortestAngleDiff,
   stepTownNpcs,
   validateNpcsConfig,
   validateWorldNpcRoutes,
@@ -298,5 +299,167 @@ describe('motor de NPCs da cidade (townNpcs)', () => {
         TEST_NPCS_CONFIG,
       ),
     ).toThrow(/walkable/);
+  });
+
+  it('acelera gradualmente a partir do repouso e gira o heading pelo menor arco sem saltos de 90° em 1 frame', () => {
+    const cornerWorld: WorldConfig = {
+      ...TEST_WORLD,
+      npcRoutes: [
+        {
+          id: 'curva_90',
+          kind: 'avenue',
+          weight: 1,
+          waypoints: [
+            { x: -4.0, z: 3.0 },
+            { x: 0.0, z: 3.0 },
+            { x: 0.0, z: 7.0 },
+          ],
+        },
+      ],
+    };
+    const cfg: NpcsConfig = {
+      ...TEST_NPCS_CONFIG,
+      walkSpeed: 1.4,
+      acceleration: 3.2,
+      turnSpeed: 5.5,
+      cornerRadius: 0.75,
+      maxConcurrent: 1,
+      initialCount: 1,
+    };
+    let state: TownNpcsState = {
+      rngState: 11,
+      nextUid: 2,
+      spawnTimer: 0,
+      npcs: [
+        {
+          uid: 'npc_1',
+          customerId: 'aventureiro',
+          routeId: 'curva_90',
+          waypointIndex: 1,
+          position: { x: -3.0, z: 3.0 },
+          heading: Math.PI / 2, // andando para +X
+          speed: 0,
+          walking: false,
+          phase: 'walking',
+          pauseTimer: 0,
+          inShop: false,
+          pressTimer: 0,
+          yielding: false,
+        },
+      ],
+    };
+    const doors = createDoorsState(cornerWorld);
+    const dt = 0.05;
+
+    // 1. Aceleração gradual a partir do repouso (speed=0 -> não salta direto para walkSpeed).
+    const first = stepTownNpcs(state, dt, null, doors, cornerWorld, cfg, CUSTOMERS).state;
+    const s1 = first.npcs[0]!.speed ?? 0;
+    expect(s1).toBeGreaterThan(0);
+    expect(s1).toBeCloseTo(cfg.acceleration! * dt, 5);
+    expect(s1).toBeLessThan(cfg.walkSpeed);
+
+    // 2. Percorre a curva de 90° verificando que |Δheading| nunca excede turnSpeed * dt.
+    state = first;
+    let maxHeadingStep = 0;
+    for (let i = 0; i < 120; i += 1) {
+      const prevHeading = state.npcs[0]!.heading;
+      state = stepTownNpcs(state, dt, null, doors, cornerWorld, cfg, CUSTOMERS).state;
+      if (!state.npcs[0]) break;
+      const diff = Math.abs(shortestAngleDiff(prevHeading, state.npcs[0]!.heading));
+      maxHeadingStep = Math.max(maxHeadingStep, diff);
+    }
+    expect(maxHeadingStep).toBeLessThanOrEqual(cfg.turnSpeed! * dt + 1e-6);
+    expect(maxHeadingStep).toBeGreaterThan(0.05);
+  });
+
+  it('dois NPCs se cruzando frente a frente desviam lateralmente sem travar', () => {
+    const headOnWorld: WorldConfig = {
+      ...TEST_WORLD,
+      npcRoutes: [
+        {
+          id: 'leste',
+          kind: 'avenue',
+          weight: 1,
+          waypoints: [
+            { x: -4.0, z: 4.0 },
+            { x: 4.0, z: 4.0 },
+          ],
+        },
+        {
+          id: 'oeste',
+          kind: 'avenue',
+          weight: 1,
+          waypoints: [
+            { x: 4.0, z: 4.0 },
+            { x: -4.0, z: 4.0 },
+          ],
+        },
+      ],
+    };
+    const cfg: NpcsConfig = {
+      ...TEST_NPCS_CONFIG,
+      walkSpeed: 1.38,
+      acceleration: 3.2,
+      turnSpeed: 5.5,
+      cornerRadius: 0.75,
+      maxConcurrent: 2,
+      initialCount: 2,
+      spawnInterval: 999,
+    };
+    let state: TownNpcsState = {
+      rngState: 77,
+      nextUid: 3,
+      spawnTimer: 0,
+      npcs: [
+        {
+          uid: 'npc_1',
+          customerId: 'aventureiro',
+          routeId: 'leste',
+          waypointIndex: 1,
+          position: { x: -2.0, z: 4.0 },
+          heading: Math.PI / 2,
+          speed: 1.38,
+          walking: true,
+          phase: 'walking',
+          pauseTimer: 0,
+          inShop: false,
+          pressTimer: 0,
+          yielding: false,
+        },
+        {
+          uid: 'npc_2',
+          customerId: 'aventureiro',
+          routeId: 'oeste',
+          waypointIndex: 1,
+          position: { x: 2.0, z: 4.0 },
+          heading: -Math.PI / 2,
+          speed: 1.38,
+          walking: true,
+          phase: 'walking',
+          pauseTimer: 0,
+          inShop: false,
+          pressTimer: 0,
+          yielding: false,
+        },
+      ],
+    };
+    const doors = createDoorsState(headOnWorld);
+
+    let minDist = Number.POSITIVE_INFINITY;
+    for (let i = 0; i < 120; i += 1) {
+      state = stepTownNpcs(state, 0.05, null, doors, headOnWorld, cfg, CUSTOMERS).state;
+      const a = state.npcs.find((n) => n.uid === 'npc_1');
+      const b = state.npcs.find((n) => n.uid === 'npc_2');
+      if (a && b) {
+        minDist = Math.min(minDist, Math.hypot(a.position.x - b.position.x, a.position.z - b.position.z));
+      }
+    }
+
+    // Não sobrepõem e ambos conseguem cruzar um pelo outro (npc_1 passou de x=0, npc_2 passou de x=0).
+    expect(minDist).toBeGreaterThanOrEqual(cfg.npcRadius * 2 - 0.02);
+    const aFinal = state.npcs.find((n) => n.uid === 'npc_1');
+    const bFinal = state.npcs.find((n) => n.uid === 'npc_2');
+    expect(aFinal ? aFinal.position.x : 4.0).toBeGreaterThan(1.5);
+    expect(bFinal ? bFinal.position.x : -4.0).toBeLessThan(-1.5);
   });
 });

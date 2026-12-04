@@ -34,6 +34,7 @@ import {
   validateShop3dWorldConfig,
 } from './shop3d';
 import type { Shop3dEvent, Shop3dState } from './shop3d';
+import { shortestAngleDiff } from './townNpcs';
 import type { ShopData } from './types';
 
 const SHOP_DATA: ShopData = {
@@ -294,5 +295,45 @@ describe('camada da loja 3D (shop3d)', () => {
         npcsConfig,
       ),
     ).toThrow(/shopSlotOrder/);
+  });
+
+  it('cliente acelera e gira suavemente sem saltos bruscos de heading', () => {
+    const base: ShopState = {
+      ...makeShop(55, ['calice_da_cripta'], 3),
+      customerQueue: ['mago'],
+      currentCustomerId: 'mago',
+    };
+    let state = startShop3d(base, worldConfig, SHOP_DATA);
+    state = placeInSlot(state, 1, 'calice_da_cripta', worldConfig, SHOP_DATA).state;
+    let doors = createDoorsState(worldConfig);
+    const dt = 0.05;
+    const turnSpeed = npcsConfig.turnSpeed ?? 5.5;
+    const accel = npcsConfig.acceleration ?? 3.2;
+
+    // Primeiro passo spawna o cliente em repouso (speed=0) e acelera gradualmente.
+    const r0 = stepShop3d(state, dt, null, doors, worldConfig, npcsConfig, SHOP_DATA);
+    state = r0.state;
+    doors = stepDoors(doors, dt, r0.doorRequests, getShopCustomerOccupants(state, npcsConfig), worldConfig);
+    expect(state.customer).not.toBeNull();
+    expect(state.customer!.speed).toBeGreaterThan(0);
+    expect(state.customer!.speed).toBeLessThanOrEqual(accel * dt + 1e-6);
+    expect(state.customer!.speed).toBeLessThan(npcsConfig.walkSpeed);
+
+    // Avança até o balcão verificando que |Δheading| nunca ultrapassa turnSpeed * dt.
+    let maxHeadingDelta = 0;
+    for (let i = 0; i < 400; i += 1) {
+      const prevHeading = state.customer!.heading;
+      const res = stepShop3d(state, dt, null, doors, worldConfig, npcsConfig, SHOP_DATA);
+      state = res.state;
+      doors = stepDoors(doors, dt, res.doorRequests, getShopCustomerOccupants(state, npcsConfig), worldConfig);
+      if (!state.customer) break;
+      const delta = Math.abs(shortestAngleDiff(prevHeading, state.customer.heading));
+      maxHeadingDelta = Math.max(maxHeadingDelta, delta);
+      if (state.customer.phase === 'atCounter') break;
+    }
+
+    expect(state.customer?.phase).toBe('atCounter');
+    expect(maxHeadingDelta).toBeLessThanOrEqual(turnSpeed * dt + 1e-6);
+    expect(maxHeadingDelta).toBeGreaterThan(0.05);
   });
 });

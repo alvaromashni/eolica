@@ -32,6 +32,7 @@ import type { InputSource } from '../controls/input';
 import { createKeyboardMouseInput } from '../controls/keyboard-mouse';
 import { createTouchInput } from '../controls/touch';
 import type { NpcHandle, WorldScene } from './scene';
+import { createCameraFeel } from './cameraFeel';
 import { createJuice, prefersReducedMotion } from '../juice';
 
 export interface City3dHubData extends CityData {
@@ -99,6 +100,8 @@ export function createCity3dHub(
   );
 
   let fpState: FpState = createFpState(worldConfig, controlsConfig);
+  const cameraFeel = createCameraFeel(controlsConfig);
+  cameraFeel.reset(getCameraPose(fpState, controlsConfig));
   let doorsState: DoorState[] = createDoorsState(worldConfig);
   let npcsState: TownNpcsState = createTownNpcs(
     options.seed ?? 101,
@@ -304,6 +307,7 @@ export function createCity3dHub(
   function closeBuildingMenu(): void {
     if (city.openMenu === null) return;
     city = closeCityMenu(city);
+    cameraFeel.reset(getCameraPose(fpState, controlsConfig));
     options.onStateChange({ profile, city });
     renderMenuOverlay();
   }
@@ -316,9 +320,13 @@ export function createCity3dHub(
   };
   window.addEventListener('keydown', onKeyDown);
 
-  function syncScene(): void {
+  function syncScene(dt = 0): void {
     if (!scene) return;
-    const pose = getCameraPose(fpState, controlsConfig);
+    const rawPose = getCameraPose(fpState, controlsConfig);
+    const pose =
+      departureElapsed !== null
+        ? rawPose
+        : cameraFeel.update(rawPose, fpState.velocity, dt);
     if (departureElapsed !== null && !prefersReducedMotion()) {
       const gate = worldConfig.buildings?.find((building) => building.menu === 'gate');
       if (gate) {
@@ -351,7 +359,7 @@ export function createCity3dHub(
         handle = scene.spawnNpc(npc.customerId);
         npcHandles.set(npc.uid, handle);
       }
-      scene.moveNpc(handle, npc.position, npc.heading, npc.walking);
+      scene.moveNpc(handle, npc.position, npc.heading, npc.walking, npc.speed);
     }
     for (const [uid, handle] of npcHandles.entries()) {
       if (!activeUids.has(uid)) {
@@ -450,7 +458,7 @@ export function createCity3dHub(
     }
 
     updateInteractHint(currentTarget);
-    syncScene();
+    syncScene(dt);
   }
 
   const onResize = (): void => {

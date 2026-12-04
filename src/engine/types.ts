@@ -326,6 +326,9 @@ export interface ControlsConfig {
   runSpeed: number;
   acceleration: number;
   deceleration: number;
+  cameraSmoothing?: number;
+  headBobAmplitude?: number;
+  headBobFrequency?: number;
   mouseSensitivityYaw: number;
   mouseSensitivityPitch: number;
   touchSensitivityYaw: number;
@@ -455,6 +458,9 @@ export interface NpcsConfig {
   initialCount: number;
   spawnInterval: number;
   walkSpeed: number;
+  acceleration?: number;
+  turnSpeed?: number;
+  cornerRadius?: number;
   npcRadius: number;
   waypointThreshold: number;
   shelfPause: { min: number; max: number };
