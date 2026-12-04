@@ -1113,11 +1113,11 @@ h1, h2, h3 {
   grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 0.45rem;
   padding: 0.55rem;
-  background: var(--paper);
+  background: var(--steel);
   color: var(--ink);
   border: 0.24rem solid var(--item-rarity);
   border-radius: 0.45rem 0.7rem 0.55rem 0.65rem;
-  box-shadow: 0.35rem 0.45rem 0 var(--ink), inset 0 0 0 0.12rem var(--paper-d);
+  box-shadow: 0.35rem 0.45rem 0 var(--ink), inset 0 0 0 0.12rem var(--ink);
   text-align: left;
   overflow: visible;
   transition: transform 0.14s ease-out, box-shadow 0.14s ease-out, filter 0.14s ease-out;
@@ -1174,10 +1174,10 @@ h1, h2, h3 {
   overflow: hidden;
   border: 0.16rem solid var(--ink);
   border-radius: 0.3rem 0.4rem 0.35rem 0.28rem;
-  background: radial-gradient(circle at 46% 36%, color-mix(in srgb, var(--paper) 78%, var(--item-rarity)), color-mix(in srgb, var(--item-rarity) 40%, var(--paper-d)));
+  background: color-mix(in srgb, var(--town-agua) 65%, var(--stone-mid));
 }
 .item-art::after {
-  content: '';
+  content: none;
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -1187,6 +1187,7 @@ h1, h2, h3 {
 .item-art svg {
   width: 100%;
   height: 100%;
+  filter: none;
 }
 .item-details {
   min-width: 0;
@@ -1195,7 +1196,12 @@ h1, h2, h3 {
   gap: 0.16rem;
 }
 .item-rarity {
-  color: color-mix(in srgb, var(--item-rarity) 70%, var(--ink));
+  justify-self: start;
+  padding: .2rem .35rem;
+  border: 1px solid var(--ink);
+  border-radius: .25rem;
+  background: var(--item-rarity);
+  color: var(--ink);
   font: 700 0.68rem/1 var(--font-caps);
   letter-spacing: 0.055em;
   text-transform: uppercase;
@@ -1264,9 +1270,7 @@ h1, h2, h3 {
   transform-origin: bottom;
 }
 .item-card-seal {
-  position: absolute;
-  top: 0.28rem;
-  right: 0.28rem;
+  position: static;
   padding: 0.16rem 0.28rem 0.18rem;
   background: var(--gold);
   border: 0.13rem solid var(--ink);
@@ -1274,7 +1278,26 @@ h1, h2, h3 {
   box-shadow: 0.12rem 0.14rem 0 var(--ink);
   font: 700 0.62rem/1 var(--font-caps);
   letter-spacing: 0.03em;
-  transform: rotate(3deg);
+  transform: none;
+}
+.item-badges { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .35rem; }
+.item-set-seal {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  padding: .16rem .28rem;
+  color: var(--ink);
+  background: var(--weak);
+  border: .13rem solid var(--ink);
+  border-radius: .3rem;
+  font: 700 .62rem/1 var(--font-caps);
+}
+.item-set-seal::before {
+  content: '';
+  width: .4rem;
+  height: .4rem;
+  transform: rotate(45deg);
+  background: var(--skl-d);
 }
 .item-face.is-compact {
   gap: 0.35rem;
@@ -1285,7 +1308,7 @@ h1, h2, h3 {
   font-size: 0.75rem;
 }
 .item-face.is-compact .item-art {
-  aspect-ratio: 1.16 / 1;
+  aspect-ratio: 1;
 }
 .item-face.is-compact .item-name {
   font-size: 0.94rem;
