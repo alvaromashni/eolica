@@ -26,7 +26,7 @@ export function createJuice() {
     if (cleanups.size >= MAX_EFFECTS) cleanups.values().next().value?.();
     const animation = node.animate(frames, { duration, easing: 'ease-out', fill: 'none' });
     let finished = false;
-    const cleanup = (): void => {
+    const cleanup = (complete = false): void => {
       if (finished) return;
       finished = true;
       window.clearTimeout(timer);
@@ -36,13 +36,13 @@ export function createJuice() {
       if (remove) node.remove();
       active.delete(node);
       cleanups.delete(cleanup);
-      done?.();
+      if (complete && !destroyed) done?.();
     };
-    const timer = window.setTimeout(cleanup, duration + 80);
+    const timer = window.setTimeout(() => cleanup(true), duration + 80);
     cleanups.add(cleanup);
     active.set(node, cleanup);
-    animation.onfinish = cleanup;
-    animation.oncancel = cleanup;
+    animation.onfinish = () => cleanup(true);
+    animation.oncancel = () => cleanup();
   }
 
   function effect(className: string, point: Point, color: JuiceColor): HTMLElement {
@@ -155,6 +155,13 @@ export function createJuice() {
   return {
     spawnFloatingNumber, spawnCoinBurst, shakeElement, flashVignette, flash, flyCard, pop, defeated,
     fadeIn(node: Element) { animate(node, [{ opacity: .25 }, { opacity: 1 }], prefersReducedMotion() ? 120 : 300); },
+    transition(done: () => void, duration = 300) {
+      if (destroyed) return;
+      // Keep non-animating environments synchronous (SSR and controller tests).
+      if (typeof document.body?.animate !== 'function') { done(); return; }
+      const node = effect('juice-transition', { x: 0, y: 0 }, 'steel');
+      animate(node, [{ opacity: 0 }, { opacity: 1 }], prefersReducedMotion() ? 120 : duration, true, done);
+    },
     destroy() {
       destroyed = true;
       for (const cleanup of [...cleanups]) cleanup();

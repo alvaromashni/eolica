@@ -2,6 +2,7 @@
    Cores e fontes vêm de palette.css (gerado). Aqui não entra hex solto, só tokens.
    Arquivo do Claude (direção de arte); ver divisão em GEMINI.md. */
 @import './palette.css';
+@import './juice.css';
 
 :root {
   color-scheme: dark;
@@ -540,11 +541,12 @@ h1, h2, h3 {
   left: calc(var(--x, 0em) - 4.5em);
   transform: translateY(var(--y, 0)) rotate(var(--rot, 0deg));
   transform-origin: 50% 140%;
-  transition: transform 0.14s ease-out, filter 0.14s;
+  transition: transform 120ms ease-out, filter 120ms, box-shadow 120ms;
 }
 .hand-card:hover:not(:disabled),
 .hand-card:focus-visible {
-  transform: translateY(-5.5em) rotate(0deg) scale(1.18);
+  transform: translateY(calc(var(--y, 0px) - 16px)) rotate(-2deg);
+  box-shadow: .4em .6em 0 var(--ink);
   z-index: 20 !important;
 }
 .card-face:focus-visible {

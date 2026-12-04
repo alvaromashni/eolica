@@ -1,0 +1,124 @@
+/* T14: token colors only; transient effects never participate in layout/input. */
+.juice-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  overflow: clip;
+  pointer-events: none;
+  contain: strict;
+}
+.juice-layer * { pointer-events: none !important; }
+.juice-effect { position: absolute; color: var(--juice-color); }
+.juice-number {
+  max-width: min(12rem, 80vw);
+  text-align: center;
+  transform: translate(-50%, -50%);
+  font: 800 clamp(16px, 2.6vw, 27px)/1.1 var(--font-body);
+  font-variant-numeric: tabular-nums;
+  -webkit-text-stroke: 3px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 1px 2px 0 var(--ink);
+}
+.juice-coin {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: inset 2px 1px 0 var(--lamp);
+}
+.juice-spark { width: 7px; height: 7px; background: var(--juice-color); border-radius: 2px; }
+.juice-card-flight { width: 9em; font-size: clamp(10px, 1.25vw, 16px); }
+.juice-card-flight .card-face { width: 100%; }
+.juice-vignette, .juice-transition { inset: 0; }
+.juice-vignette { box-shadow: inset 0 0 12vmin 5vmin var(--hp); }
+.juice-transition { background: var(--page); }
+.card-face[data-upgraded="true"] {
+  box-shadow: 0 0 0 2px var(--gold), .3em .35em 0 var(--ink);
+}
+.card-face[data-upgraded="true"] .card-name {
+  background: color-mix(in srgb, var(--gold) 25%, var(--paper));
+  box-shadow: inset 0 -2px 0 var(--gold);
+}
+
+/* Paper panels over both world views. Hidden attributes retain their behavior. */
+[data-role="city-menu-overlay"]:not([hidden]),
+[data-role="shop-panel-overlay"]:not([hidden]) {
+  display: grid;
+  place-items: start center;
+  padding: max(5rem, env(safe-area-inset-top)) 1rem 2rem;
+  background: color-mix(in srgb, var(--page) 65%, transparent);
+}
+[data-phase="city"], [data-role="shop-panel"] {
+  width: min(48rem, 100%);
+  min-width: 0;
+  padding: clamp(1rem, 3vw, 2rem);
+  background: var(--paper);
+  color: var(--ink);
+  border: 4px solid var(--ink);
+  border-radius: .6rem .9rem .7rem .4rem;
+  box-shadow: 7px 9px 0 var(--ink);
+  overflow-wrap: anywhere;
+}
+[data-phase="city"] h1, [data-role="shop-panel"] h2 {
+  margin-top: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 5vw, 2.5rem);
+  line-height: 1.1;
+}
+[data-phase="city"] nav { display: flex; flex-wrap: wrap; gap: .6rem; }
+[data-phase="city"] ul, [data-role="shop-panel"] ul { padding-left: 1.2rem; }
+[data-phase="city"] li, [data-role="shop-panel"] li { margin-block: .6rem; }
+[data-role="shop-panel"] button, [data-phase="city"] button { margin: .2rem; min-height: 44px; }
+[data-role="shop-panel"] input { max-width: 100%; }
+[data-role="shop-3d-hud"], [data-role="city-3d-stats"] {
+  max-width: calc(100vw - 24px);
+  padding: .5rem .8rem;
+  color: var(--ink);
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  border-radius: .4rem .7rem;
+  box-shadow: 3px 4px 0 var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+[data-role="shop-3d-hud"] p { margin-block: .2rem; }
+[data-role="customer-reaction"], [data-role="reaction"] {
+  max-width: min(32rem, 86vw);
+  padding: .7rem 1rem;
+  color: var(--ink);
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  border-radius: .7rem .5rem .8rem .2rem;
+  box-shadow: 4px 5px 0 var(--ink);
+  font-weight: 800;
+  text-align: center;
+}
+[data-role="reaction"] { display: block; }
+.shop-screen [data-role="customer"] [data-role="reaction"] {
+  color: var(--ink);
+  background: var(--paper);
+  border-left: 6px solid var(--gold);
+}
+[data-role="customer-reaction"][hidden] { display: none; }
+[data-summary="game-completed"] {
+  margin-block: 1.5rem;
+  padding: 1rem 1.2rem;
+  border: 3px solid var(--gold);
+  outline: 2px solid var(--ink);
+  border-radius: .7rem .4rem;
+  background: color-mix(in srgb, var(--gold) 15%, var(--paper));
+  box-shadow: 4px 5px 0 var(--ink);
+}
+[data-summary="game-completed"] h2 { font-family: var(--font-display); font-size: 1.8rem; margin-top: 0; }
+@media (max-width: 540px) {
+  [data-role="shop-3d-hud"] { font-size: .85rem; }
+  [data-role="city-menu-overlay"]:not([hidden]), [data-role="shop-panel-overlay"]:not([hidden]) { padding-inline: .6rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hand-cards .hand-card { transition: opacity 120ms; }
+  .hand-cards .hand-card:hover:not(:disabled), .hand-cards .hand-card:focus-visible {
+    transform: translateY(var(--y, 0)) rotate(var(--rot, 0deg));
+    outline: 2px solid var(--gold);
+  }
+  .combat-screen .breathe, .combat-screen .glow, .enemy-intent { animation: none !important; }
+}

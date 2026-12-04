@@ -45,6 +45,7 @@ import { createAudioControls } from '../audio/controls';
 import type { AudioControlsHandle } from '../audio/controls';
 import { createCity3dHub, isWorld3dEnabled } from '../world/hub';
 import { createShop3dScreen } from '../world/shop3d';
+import { createJuice } from '../juice';
 
 export interface RunScreenHandle {
   destroy(): void;
@@ -86,6 +87,9 @@ export function createRunScreen(
   let activeAudioControls: AudioControlsHandle | null = null;
   let cityIs3d = false;
   let cityErrorMessage: string | null = null;
+  const juice = createJuice();
+  let startingDungeon = false;
+  let previousPhase = '';
 
   if (options.initialSnapshot?.shop) {
     shopState = options.initialSnapshot.shop;
@@ -335,6 +339,7 @@ export function createRunScreen(
   }
 
   function handleStartDungeon(dungeonId: string): void {
+    if (startingDungeon) return;
     const now = Date.now();
     const nextSeed = !usedInitialSeed
       ? initialSeed
@@ -349,12 +354,26 @@ export function createRunScreen(
       redraw();
       return;
     }
-    profile = result.profile;
-    city = result.city;
-    state = result.run;
-    cityErrorMessage = null;
-    persist();
-    redraw();
+    startingDungeon = true;
+    const enter = (): void => {
+      startingDungeon = false;
+      // UI can still be used during the fade: do not overwrite newer purchases/menu changes.
+      const latest = startDungeonRun(profile, city, dungeonId, nextSeed, gameData);
+      if (!latest.ok) {
+        cityErrorMessage = 'Não foi possível atravessar o portão.';
+        redraw();
+        return;
+      }
+      profile = latest.profile;
+      city = latest.city;
+      state = latest.run;
+      cityErrorMessage = null;
+      persist();
+      redraw();
+    };
+    // The 3D hub already fades while advancing the camera through the gate.
+    if (cityIs3d) enter();
+    else juice.transition(enter);
   }
 
   function createRunTopBar(): HTMLElement {
@@ -1112,6 +1131,7 @@ export function createRunScreen(
       );
     } else if (state.phase === 'combat' && state.pending?.kind === 'combat') {
       activeCombatHandle = createCombatScreen(content, gameData, state.seed, {
+        dungeonName: getDungeonName(),
         initialCombat: {
           state: state.pending.combat,
           events: state.pending.initialEvents,
@@ -1146,12 +1166,16 @@ export function createRunScreen(
     }
 
     root.replaceChildren(shell);
+    const phase = shopState ? 'shop' : state?.phase ?? 'city';
+    if (phase !== previousPhase) juice.fadeIn(content);
+    previousPhase = phase;
   }
 
   redraw();
 
   return {
     destroy(): void {
+      juice.destroy();
       cleanupCombat();
       cleanupShop();
       cleanupCity();
