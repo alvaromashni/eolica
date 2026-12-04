@@ -113,7 +113,35 @@ export function createShop3dScreen(
   let currentTarget: FpInteractTarget | null = null;
   let activePanel: ShopPanelState | null = null;
   let lastReaction: { reaction: string; text: string } | null = null;
+  let worldBubble: {
+    reaction: string;
+    label: string;
+    timer: number;
+    fallbackPosition: { x: number; z: number };
+  } | null = null;
   let panelError: string | null = null;
+
+  const WORLD_BUBBLE_DURATION = 1.8;
+  const PRICE_TAG_MAX_DIST = 7.5;
+  const SLOT_BADGE_MAX_DIST = 5.5;
+  const CUSTOMER_HEAD_Y = 2.05;
+
+  function formatBubbleLabel(reaction: string, fallbackText: string): string {
+    switch (reaction) {
+      case 'instant_buy':
+        return '★ Compra imediata!';
+      case 'satisfied':
+        return '✓ Satisfeito!';
+      case 'haggling':
+        return '⇄ Pechinchando';
+      case 'too_expensive':
+        return '✕ Caro demais';
+      case 'rejected':
+        return '✕ Nada interessou';
+      default:
+        return fallbackText;
+    }
+  }
 
   // Passantes da avenida continuam andando fora da loja (somente rotas 'avenue').
   const avenueWorld: WorldConfig = {
@@ -150,6 +178,49 @@ export function createShop3dScreen(
   canvas.style.display = 'block';
   canvas.style.width = '100%';
   canvas.style.height = '100%';
+
+  const worldLabels = document.createElement('div');
+  worldLabels.dataset.role = 'shop-3d-world-labels';
+  worldLabels.setAttribute('aria-hidden', 'true');
+  worldLabels.style.position = 'absolute';
+  worldLabels.style.inset = '0';
+  worldLabels.style.overflow = 'hidden';
+  worldLabels.style.pointerEvents = 'none';
+  worldLabels.style.zIndex = '11';
+
+  const shelfPriceTags = new Map<number, HTMLElement>();
+  const shelfSlotBadges = new Map<number, HTMLElement>();
+  for (const slotDef of worldConfig.shelfSlots ?? []) {
+    const priceTag = document.createElement('div');
+    priceTag.dataset.role = 'shelf-price-tag';
+    priceTag.dataset.slotId = String(slotDef.slot);
+    priceTag.hidden = true;
+    priceTag.style.position = 'absolute';
+    worldLabels.append(priceTag);
+    shelfPriceTags.set(slotDef.slot, priceTag);
+
+    const slotBadge = document.createElement('div');
+    slotBadge.dataset.role = 'shelf-slot-badge';
+    slotBadge.dataset.slotId = String(slotDef.slot);
+    slotBadge.dataset.locked = 'false';
+    slotBadge.hidden = true;
+    slotBadge.style.position = 'absolute';
+    worldLabels.append(slotBadge);
+    shelfSlotBadges.set(slotDef.slot, slotBadge);
+  }
+
+  const customerWorldBubble = document.createElement('div');
+  customerWorldBubble.dataset.role = 'customer-world-bubble';
+  customerWorldBubble.hidden = true;
+  customerWorldBubble.style.position = 'absolute';
+  worldLabels.append(customerWorldBubble);
+
+  const counterWaitingBadge = document.createElement('div');
+  counterWaitingBadge.dataset.role = 'counter-waiting-badge';
+  counterWaitingBadge.hidden = true;
+  counterWaitingBadge.textContent = 'Atender [E]';
+  counterWaitingBadge.style.position = 'absolute';
+  worldLabels.append(counterWaitingBadge);
 
   const hud = document.createElement('header');
   hud.dataset.role = 'shop-3d-hud';
@@ -240,7 +311,16 @@ export function createShop3dScreen(
   panelOverlay.style.overflowY = 'auto';
   panelOverlay.style.zIndex = '30';
 
-  shell.append(canvas, hud, reactionBanner, crosshair, interactHint, worldLoading, panelOverlay);
+  shell.append(
+    canvas,
+    worldLabels,
+    hud,
+    reactionBanner,
+    crosshair,
+    interactHint,
+    worldLoading,
+    panelOverlay,
+  );
   root.replaceChildren(shell);
 
   const input: InputSource = options.inputFactory
@@ -258,6 +338,123 @@ export function createShop3dScreen(
     if (!scene) return;
     for (let slot = 0; slot < shop3dState.slots.length; slot += 1) {
       scene.setShelfItem(slot, shop3dState.slots[slot] ?? null);
+    }
+  }
+
+  function updateWorldLabels(): void {
+    const project = scene?.projectWorldPoint?.bind(scene) ?? null;
+    const hideAll = activePanel !== null;
+
+    for (const slotDef of worldConfig.shelfSlots ?? []) {
+      const priceTag = shelfPriceTags.get(slotDef.slot);
+      const slotBadge = shelfSlotBadges.get(slotDef.slot);
+      if (!priceTag || !slotBadge) continue;
+
+      if (hideAll || !project) {
+        priceTag.hidden = true;
+        slotBadge.hidden = true;
+        continue;
+      }
+
+      const dist = Math.hypot(
+        fpState.position.x - slotDef.position.x,
+        fpState.position.z - slotDef.position.z,
+      );
+      const proj = project(
+        slotDef.position.x,
+        slotDef.position.y - 0.16,
+        slotDef.position.z + 0.14,
+      );
+      const isTargeted =
+        currentTarget?.kind === 'shelfSlot' && currentTarget.id === String(slotDef.slot);
+      const itemId = shop3dState.slots[slotDef.slot] ?? null;
+      const unlocked = isSlotUnlocked(shop3dState.shop, slotDef.slot, worldConfig, data);
+
+      if (itemId) {
+        slotBadge.hidden = true;
+        if (proj && proj.visible && dist <= PRICE_TAG_MAX_DIST) {
+          const item = data.itemsById.get(itemId);
+          const price = shop3dState.shop.prices[itemId] ?? item?.baseValue ?? 0;
+          priceTag.hidden = false;
+          priceTag.dataset.itemId = itemId;
+          priceTag.dataset.price = String(price);
+          priceTag.dataset.targeted = isTargeted ? 'true' : 'false';
+          priceTag.textContent = `${price} o`;
+          priceTag.style.left = `${Math.round(proj.x)}px`;
+          priceTag.style.top = `${Math.round(proj.y)}px`;
+        } else {
+          priceTag.hidden = true;
+        }
+      } else {
+        priceTag.hidden = true;
+        delete priceTag.dataset.itemId;
+        delete priceTag.dataset.price;
+        if (proj && proj.visible && (dist <= SLOT_BADGE_MAX_DIST || isTargeted)) {
+          slotBadge.hidden = false;
+          slotBadge.dataset.locked = unlocked ? 'false' : 'true';
+          slotBadge.dataset.targeted = isTargeted ? 'true' : 'false';
+          slotBadge.textContent = unlocked ? (isTargeted ? '+ Expor' : 'Vazio') : 'Bloqueado';
+          slotBadge.style.left = `${Math.round(proj.x)}px`;
+          slotBadge.style.top = `${Math.round(proj.y)}px`;
+        } else {
+          slotBadge.hidden = true;
+        }
+      }
+    }
+
+    if (hideAll || !worldBubble) {
+      customerWorldBubble.hidden = true;
+      delete customerWorldBubble.dataset.reaction;
+      delete customerWorldBubble.dataset.positioned;
+    } else {
+      const pos = shop3dState.customer?.position ?? worldBubble.fallbackPosition;
+      customerWorldBubble.dataset.reaction = worldBubble.reaction;
+      customerWorldBubble.textContent = worldBubble.label;
+      if (project) {
+        const proj = project(pos.x, CUSTOMER_HEAD_Y, pos.z);
+        if (proj && proj.visible) {
+          customerWorldBubble.hidden = false;
+          customerWorldBubble.dataset.positioned = 'world';
+          customerWorldBubble.style.left = `${Math.round(proj.x)}px`;
+          customerWorldBubble.style.top = `${Math.round(proj.y)}px`;
+        } else {
+          customerWorldBubble.hidden = true;
+        }
+      } else {
+        customerWorldBubble.hidden = false;
+        customerWorldBubble.dataset.positioned = 'fallback';
+        customerWorldBubble.style.left = '50%';
+        customerWorldBubble.style.top = '22%';
+      }
+    }
+
+    const showCounterWaiting =
+      !hideAll &&
+      shop3dState.customer?.phase === 'atCounter' &&
+      shop3dState.shop.pendingHaggle === null &&
+      worldBubble === null;
+
+    if (!showCounterWaiting) {
+      counterWaitingBadge.hidden = true;
+      delete counterWaitingBadge.dataset.positioned;
+    } else {
+      const pos = shop3dState.customer!.position;
+      if (project) {
+        const proj = project(pos.x, CUSTOMER_HEAD_Y, pos.z);
+        if (proj && proj.visible) {
+          counterWaitingBadge.hidden = false;
+          counterWaitingBadge.dataset.positioned = 'world';
+          counterWaitingBadge.style.left = `${Math.round(proj.x)}px`;
+          counterWaitingBadge.style.top = `${Math.round(proj.y)}px`;
+        } else {
+          counterWaitingBadge.hidden = true;
+        }
+      } else {
+        counterWaitingBadge.hidden = false;
+        counterWaitingBadge.dataset.positioned = 'fallback';
+        counterWaitingBadge.style.left = '50%';
+        counterWaitingBadge.style.top = '22%';
+      }
     }
   }
 
@@ -347,6 +544,7 @@ export function createShop3dScreen(
     panelOverlay.replaceChildren();
     panelOverlay.hidden = true;
     updateInteractHint(currentTarget);
+    updateWorldLabels();
   }
 
   function openPanel(panel: ShopPanelState): void {
@@ -357,6 +555,7 @@ export function createShop3dScreen(
     }
     input.reset();
     updateInteractHint(null);
+    updateWorldLabels();
     renderPanel();
   }
 
@@ -375,13 +574,33 @@ export function createShop3dScreen(
 
   function handleEvents(events: readonly Shop3dEvent[]): void {
     options.audio?.handleEvents('shop3d', events);
+    const defaultPos = shop3dState.customer
+      ? { ...shop3dState.customer.position }
+      : worldConfig.shopPoints?.counter
+        ? { ...worldConfig.shopPoints.counter }
+        : { x: 3.65, z: -1.8 };
+
     for (const ev of events) {
       if (ev.type === 'customerReacted') {
         lastReaction = { reaction: ev.reaction, text: ev.text };
+        worldBubble = {
+          reaction: ev.reaction,
+          label: formatBubbleLabel(ev.reaction, ev.text),
+          timer: WORLD_BUBBLE_DURATION,
+          fallbackPosition: defaultPos,
+        };
         juice.pop(reactionBanner);
+        juice.pop(customerWorldBubble);
       } else if (ev.type === 'customerRejected') {
         lastReaction = { reaction: 'rejected', text: ev.text };
+        worldBubble = {
+          reaction: 'rejected',
+          label: formatBubbleLabel('rejected', ev.text),
+          timer: WORLD_BUBBLE_DURATION,
+          fallbackPosition: defaultPos,
+        };
         juice.pop(reactionBanner);
+        juice.pop(customerWorldBubble);
       } else if (ev.type === 'shelfItemPlaced' || ev.type === 'shelfItemRemoved' || ev.type === 'saleCompleted') {
         syncShelvesToScene();
         if (ev.type === 'saleCompleted') {
@@ -391,6 +610,7 @@ export function createShop3dScreen(
       }
     }
     updateHud();
+    updateWorldLabels();
   }
 
   function renderPanel(): void {
@@ -654,6 +874,8 @@ export function createShop3dScreen(
         npcHandles.delete(uid);
       }
     }
+
+    updateWorldLabels();
   }
 
   function handleCounterInteraction(): void {
@@ -677,6 +899,13 @@ export function createShop3dScreen(
     if (activePanel !== null) {
       input.read();
       return;
+    }
+
+    if (worldBubble) {
+      worldBubble.timer -= dt;
+      if (worldBubble.timer <= 0) {
+        worldBubble = null;
+      }
     }
 
     const frameInput = input.read();

@@ -10,7 +10,7 @@ import {
 } from '../../data';
 import type { FpInput } from '../../engine/firstPerson';
 import { createProfile } from '../../engine/profile';
-import { startShop } from '../../engine/shop';
+import { placeItem, startShop } from '../../engine/shop';
 import type { ShopResult, ShopState } from '../../engine/shop';
 import type { InputSource } from '../controls/input';
 import { isWorld3dEnabled } from './hub';
@@ -114,7 +114,13 @@ function createFakeEnv() {
   return { fakeDocument, fakeWindow };
 }
 
-function createFakeScene() {
+function createFakeScene(options?: {
+  projectWorldPoint?: (
+    x: number,
+    y: number,
+    z: number,
+  ) => { x: number; y: number; visible: boolean } | null;
+}) {
   let nextHandle = 1;
   const shelfCalls: Array<{ slot: number; itemId: string | null }> = [];
   const scene: WorldScene = {
@@ -127,6 +133,7 @@ function createFakeScene() {
     }),
     setDoorOpen: vi.fn(),
     pick: () => null,
+    projectWorldPoint: options?.projectWorldPoint,
     colliders: [],
     resize: vi.fn(),
     getStats: () => ({ fps: 60, calls: 1, triangles: 10 }),
@@ -259,6 +266,200 @@ describe('controlador da loja 3D (shop3d.ts)', () => {
 
     // 5. Flag desligada mantém a loja DOM.
     expect(isWorld3dEnabled({ world3d: { enabled: false } }, '')).toBe(false);
+
+    screen.destroy();
+  });
+
+  it('projeta etiquetas de preço, selos de espaço, balão de reação e indicador de atendimento no balcão', async () => {
+    const root = new FakeElement('div');
+    const projectWorldPoint = vi.fn((x: number, y: number, z: number) => ({
+      x: Math.round(400 + x * 40),
+      y: Math.round(500 - y * 80 + z * 10),
+      visible: true,
+    }));
+    const fake = createFakeScene({ projectWorldPoint });
+    let queuedInput: FpInput = IDLE;
+    const fakeInput: InputSource = {
+      read: () => {
+        const next = queuedInput;
+        queuedInput = IDLE;
+        return next;
+      },
+      reset: vi.fn(),
+      destroy: vi.fn(),
+    };
+
+    const profile = { ...createProfile(gameData), stock: ['calice_da_cripta'] };
+    const initialShop: ShopState = {
+      ...startShop(33, profile, { itemsById, customers, shop: shopConfig }),
+      customerQueue: ['mago'],
+      currentCustomerId: 'mago',
+    };
+
+    const testWorld = {
+      ...worldConfig,
+      shopSpawn: { position: { x: 3.0, z: -1.7 }, yaw: 0, pitch: 0.1 },
+    };
+    const fastNpcs = { ...npcsConfig, walkSpeed: 3.5, shopBrowseTime: 0.1, shopAvenuePassersby: 0 };
+
+    const screen = createShop3dScreen(
+      root as unknown as HTMLElement,
+      {
+        itemsById,
+        customers,
+        shop: shopConfig,
+        controlsConfig,
+        worldConfig: testWorld,
+        npcsConfig: fastNpcs,
+      },
+      initialShop,
+      () => {},
+      {
+        sceneFactory: async () => fake.scene,
+        inputFactory: () => fakeInput,
+        autoStartLoop: false,
+      },
+    );
+    await screen.ready;
+
+    // 1. Antes de colocar item, etiqueta de preço do espaço 4 está oculta e o selo vazio aparece.
+    const priceTag4 = root.find(
+      (el) => el.dataset.role === 'shelf-price-tag' && el.dataset.slotId === '4',
+    );
+    const slotBadge4 = root.find(
+      (el) => el.dataset.role === 'shelf-slot-badge' && el.dataset.slotId === '4',
+    );
+    expect(priceTag4).not.toBeNull();
+    expect(slotBadge4).not.toBeNull();
+    expect(priceTag4?.hidden).toBe(true);
+    expect(slotBadge4?.hidden).toBe(false);
+    expect(slotBadge4?.dataset.locked).toBe('false');
+
+    // 2. Coloca item no espaço 4 -> etiqueta de preço aparece posicionada e com preço em ouro.
+    queuedInput = { ...IDLE, interact: true };
+    screen.stepFrame(0.05);
+    const placeBtn = root.find(
+      (el) => el.dataset.action === 'place-item' && el.dataset.itemId === 'calice_da_cripta',
+    );
+    placeBtn?.click();
+
+    const basePrice = itemsById.get('calice_da_cripta')!.baseValue;
+    expect(priceTag4?.hidden).toBe(false);
+    expect(priceTag4?.textContent).toBe(`${basePrice} o`);
+    expect(priceTag4?.style.left).toMatch(/^\d+px$/);
+    expect(priceTag4?.style.top).toMatch(/^\d+px$/);
+    expect(slotBadge4?.hidden).toBe(true);
+
+    // 3. Abre etiqueta e aumenta o preço -> texto da etiqueta projetada atualiza.
+    screen.stepFrame(0.05); // solta tecla de interação antes de interagir novamente
+    queuedInput = { ...IDLE, interact: true };
+    screen.stepFrame(0.05);
+    expect(priceTag4?.hidden).toBe(true); // oculta enquanto painel modal está aberto
+    const incBtn = root.find((el) => el.dataset.action === 'increase-price');
+    expect(incBtn).not.toBeNull();
+    incBtn?.click();
+    const closeBtn = root.find((el) => el.dataset.action === 'close-panel');
+    closeBtn?.click();
+
+    const expectedRaisedPrice = basePrice + shopConfig.priceRange.step;
+    expect(priceTag4?.hidden).toBe(false);
+    expect(priceTag4?.textContent).toBe(`${expectedRaisedPrice} o`);
+
+    // 4. Avança até o cliente chegar ao balcão -> indicador "Atender [E]" fica visível.
+    const waitingBadge = root.find((el) => el.dataset.role === 'counter-waiting-badge');
+    const worldBubble = root.find((el) => el.dataset.role === 'customer-world-bubble');
+    expect(waitingBadge).not.toBeNull();
+    expect(worldBubble).not.toBeNull();
+
+    for (let i = 0; i < 300; i += 1) {
+      screen.stepFrame(0.05);
+      if (screen.getState().shop3d.customer?.phase === 'atCounter') break;
+    }
+    expect(screen.getState().shop3d.customer?.phase).toBe('atCounter');
+    expect(waitingBadge?.hidden).toBe(false);
+    expect(waitingBadge?.textContent).toContain('Atender');
+    expect(waitingBadge?.dataset.positioned).toBe('world');
+
+    // 5. Vira para o balcão e atende o cliente -> balão de reação aparece sobre o cliente.
+    const yawDelta = Math.PI / 2;
+    queuedInput = { ...IDLE, look: { dx: yawDelta, dy: 0.35 } };
+    screen.stepFrame(0.05);
+    queuedInput = { ...IDLE, interact: true };
+    screen.stepFrame(0.05);
+
+    if (screen.getState().shop3d.shop.pendingHaggle !== null) {
+      const acceptBtn = root.find((el) => el.dataset.action === 'accept-counteroffer');
+      acceptBtn?.click();
+    }
+
+    expect(worldBubble?.hidden).toBe(false);
+    expect(worldBubble?.dataset.reaction).toBeTruthy();
+    expect(worldBubble?.dataset.positioned).toBe('world');
+    expect(priceTag4?.hidden).toBe(true); // item foi vendido -> etiqueta de preço some
+
+    // 6. Após 2s, o balão de reação desaparece automaticamente.
+    for (let i = 0; i < 40; i += 1) {
+      screen.stepFrame(0.05);
+    }
+    expect(worldBubble?.hidden).toBe(true);
+
+    screen.destroy();
+  });
+
+  it('exibe balão de rejeição quando nenhum item interessa ao cliente', async () => {
+    const root = new FakeElement('div');
+    const fake = createFakeScene({
+      projectWorldPoint: () => ({ x: 640, y: 260, visible: true }),
+    });
+    const fakeInput: InputSource = {
+      read: () => IDLE,
+      reset: vi.fn(),
+      destroy: vi.fn(),
+    };
+
+    const commonItem = [...itemsById.values()].find((item) => item.rarity === 'common')!;
+    const profile = { ...createProfile(gameData), stock: [commonItem.id] };
+    const shopData = { itemsById, customers, shop: shopConfig };
+    const started = startShop(7, profile, shopData);
+    const withItem = placeItem(started, commonItem.id, shopData).state;
+    const initialShop: ShopState = {
+      ...withItem,
+      customerQueue: ['nobre'],
+      currentCustomerId: 'nobre',
+    };
+    const fastNpcs = { ...npcsConfig, walkSpeed: 3.5, shopBrowseTime: 0.1, shopAvenuePassersby: 0 };
+
+    const screen = createShop3dScreen(
+      root as unknown as HTMLElement,
+      {
+        itemsById,
+        customers,
+        shop: shopConfig,
+        controlsConfig,
+        worldConfig,
+        npcsConfig: fastNpcs,
+      },
+      initialShop,
+      () => {},
+      {
+        sceneFactory: async () => fake.scene,
+        inputFactory: () => fakeInput,
+        autoStartLoop: false,
+      },
+    );
+    await screen.ready;
+
+    const worldBubble = root.find((el) => el.dataset.role === 'customer-world-bubble');
+    let sawRejection = false;
+    for (let i = 0; i < 200; i += 1) {
+      screen.stepFrame(0.05);
+      if (worldBubble && !worldBubble.hidden && worldBubble.dataset.reaction === 'rejected') {
+        sawRejection = true;
+        break;
+      }
+    }
+    expect(sawRejection).toBe(true);
+    expect(worldBubble?.textContent).toContain('Nada interessou');
 
     screen.destroy();
   });

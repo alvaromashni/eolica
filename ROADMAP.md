@@ -22,9 +22,9 @@ Uma linha = uma tarefa = um PR. Faça em ordem. Detalhes da tarefa em andamento 
 
 - [x] **T10 — Controle em primeira pessoa: lógica.** Em `src/engine/` (sem Three.js, testável): movimento com velocidade e aceleração vindas do JSON, colisão simples por áreas permitidas (sala, vão da porta, avenida) e caixas dos móveis, em `colliders.json` exportado da cena, alcance de interação (o que está na mira e a até N metros), entrada abstrata (`{ move: {x, y}, look: {dx, dy}, interact }`) que o teclado, o mouse e o joystick alimentam igual. Na UI: leitura de teclado, pointer lock e joystick virtual em wireframe.
 - [x] **T10b — Cidade 3D: lógica.** Simulação pura dos NPCs (rotas na avenida, entrar e sair da loja, desviar do jogador), testável sem Three.js. Interagir com a porta da loja, do ferreiro, da torre e com o portão da dungeon abre o fluxo certo.
-- [ ] 🎨 **T10a — Cidade 3D: cena.** Three.js, luz, céu, vegetação, caminhada procedural, mãos do jogador, hotbar. **Arte.**
+- [x] 🎨 **T10a — Cidade 3D: cena.** Three.js, luz, céu, vegetação, caminhada procedural, mãos do jogador, hotbar. **Arte.**
 - [x] **T11 — Loja 3D: lógica.** Ligada à economia da T07: o jogador coloca itens nas prateleiras olhando e clicando, ajusta o preço na etiqueta do item, os clientes entram, andam até o item, reagem ao preço (evento para o balão) e vão ao balcão. Fila e reações como eventos.
-- [ ] 🎨 **T11a — Loja 3D: cena, etiquetas de preço e balões.** **Arte.**
+- [x] 🎨 **T11a — Loja 3D: cena, etiquetas de preço e balões.** **Arte.**
 - [x] **T12 — Carregamento dos .glb.** Ligar o `preload` da T04 à lista de modelos de `public/models/`. A troca dos placeholders na cena é da arte.
 
 ## Fase 4 — Conteúdo, áudio e juice
