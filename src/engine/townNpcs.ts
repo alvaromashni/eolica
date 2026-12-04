@@ -59,6 +59,9 @@ export interface TownNpcsStepResult {
 const SHOP_ENTER_Z = -0.25;
 const SHOP_EXIT_Z = 0.35;
 const MAX_STEP_DT = 0.1;
+// The route pace matches the character's gait instead of accelerating short
+// wizard/collector steps into a rapid shuffle to keep up with the adventurer.
+const WALK_PACE: Record<string, number> = { mago: .55, colecionador: .65, nobre: .90 };
 
 function rectCenter(rect: WorldRect): { x: number; z: number } {
   return {
@@ -397,7 +400,7 @@ export function stepTownNpcs(
     const steerLen = Math.hypot(steerX, steerZ);
     const baseDirX = steerLen > 1e-5 ? steerX / steerLen : dirX;
     const baseDirZ = steerLen > 1e-5 ? steerZ / steerLen : dirZ;
-    const stepDist = Math.min(distToWp, npcsConfig.walkSpeed * safeDt);
+    const stepDist = Math.min(distToWp, npcsConfig.walkSpeed * (WALK_PACE[npc.customerId] ?? 1) * safeDt);
 
     // Tenta a direção desviada; se bloqueada, tenta ângulos laterais (desvio local).
     const candidateAngles = [0, 0.55, -0.55, 1.1, -1.1, 1.57, -1.57];

@@ -87,6 +87,20 @@ const TEST_WORLD: WorldConfig = {
 const CUSTOMERS = ['aventureiro', 'mago', 'nobre'];
 
 describe('motor de NPCs da cidade (townNpcs)', () => {
+  it('preserva passos mais curtos do mago sem acelerar sua marcha para alcançar a aventureira', () => {
+    const world = { ...TEST_WORLD, npcRoutes: [TEST_WORLD.npcRoutes![0]!] };
+    const config = { ...TEST_NPCS_CONFIG, maxConcurrent: 1, initialCount: 1 };
+    const travel = (customerId: string): number => {
+      const state = createTownNpcs(7, world, config, [customerId]);
+      const npc = state.npcs[0]!;
+      npc.position = { x: -2, z: 4 }; npc.waypointIndex = 1;
+      const next = stepTownNpcs(state, .1, null, createDoorsState(world), world, config, [customerId]);
+      return Math.hypot(next.state.npcs[0]!.position.x + 2, next.state.npcs[0]!.position.z - 4);
+    };
+    expect(travel('mago')).toBeLessThan(travel('aventureiro'));
+    expect(travel('mago')).toBeGreaterThan(0);
+    expect(travel('cliente-futuro')).toBeCloseTo(travel('aventureiro'));
+  });
   it('é determinístico por seed e serializável via JSON.parse(JSON.stringify(state))', () => {
     const runSim = (seed: number) => {
       let state = createTownNpcs(seed, TEST_WORLD, TEST_NPCS_CONFIG, CUSTOMERS);

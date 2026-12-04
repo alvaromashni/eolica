@@ -1,0 +1,209 @@
+{
+  "checks": "7 independent rigs, Idle/Walk/Greet, finite skinning, floor contact, loop seams, full-body motion, stance speed and rigid staff passed",
+  "characters": [
+    {
+      "id": "mago",
+      "bones": 20,
+      "clips": [
+        {
+          "name": "Idle",
+          "duration": 4,
+          "loopSeam": 1.5442925416220277e-7,
+          "bodyMotion": 0.004000000189989805,
+          "maximumStanceSlip": 0
+        },
+        {
+          "name": "Walk",
+          "duration": 1.399999976158142,
+          "loopSeam": 0.0000010900565610150181,
+          "bodyMotion": 0.011966445483267307,
+          "maximumStanceSlip": 0.000015185657652974638
+        },
+        {
+          "name": "Greet",
+          "duration": 3,
+          "loopSeam": 1.55940659496423e-7,
+          "bodyMotion": 0.003997563384473324,
+          "maximumStanceSlip": 0
+        }
+      ],
+      "minimumY": -0.004975999958467585,
+      "maximumContactError": 0.006975999958467585,
+      "rigidStaff": true
+    },
+    {
+      "id": "nobre",
+      "bones": 20,
+      "clips": [
+        {
+          "name": "Idle",
+          "duration": 4,
+          "loopSeam": 1.4760724909024248e-7,
+          "bodyMotion": 0.003955555614084005,
+          "maximumStanceSlip": 0
+        },
+        {
+          "name": "Walk",
+          "duration": 1.0666667222976685,
+          "loopSeam": 0.0000020701375478271444,
+          "bodyMotion": 0.01582222245633602,
+          "maximumStanceSlip": 0.000058795515744253235
+        },
+        {
+          "name": "Greet",
+          "duration": 3,
+          "loopSeam": 1.4911685009000308e-7,
+          "bodyMotion": 0.003953145816922188,
+          "maximumStanceSlip": 0
+        }
+      ],
+      "minimumY": 0.0018119072726460565,
+      "maximumContactError": 0.00018809272735394351
+    },
+    {
+      "id": "aventureira",
+      "bones": 20,
+      "clips": [
+        {
+          "name": "Idle",
+          "duration": 4,
+          "loopSeam": 1.8572252014070756e-7,
+          "bodyMotion": 0.003733333433046937,
+          "maximumStanceSlip": 0
+        },
+        {
+          "name": "Walk",
+          "duration": 0.9333333373069763,
+          "loopSeam": 0.000002426744711958584,
+          "bodyMotion": 0.01679999940097332,
+          "maximumStanceSlip": 0.00007849768060447238
+        },
+        {
+          "name": "Greet",
+          "duration": 3,
+          "loopSeam": 1.1731490456856619e-7,
+          "bodyMotion": 0.003731059143319726,
+          "maximumStanceSlip": 0
+        }
+      ],
+      "minimumY": 0.0016726184595615215,
+      "maximumContactError": 0.00032738154043847854
+    },
+    {
+      "id": "colecionador",
+      "bones": 20,
+      "clips": [
+        {
+          "name": "Idle",
+          "duration": 4,
+          "loopSeam": 4.868047870365544e-8,
+          "bodyMotion": 0.0034666669089347124,
+          "maximumStanceSlip": 0
+        },
+        {
+          "name": "Walk",
+          "duration": 1.2333333492279053,
+          "loopSeam": 0.0000021484775382107912,
+          "bodyMotion": 0.022472479918841264,
+          "maximumStanceSlip": 0.00002150549317363193
+        },
+        {
+          "name": "Greet",
+          "duration": 3,
+          "loopSeam": 6.483588949057761e-8,
+          "bodyMotion": 0.003464554902166128,
+          "maximumStanceSlip": 0
+        }
+      ],
+      "minimumY": 0.0014364425362591478,
+      "maximumContactError": 0.0005635574637408523
+    },
+    {
+      "id": "elfo",
+      "bones": 20,
+      "clips": [
+        {
+          "name": "Idle",
+          "duration": 4,
+          "loopSeam": 5.575138350977227e-8,
+          "bodyMotion": 0.004266667179763317,
+          "maximumStanceSlip": 0
+        },
+        {
+          "name": "Walk",
+          "duration": 1.1666666269302368,
+          "loopSeam": 0.0000019351242682708047,
+          "bodyMotion": 0.01063447779264633,
+          "maximumStanceSlip": 0.0000317936366270033
+        },
+        {
+          "name": "Greet",
+          "duration": 3,
+          "loopSeam": 5.6560262140514794e-8,
+          "bodyMotion": 0.004264067858457565,
+          "maximumStanceSlip": 0
+        }
+      ],
+      "minimumY": 0.001978695634917281,
+      "maximumContactError": 0.00013346163351023827
+    },
+    {
+      "id": "goblin",
+      "bones": 20,
+      "clips": [
+        {
+          "name": "Idle",
+          "duration": 4,
+          "loopSeam": 4.3881577760362944e-8,
+          "bodyMotion": 0.0023333332501351833,
+          "maximumStanceSlip": 0
+        },
+        {
+          "name": "Walk",
+          "duration": 0.7666666507720947,
+          "loopSeam": 0.000003891835852920522,
+          "bodyMotion": 0.01448157954038427,
+          "maximumStanceSlip": 0.0000629156278946913
+        },
+        {
+          "name": "Greet",
+          "duration": 3,
+          "loopSeam": 5.845382961000567e-8,
+          "bodyMotion": 0.0023319118190556765,
+          "maximumStanceSlip": 0
+        }
+      ],
+      "minimumY": 0.0009831695161731362,
+      "maximumContactError": 0.0010168304838268638
+    },
+    {
+      "id": "orc",
+      "bones": 20,
+      "clips": [
+        {
+          "name": "Idle",
+          "duration": 4,
+          "loopSeam": 1.315188745687479e-7,
+          "bodyMotion": 0.004888888914138079,
+          "maximumStanceSlip": 0
+        },
+        {
+          "name": "Walk",
+          "duration": 1.2999999523162842,
+          "loopSeam": 0.0000020401327199826014,
+          "bodyMotion": 0.03901602897947111,
+          "maximumStanceSlip": 0.00003120607154727395
+        },
+        {
+          "name": "Greet",
+          "duration": 3,
+          "loopSeam": 1.3242317831174688e-7,
+          "bodyMotion": 0.004885910544544458,
+          "maximumStanceSlip": 0
+        }
+      ],
+      "minimumY": 0.0022735469411794967,
+      "maximumContactError": 0.0004445033279781951
+    }
+  ]
+}

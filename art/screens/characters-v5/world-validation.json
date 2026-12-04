@@ -1,0 +1,14 @@
+{
+  "checks": "World loads and animates all four customer models from v5 without page errors",
+  "stats": {
+    "fps": 51,
+    "calls": 31,
+    "triangles": 54666
+  },
+  "models": [
+    "/models/characters-v5/mago.glb",
+    "/models/characters-v5/nobre.glb",
+    "/models/characters-v5/aventureira.glb",
+    "/models/characters-v5/colecionador.glb"
+  ]
+}

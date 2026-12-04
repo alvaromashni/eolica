@@ -1,0 +1,90 @@
+{
+  "units": "meters",
+  "source": "characters-v4",
+  "characters": [
+    {
+      "id": "mago",
+      "file": "mago.glb",
+      "bodyHeight": 1.8,
+      "walkSpeed": 0.32142857142857145,
+      "bytes": 308236,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Greet"
+      ]
+    },
+    {
+      "id": "nobre",
+      "file": "nobre.glb",
+      "bodyHeight": 1.78,
+      "walkSpeed": 0.5871527777777779,
+      "bytes": 329300,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Greet"
+      ]
+    },
+    {
+      "id": "aventureira",
+      "file": "aventureira.glb",
+      "bodyHeight": 1.68,
+      "walkSpeed": 0.65,
+      "bytes": 346500,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Greet"
+      ]
+    },
+    {
+      "id": "colecionador",
+      "file": "colecionador.glb",
+      "bodyHeight": 1.56,
+      "walkSpeed": 0.3396396396396396,
+      "bytes": 398144,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Greet"
+      ]
+    },
+    {
+      "id": "elfo",
+      "file": "elfo.glb",
+      "bodyHeight": 1.92,
+      "walkSpeed": 0.6095238095238095,
+      "bytes": 306024,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Greet"
+      ]
+    },
+    {
+      "id": "goblin",
+      "file": "goblin.glb",
+      "bodyHeight": 1.05,
+      "walkSpeed": 0.45652173913043476,
+      "bytes": 292840,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Greet"
+      ]
+    },
+    {
+      "id": "orc",
+      "file": "orc.glb",
+      "bodyHeight": 2.2,
+      "walkSpeed": 0.6267806267806268,
+      "bytes": 297856,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Greet"
+      ]
+    }
+  ]
+}
