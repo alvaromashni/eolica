@@ -1,7 +1,8 @@
-import type { SaveConfig, SaveReferenceData } from '../../engine/save';
-import type { AudioController } from '../audio/audio';
+import './menu.css';
 import { createAudioControls } from '../audio/controls';
 import type { AudioControlsHandle } from '../audio/controls';
+import type { SaveConfig, SaveReferenceData } from '../../engine/save';
+import type { AudioController } from '../audio/audio';
 import {
   deleteSaveSlot,
   exportSlotSaveJson,
@@ -15,12 +16,15 @@ import {
   LOOK_SENSITIVITY_MIN,
   applyReducedMotionPreference,
   clampLookSensitivity,
+  resolveWorld3dEnabled,
 } from '../settings';
 import type {
   ReducedMotionPreference,
   UserSettings,
   WorldModePreference,
 } from '../settings';
+import { createMenuBackdrop } from './backdrop';
+import type { MenuBackdropHandle } from './backdrop';
 
 export type MainMenuTab = 'saves' | 'settings' | 'credits';
 
@@ -38,6 +42,14 @@ export interface MainMenuScreenOptions {
   onStartSlot: (slot: SaveSlotId) => void | Promise<void>;
   onSettingsChange: (next: UserSettings) => void;
 }
+
+const BODY_CLASS = 'has-main-menu';
+
+const PANEL_TITLES: Record<MainMenuTab, string> = {
+  saves: 'Saves',
+  settings: 'Configurações',
+  credits: 'Créditos',
+};
 
 function formatSavedDate(timestamp: number | null): string {
   if (timestamp === null) return '';
@@ -72,11 +84,31 @@ function pickPrimarySlot(
   return entries.find((e) => !e.empty && !e.error) ?? null;
 }
 
+function el<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className?: string,
+  text?: string,
+): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function focusKey(node: Element | null): string | null {
+  if (!(node instanceof HTMLElement)) return null;
+  const d = node.dataset;
+  if (!d.action && !d.setting) return null;
+  return [d.action ?? '', d.slot ?? '', d.panel ?? '', d.setting ?? '', d.value ?? ''].join('|');
+}
+
 export function createMainMenuScreen(
   root: HTMLElement,
   options: MainMenuScreenOptions,
 ): MainMenuScreenHandle {
-  let activeTab: MainMenuTab = 'saves';
+  let openPanel: MainMenuTab | null = null;
+  let panelJustOpened = false;
+  let firstRender = true;
   let currentSettings: UserSettings = { ...options.settings };
   let confirmDeleteSlot: SaveSlotId | null = null;
   let feedbackMessage = '';
@@ -87,6 +119,20 @@ export function createMainMenuScreen(
 
   const search = options.search ?? (typeof window !== 'undefined' ? window.location.search : '');
   const urlMundoOverride = new URLSearchParams(search).get('mundo');
+
+  const shell = el('section');
+  shell.dataset.phase = 'main-menu';
+  shell.setAttribute('aria-label', 'Menu principal');
+  const ui = el('div', 'menu-ui');
+  shell.append(ui);
+  document.body.classList.add(BODY_CLASS);
+  root.replaceChildren(shell);
+
+  function world3dWanted(): boolean {
+    return resolveWorld3dEnabled({ world3d: { enabled: true } }, search, currentSettings);
+  }
+  let backdropWorld3d = world3dWanted();
+  let backdrop: MenuBackdropHandle = createMenuBackdrop(shell, { world3d: backdropWorld3d });
 
   function cleanupAudioControls(): void {
     if (activeAudioControls) {
@@ -112,6 +158,14 @@ export function createMainMenuScreen(
     if (partial.reducedMotion !== undefined) {
       applyReducedMotionPreference(currentSettings.reducedMotion);
     }
+    if (partial.worldMode !== undefined) {
+      const wanted = world3dWanted();
+      if (wanted !== backdropWorld3d) {
+        backdropWorld3d = wanted;
+        backdrop.destroy();
+        backdrop = createMenuBackdrop(shell, { world3d: wanted });
+      }
+    }
     options.onSettingsChange(currentSettings);
   }
 
@@ -130,6 +184,33 @@ export function createMainMenuScreen(
     }
   }
 
+  function showPanel(panel: MainMenuTab | null): void {
+    if (openPanel !== panel) {
+      panelJustOpened = panel !== null;
+      confirmDeleteSlot = null;
+      setFeedback('');
+    }
+    openPanel = panel;
+    redraw();
+  }
+
+  function startNewGame(): void {
+    const entries = listSaveSlots(options.storage, options.data, options.saveConfig);
+    const free = entries.find((e) => e.empty);
+    if (free) {
+      startSlot(free.slot);
+      return;
+    }
+    openPanel = 'saves';
+    panelJustOpened = true;
+    confirmDeleteSlot = null;
+    setFeedback(
+      'Todos os slots estão ocupados. Escolha um slot para jogar ou apague um para começar um novo jogo.',
+      'info',
+    );
+    redraw();
+  }
+
   function renderSavesPanel(
     entries: readonly SaveSlotEntry[],
     activeSlot: SaveSlotId,
@@ -143,6 +224,7 @@ export function createMainMenuScreen(
 
     for (const entry of entries) {
       const isActive = !entry.empty && !entry.error && entry.slot === activeSlot;
+      const playable = !entry.empty && !entry.error;
       const card = document.createElement('article');
       card.className = 'save-slot-card';
       card.dataset.slot = String(entry.slot);
@@ -152,47 +234,34 @@ export function createMainMenuScreen(
       const header = document.createElement('header');
       header.className = 'save-slot-head';
 
-      const heading = document.createElement('h2');
-      heading.className = 'save-slot-title';
-      heading.textContent = `Slot ${entry.slot}`;
+      const heading = el('h3', 'save-slot-title');
+      heading.append(el('span', 'save-slot-num', String(entry.slot)), `Slot ${entry.slot}`);
       header.append(heading);
 
       const badges = document.createElement('div');
       badges.className = 'save-slot-badges';
       if (isActive) {
-        const activeBadge = document.createElement('span');
-        activeBadge.className = 'save-slot-badge save-slot-badge-active';
-        activeBadge.textContent = 'Último jogado';
-        badges.append(activeBadge);
+        badges.append(el('span', 'save-slot-badge save-slot-badge-active', 'Último jogado'));
       }
       if (entry.summary?.gameCompleted) {
-        const winBadge = document.createElement('span');
-        winBadge.className = 'save-slot-badge save-slot-badge-victory';
+        const winBadge = el('span', 'save-slot-badge save-slot-badge-victory', '★ Vitória');
         winBadge.dataset.victory = 'true';
-        winBadge.textContent = '★ Vitória';
         badges.append(winBadge);
       }
-      if (badges.childElementCount > 0) {
-        header.append(badges);
-      }
+      if (badges.childElementCount > 0) header.append(badges);
 
       const body = document.createElement('div');
       body.className = 'save-slot-body';
 
       if (entry.empty) {
-        const emptyText = document.createElement('p');
-        emptyText.className = 'save-slot-empty';
-        emptyText.textContent = 'Espaço vazio — comece uma nova jornada.';
-        body.append(emptyText);
+        body.append(el('p', 'save-slot-empty', 'Espaço vazio — comece uma nova jornada.'));
       } else if (entry.error || !entry.summary) {
-        const errText = document.createElement('p');
-        errText.className = 'save-slot-error';
-        errText.textContent = entry.error ?? 'Save corrompido ou incompatível.';
-        body.append(errText);
+        body.append(
+          el('p', 'save-slot-error', entry.error ?? 'Save corrompido ou incompatível.'),
+        );
       } else {
         const stats = document.createElement('dl');
         stats.className = 'save-slot-stats';
-
         const pairs: Array<[string, string]> = [
           ['Ouro', `${entry.summary.gold}`],
           ['Runs', `${entry.summary.runsCompleted}`],
@@ -200,47 +269,35 @@ export function createMainMenuScreen(
           ['Dungeon', entry.summary.highestDungeonName],
         ];
         for (const [label, value] of pairs) {
-          const row = document.createElement('div');
-          row.className = 'save-slot-stat';
-          const dt = document.createElement('dt');
-          dt.textContent = label;
-          const dd = document.createElement('dd');
-          dd.textContent = value;
-          row.append(dt, dd);
+          const row = el('div', 'save-slot-stat');
+          row.append(el('dt', undefined, label), el('dd', undefined, value));
           stats.append(row);
         }
         body.append(stats);
 
         const dateStr = formatSavedDate(entry.summary.savedAt);
-        if (dateStr) {
-          const savedLabel = document.createElement('p');
-          savedLabel.className = 'save-slot-date';
-          savedLabel.textContent = `Salvo em ${dateStr}`;
-          body.append(savedLabel);
-        }
+        if (dateStr) body.append(el('p', 'save-slot-date', `Salvo em ${dateStr}`));
       }
 
       const actions = document.createElement('div');
       actions.className = 'save-slot-actions';
 
-      const playBtn = document.createElement('button');
+      const playBtn = el('button', playable ? 'restart-btn save-slot-play' : 'secondary-btn save-slot-play');
       playBtn.type = 'button';
-      playBtn.className = !entry.empty && !entry.error ? 'restart-btn' : 'secondary-btn';
       playBtn.dataset.action = 'play-slot';
       playBtn.dataset.slot = String(entry.slot);
-      playBtn.textContent = !entry.empty && !entry.error ? 'Continuar' : 'Novo jogo';
+      playBtn.textContent = playable ? 'Continuar' : 'Novo jogo';
       playBtn.addEventListener('click', () => startSlot(entry.slot));
       actions.append(playBtn);
 
       const tools = document.createElement('div');
       tools.className = 'save-slot-tools';
 
-      const exportBtn = document.createElement('button');
+      const exportBtn = el('button', 'secondary-btn save-slot-tool-btn', 'Exportar');
       exportBtn.type = 'button';
-      exportBtn.className = 'secondary-btn save-slot-tool-btn';
       exportBtn.dataset.action = 'export-slot';
       exportBtn.dataset.slot = String(entry.slot);
-      exportBtn.textContent = 'Exportar';
+      exportBtn.title = `Baixar o Slot ${entry.slot} em JSON`;
       exportBtn.disabled = entry.empty || Boolean(entry.error);
       exportBtn.addEventListener('click', () => {
         const json = exportSlotSaveJson(
@@ -294,24 +351,21 @@ export function createMainMenuScreen(
           });
       });
 
-      const importBtn = document.createElement('button');
+      const importBtn = el('button', 'secondary-btn save-slot-tool-btn', 'Importar');
       importBtn.type = 'button';
-      importBtn.className = 'secondary-btn save-slot-tool-btn';
       importBtn.dataset.action = 'import-slot';
       importBtn.dataset.slot = String(entry.slot);
-      importBtn.textContent = 'Importar';
+      importBtn.title = `Carregar um JSON no Slot ${entry.slot}`;
       importBtn.addEventListener('click', () => fileInput.click());
 
       tools.append(exportBtn, importBtn, fileInput);
 
       if (!entry.empty) {
         if (confirmDeleteSlot === entry.slot) {
-          const confirmBtn = document.createElement('button');
+          const confirmBtn = el('button', 'save-slot-tool-btn save-slot-danger-btn', 'Confirmar apagar?');
           confirmBtn.type = 'button';
-          confirmBtn.className = 'save-slot-tool-btn save-slot-danger-btn';
           confirmBtn.dataset.action = 'confirm-delete-slot';
           confirmBtn.dataset.slot = String(entry.slot);
-          confirmBtn.textContent = 'Confirmar apagar?';
           confirmBtn.addEventListener('click', () => {
             deleteSaveSlot(options.storage, entry.slot, options.saveConfig);
             confirmDeleteSlot = null;
@@ -319,11 +373,9 @@ export function createMainMenuScreen(
             redraw();
           });
 
-          const cancelBtn = document.createElement('button');
+          const cancelBtn = el('button', 'secondary-btn save-slot-tool-btn', 'Cancelar');
           cancelBtn.type = 'button';
-          cancelBtn.className = 'secondary-btn save-slot-tool-btn';
           cancelBtn.dataset.action = 'cancel-delete-slot';
-          cancelBtn.textContent = 'Cancelar';
           cancelBtn.addEventListener('click', () => {
             confirmDeleteSlot = null;
             redraw();
@@ -331,12 +383,11 @@ export function createMainMenuScreen(
 
           tools.append(confirmBtn, cancelBtn);
         } else {
-          const deleteBtn = document.createElement('button');
+          const deleteBtn = el('button', 'secondary-btn save-slot-tool-btn save-slot-delete-btn', 'Apagar');
           deleteBtn.type = 'button';
-          deleteBtn.className = 'secondary-btn save-slot-tool-btn save-slot-delete-btn';
           deleteBtn.dataset.action = 'delete-slot';
           deleteBtn.dataset.slot = String(entry.slot);
-          deleteBtn.textContent = 'Apagar';
+          deleteBtn.title = `Apagar o Slot ${entry.slot}`;
           deleteBtn.addEventListener('click', () => {
             confirmDeleteSlot = entry.slot;
             redraw();
@@ -362,7 +413,7 @@ export function createMainMenuScreen(
     // 1. Áudio
     const audioGroup = document.createElement('div');
     audioGroup.className = 'settings-group';
-    const audioHeading = document.createElement('h2');
+    const audioHeading = document.createElement('h3');
     audioHeading.textContent = 'Áudio';
     activeAudioControls = createAudioControls(options.audio);
     audioGroup.append(audioHeading, activeAudioControls.element);
@@ -370,7 +421,7 @@ export function createMainMenuScreen(
     // 2. Modo da Cidade e Loja
     const worldGroup = document.createElement('div');
     worldGroup.className = 'settings-group';
-    const worldHeading = document.createElement('h2');
+    const worldHeading = document.createElement('h3');
     worldHeading.textContent = 'Visão da Cidade e da Loja';
     const worldDesc = document.createElement('p');
     worldDesc.className = 'settings-desc';
@@ -407,7 +458,7 @@ export function createMainMenuScreen(
     // 3. Sensibilidade da câmera
     const sensGroup = document.createElement('div');
     sensGroup.className = 'settings-group';
-    const sensHeading = document.createElement('h2');
+    const sensHeading = document.createElement('h3');
     sensHeading.textContent = 'Sensibilidade da Câmera';
     const sensRow = document.createElement('div');
     sensRow.className = 'settings-slider-row';
@@ -438,7 +489,7 @@ export function createMainMenuScreen(
     // 4. Movimento reduzido
     const motionGroup = document.createElement('div');
     motionGroup.className = 'settings-group';
-    const motionHeading = document.createElement('h2');
+    const motionHeading = document.createElement('h3');
     motionHeading.textContent = 'Movimento Reduzido';
     const motionDesc = document.createElement('p');
     motionDesc.className = 'settings-desc';
@@ -479,7 +530,7 @@ export function createMainMenuScreen(
     panel.dataset.role = 'credits-panel';
     panel.setAttribute('aria-label', 'Créditos');
 
-    const title = document.createElement('h2');
+    const title = document.createElement('h3');
     title.textContent = 'Sobre Eólica';
 
     const list = document.createElement('dl');
@@ -520,109 +571,185 @@ export function createMainMenuScreen(
     return panel;
   }
 
-  function redraw(): void {
-    if (destroyed) return;
-    cleanupAudioControls();
 
-    const entries = listSaveSlots(options.storage, options.data, options.saveConfig);
-    const activeSlot = getActiveSaveSlot(options.storage, options.saveConfig);
-    const primarySlot = pickPrimarySlot(entries, activeSlot);
+  function renderEntry(
+    index: number,
+    label: string,
+    attrs: Record<string, string>,
+    handler: () => void,
+    meta?: string,
+    pressed?: boolean,
+  ): HTMLButtonElement {
+    const btn = el('button', 'menu-entry');
+    btn.type = 'button';
+    btn.style.setProperty('--i', String(index));
+    for (const [k, v] of Object.entries(attrs)) btn.dataset[k] = v;
+    if (pressed !== undefined) btn.setAttribute('aria-expanded', String(pressed));
+    btn.append(el('span', 'menu-entry-label', label));
+    if (meta) btn.append(el('span', 'menu-entry-meta', meta));
+    btn.addEventListener('click', handler);
+    return btn;
+  }
 
-    const shell = document.createElement('section');
-    shell.dataset.phase = 'main-menu';
-    shell.setAttribute('aria-label', 'Menu principal');
-
-    // Cabeçalho hero
-    const hero = document.createElement('header');
-    hero.className = 'menu-hero';
-
-    const title = document.createElement('h1');
-    title.className = 'menu-title';
-    title.textContent = 'Eólica';
-
-    const subtitle = document.createElement('p');
-    subtitle.className = 'menu-subtitle';
-    subtitle.textContent = 'Explore masmorras, lute com cartas e administre sua loja.';
-
-    const ctaWrap = document.createElement('div');
-    ctaWrap.className = 'menu-cta-wrap';
-
-    const ctaBtn = document.createElement('button');
-    ctaBtn.type = 'button';
-    ctaBtn.className = 'restart-btn menu-primary-cta';
-    if (primarySlot && primarySlot.summary) {
-      ctaBtn.dataset.action = 'continue-game';
-      ctaBtn.dataset.slot = String(primarySlot.slot);
-      ctaBtn.textContent = `Continuar — Slot ${primarySlot.slot}`;
-      ctaBtn.addEventListener('click', () => startSlot(primarySlot.slot));
-
-      const ctaMeta = document.createElement('p');
-      ctaMeta.className = 'menu-cta-meta';
-      ctaMeta.textContent = `${primarySlot.summary.gold} ouro · ${primarySlot.summary.highestDungeonName} · ${primarySlot.summary.deckSize} cartas`;
-      ctaWrap.append(ctaBtn, ctaMeta);
-    } else {
-      ctaBtn.dataset.action = 'quick-play';
-      ctaBtn.dataset.slot = '1';
-      ctaBtn.textContent = 'Jogar';
-      ctaBtn.addEventListener('click', () => startSlot(1));
-      ctaWrap.append(ctaBtn);
-    }
-
-    hero.append(title, subtitle, ctaWrap);
-
-    // Abas
-    const nav = document.createElement('nav');
-    nav.className = 'menu-tabs';
-    nav.setAttribute('aria-label', 'Seções do menu');
-
-    const tabs: Array<{ id: MainMenuTab; label: string }> = [
-      { id: 'saves', label: 'Jogar / Saves' },
-      { id: 'settings', label: 'Configurações' },
-      { id: 'credits', label: 'Créditos' },
-    ];
-    for (const tab of tabs) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'menu-tab-btn';
-      btn.dataset.tab = tab.id;
-      btn.setAttribute('aria-pressed', String(activeTab === tab.id));
-      btn.textContent = tab.label;
-      btn.addEventListener('click', () => {
-        if (activeTab === tab.id) return;
-        activeTab = tab.id;
-        confirmDeleteSlot = null;
-        redraw();
-      });
-      nav.append(btn);
-    }
-
+  function renderFeedback(): HTMLElement {
     const feedback = document.createElement('p');
     feedback.dataset.role = 'menu-feedback';
     feedback.dataset.kind = feedbackKind;
     feedback.setAttribute('aria-live', 'polite');
     feedback.hidden = feedbackMessage === '';
     feedback.textContent = feedbackMessage;
-
-    const body = document.createElement('div');
-    body.className = 'menu-body';
-    if (activeTab === 'saves') {
-      body.append(renderSavesPanel(entries, activeSlot));
-    } else if (activeTab === 'settings') {
-      body.append(renderSettingsPanel());
-    } else {
-      body.append(renderCreditsPanel());
-    }
-
-    shell.append(hero, nav, feedback, body);
-    root.replaceChildren(shell);
+    return feedback;
   }
+
+  function renderPanel(
+    tab: MainMenuTab,
+    entries: readonly SaveSlotEntry[],
+    activeSlot: SaveSlotId,
+  ): HTMLElement {
+    const board = el('aside', 'menu-panel');
+    board.dataset.panel = tab;
+    board.dataset.fresh = String(panelJustOpened);
+    board.setAttribute('role', 'dialog');
+    board.setAttribute('aria-label', PANEL_TITLES[tab]);
+
+    const sheet = el('div', 'menu-sheet');
+    const head = el('header', 'menu-sheet-head');
+    head.append(el('h2', 'menu-sheet-title', PANEL_TITLES[tab]));
+    const close = el('button', 'menu-panel-close', '×');
+    close.type = 'button';
+    close.dataset.action = 'close-panel';
+    close.setAttribute('aria-label', 'Fechar painel');
+    close.addEventListener('click', () => closePanel());
+    head.append(close);
+
+    const body = el('div', 'menu-sheet-body');
+    body.append(renderFeedback());
+    if (tab === 'saves') body.append(renderSavesPanel(entries, activeSlot));
+    else if (tab === 'settings') body.append(renderSettingsPanel());
+    else body.append(renderCreditsPanel());
+
+    sheet.append(head, body);
+    board.append(sheet);
+    return board;
+  }
+
+  function closePanel(): void {
+    if (openPanel === null) return;
+    const key = openPanel;
+    showPanel(null);
+    const trigger = ui.querySelector<HTMLElement>(`[data-action='open-panel'][data-panel='${key}']`);
+    trigger?.focus();
+  }
+
+  function redraw(): void {
+    if (destroyed) return;
+    cleanupAudioControls();
+    const previousFocus = focusKey(document.activeElement);
+
+    const entries = listSaveSlots(options.storage, options.data, options.saveConfig);
+    const activeSlot = getActiveSaveSlot(options.storage, options.saveConfig);
+    const primarySlot = pickPrimarySlot(entries, activeSlot);
+
+    ui.dataset.intro = String(firstRender);
+    ui.dataset.panelOpen = String(openPanel !== null);
+
+    const column = el('div', 'menu-column');
+    const hero = el('header', 'menu-hero');
+    hero.append(
+      el('h1', 'menu-title', 'Eólica'),
+      el('p', 'menu-subtitle', 'Explore masmorras, lute com cartas e administre sua loja.'),
+    );
+
+    const list = el('nav', 'menu-list');
+    list.setAttribute('aria-label', 'Menu principal');
+    let index = 0;
+    if (primarySlot && primarySlot.summary) {
+      const s = primarySlot.summary;
+      list.append(
+        renderEntry(
+          index++,
+          'Continuar',
+          { action: 'continue-game', slot: String(primarySlot.slot) },
+          () => startSlot(primarySlot.slot),
+          `Slot ${primarySlot.slot} · ${s.gold} ouro · ${s.highestDungeonName} · ${s.deckSize} cartas`,
+        ),
+      );
+    }
+    list.append(
+      renderEntry(index++, 'Novo jogo', { action: 'new-game' }, () => startNewGame()),
+    );
+    const panelEntries: Array<[MainMenuTab, string]> = [
+      ['saves', 'Carregar / Saves'],
+      ['settings', 'Configurações'],
+      ['credits', 'Créditos'],
+    ];
+    for (const [tab, label] of panelEntries) {
+      list.append(
+        renderEntry(
+          index++,
+          label,
+          { action: 'open-panel', panel: tab },
+          () => showPanel(openPanel === tab ? null : tab),
+          undefined,
+          openPanel === tab,
+        ),
+      );
+    }
+    column.append(hero, list);
+    if (openPanel === null) column.append(renderFeedback());
+
+    const footer = el('footer', 'menu-footer');
+    footer.textContent = 'Feito para a VibeJam · Seu progresso fica salvo neste navegador';
+
+    const children: HTMLElement[] = [column];
+    if (openPanel !== null) children.push(renderPanel(openPanel, entries, activeSlot));
+    children.push(footer);
+    ui.replaceChildren(...children);
+
+    panelJustOpened = false;
+    firstRender = false;
+
+    if (previousFocus) {
+      const target = Array.from(ui.querySelectorAll<HTMLElement>('button, input')).find(
+        (node) => focusKey(node) === previousFocus && !(node as HTMLButtonElement).disabled,
+      );
+      target?.focus();
+    }
+  }
+
+  function onKeyDown(event: KeyboardEvent): void {
+    if (destroyed) return;
+    if (event.key === 'Escape' && openPanel !== null) {
+      event.preventDefault();
+      closePanel();
+      return;
+    }
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    const entries = Array.from(ui.querySelectorAll<HTMLButtonElement>('.menu-entry'));
+    if (entries.length === 0) return;
+    const current = entries.indexOf(document.activeElement as HTMLButtonElement);
+    const inList = current >= 0;
+    if (!inList && document.activeElement !== document.body && document.activeElement !== null) {
+      return;
+    }
+    event.preventDefault();
+    const step = event.key === 'ArrowDown' ? 1 : -1;
+    const next = inList ? (current + step + entries.length) % entries.length : step === 1 ? 0 : entries.length - 1;
+    entries[next]?.focus();
+  }
+  document.addEventListener('keydown', onKeyDown);
 
   redraw();
 
   return {
     destroy(): void {
+      if (destroyed) return;
       destroyed = true;
+      document.removeEventListener('keydown', onKeyDown);
       cleanupAudioControls();
+      backdrop.destroy();
+      document.body.classList.remove(BODY_CLASS);
+      shell.remove();
     },
   };
 }
