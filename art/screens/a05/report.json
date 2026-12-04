@@ -1,0 +1,254 @@
+{
+  "errors": [],
+  "items": 20,
+  "views": [
+    {
+      "viewport": "desktop",
+      "fixture": "shop",
+      "overflow": false
+    },
+    {
+      "viewport": "desktop",
+      "fixture": "loot",
+      "overflow": false
+    },
+    {
+      "viewport": "phone",
+      "fixture": "shop",
+      "overflow": false
+    },
+    {
+      "viewport": "phone",
+      "fixture": "loot",
+      "overflow": false
+    }
+  ],
+  "budgets": [
+    {
+      "viewport": "desktop",
+      "batch": 0,
+      "ids": [
+        "pocao_menor",
+        "espada_flamejante_item",
+        "broquel_de_casca",
+        "coroa_do_rei_ossudo",
+        "coracao_da_mae_raiz",
+        "coracao_do_dragao",
+        "brasa_eterna",
+        "escama_rubra",
+        "lanca_incandescente"
+      ],
+      "fps": 82,
+      "calls": 40,
+      "triangles": 58744
+    },
+    {
+      "viewport": "desktop",
+      "batch": 1,
+      "ids": [
+        "vela_de_sebo",
+        "anel_de_cobre",
+        "amuleto_de_osso",
+        "escudo_rachado",
+        "adaga_de_osso",
+        "calice_da_cripta",
+        "elmo_do_cavaleiro",
+        "seiva_pegajosa",
+        "semente_ancestral"
+      ],
+      "fps": 38,
+      "calls": 40,
+      "triangles": 59024
+    },
+    {
+      "viewport": "desktop",
+      "batch": 2,
+      "ids": [
+        "espinho_real",
+        "cinza_vulcanica",
+        "brasa_eterna",
+        "brasa_eterna",
+        "brasa_eterna",
+        "brasa_eterna",
+        "brasa_eterna",
+        "brasa_eterna",
+        "brasa_eterna"
+      ],
+      "fps": 29,
+      "calls": 40,
+      "triangles": 58384
+    },
+    {
+      "viewport": "desktop",
+      "batch": 3,
+      "ids": [
+        "coroa_do_rei_ossudo",
+        "coroa_do_rei_ossudo",
+        "coroa_do_rei_ossudo",
+        "coroa_do_rei_ossudo",
+        "coroa_do_rei_ossudo",
+        "coroa_do_rei_ossudo",
+        "coroa_do_rei_ossudo",
+        "coroa_do_rei_ossudo",
+        "coroa_do_rei_ossudo"
+      ],
+      "fps": 26,
+      "calls": 40,
+      "triangles": 59912
+    },
+    {
+      "viewport": "phone",
+      "batch": 0,
+      "ids": [
+        "pocao_menor",
+        "espada_flamejante_item",
+        "broquel_de_casca",
+        "coroa_do_rei_ossudo",
+        "coracao_da_mae_raiz",
+        "coracao_do_dragao",
+        "brasa_eterna",
+        "escama_rubra",
+        "lanca_incandescente"
+      ],
+      "fps": 82,
+      "calls": 38,
+      "triangles": 55408
+    },
+    {
+      "viewport": "phone",
+      "batch": 1,
+      "ids": [
+        "vela_de_sebo",
+        "anel_de_cobre",
+        "amuleto_de_osso",
+        "escudo_rachado",
+        "adaga_de_osso",
+        "calice_da_cripta",
+        "elmo_do_cavaleiro",
+        "seiva_pegajosa",
+        "semente_ancestral"
+      ],
+      "fps": 38,
+      "calls": 38,
+      "triangles": 55688
+    },
+    {
+      "viewport": "phone",
+      "batch": 2,
+      "ids": [
+        "espinho_real",
+        "cinza_vulcanica",
+        "brasa_eterna",
+        "brasa_eterna",
+        "brasa_eterna",
+        "brasa_eterna",
+        "brasa_eterna",
+        "brasa_eterna",
+        "brasa_eterna"
+      ],
+      "fps": 28,
+      "calls": 38,
+      "triangles": 55048
+    },
+    {
+      "viewport": "phone",
+      "batch": 3,
+      "ids": [
+        "coroa_do_rei_ossudo",
+        "coroa_do_rei_ossudo",
+        "coroa_do_rei_ossudo",
+        "coroa_do_rei_ossudo",
+        "coroa_do_rei_ossudo",
+        "coroa_do_rei_ossudo",
+        "coroa_do_rei_ossudo",
+        "coroa_do_rei_ossudo",
+        "coroa_do_rei_ossudo"
+      ],
+      "fps": 24,
+      "calls": 38,
+      "triangles": 56576
+    }
+  ],
+  "models": [
+    {
+      "id": "pocao_menor",
+      "triangles": 192
+    },
+    {
+      "id": "vela_de_sebo",
+      "triangles": 156
+    },
+    {
+      "id": "anel_de_cobre",
+      "triangles": 140
+    },
+    {
+      "id": "amuleto_de_osso",
+      "triangles": 128
+    },
+    {
+      "id": "escudo_rachado",
+      "triangles": 76
+    },
+    {
+      "id": "adaga_de_osso",
+      "triangles": 116
+    },
+    {
+      "id": "calice_da_cripta",
+      "triangles": 228
+    },
+    {
+      "id": "elmo_do_cavaleiro",
+      "triangles": 128
+    },
+    {
+      "id": "espada_flamejante_item",
+      "triangles": 120
+    },
+    {
+      "id": "coroa_do_rei_ossudo",
+      "triangles": 240
+    },
+    {
+      "id": "seiva_pegajosa",
+      "triangles": 172
+    },
+    {
+      "id": "semente_ancestral",
+      "triangles": 128
+    },
+    {
+      "id": "broquel_de_casca",
+      "triangles": 100
+    },
+    {
+      "id": "espinho_real",
+      "triangles": 48
+    },
+    {
+      "id": "coracao_da_mae_raiz",
+      "triangles": 108
+    },
+    {
+      "id": "cinza_vulcanica",
+      "triangles": 192
+    },
+    {
+      "id": "escama_rubra",
+      "triangles": 40
+    },
+    {
+      "id": "brasa_eterna",
+      "triangles": 56
+    },
+    {
+      "id": "lanca_incandescente",
+      "triangles": 36
+    },
+    {
+      "id": "coracao_do_dragao",
+      "triangles": 100
+    }
+  ]
+}

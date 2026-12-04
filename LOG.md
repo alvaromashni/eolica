@@ -2,6 +2,12 @@
 
 Entradas mais recentes no topo. Modelo de entrada no `GEMINI.md`.
 
+## A05 — Arte v2 dos 20 itens em 2D e 3D · 2026-12-04
+**Feito:** Todos os itens da Cripta, Floresta e Covil têm SVG próprio na direção v2 e modelos procedurais próprios nas prateleiras. As telas reais de loja/loot/mochila mantêm os dados e ações, com raridade em português, selo de conjunto e selo de conversão em carta. Fundos lisos, brancos frios e silhuetas com poucos detalhes. A identidade das conversões é compartilhada com a A04.
+**Decisões:** Uma malha/um material por modelo, cores de `TOWN`, vidro opaco facetado e emissão discreta nos troféus/fogo. Sem novos arquivos de textura ou dependências. Cada modelo tem 36–240 triângulos; adaga curta/curva, lança comprida, escama rubra e corações/coroa têm silhuetas específicas. Os atributos `data-*` existentes e os controles de vender/equipar/expor foram preservados.
+**Validação:** `npm run typecheck`, `npm run test` (184 testes em 31 arquivos) e `npm run build` aprovados. Dois novos testes cobrem os 20 SVGs distintos e os 20 modelos distintos, custo por objeto e dimensões de prateleira. `node scripts/capture-a05.mjs` verifica badges/raridades/tokens, loja 2D, loot e vitrine preenchida em 1280×800 e 390×844. Pior caso da cena sem NPCs, nove coroas: 40 draw calls / 59.912 triângulos, dentro do teto de 50 / 60 mil. Troca de lotes cobre todos os 20 IDs. Relatório e capturas em `art/screens/a05/`.
+**Escopo:** Nenhuma edição em `src/engine/**`, `src/data/**` ou nos outros trabalhos locais. A06/A07 continuam responsáveis pelo polimento geral da interface e do mundo.
+
 ## A04 — Arte 2D das dungeons, inimigos e cartas v2 · 2026-12-04 · PR #32
 **Feito:** Cenários próprios para Floresta Viva e Covil do Dragão, selecionados pelo ID real da dungeon com fallback da Cripta. Nove sprites novos, com silhuetas próprias, olhos voltados à esquerda, respiração, sombras e halos nos elites/chefes. As 25 cartas de combate têm ilustrações próprias na direção v2; oito conversões preservam as identidades dos itens aprovados. Moldura com tipo/raridade preservados, faixas claras sem amarelado, fundo liso e lookup de arte normalizado para cartas melhoradas.
 **Decisões:** SVGs editáveis e cores pelos tokens existentes; nenhuma imagem gerada ou nova dependência. `dungeonSprites.ts` concentra os nove corpos, registrados em `sprites.ts`. No celular, chefes ficam abaixo do HUD e a fissura central mantém o Covil reconhecível no recorte vertical. Os 20 itens de loot e objetos 3D ficam na A05.

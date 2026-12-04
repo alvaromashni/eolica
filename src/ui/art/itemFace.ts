@@ -45,7 +45,9 @@ export function createItemFace(item: Item, opts: ItemFaceOptions = {}): HTMLElem
   face.tabIndex = 0;
   face.dataset.itemId = item.id;
   face.dataset.rarity = item.rarity;
-  face.setAttribute('aria-label', `${item.name}. ${item.description}`);
+  if (item.set) face.dataset.itemSet = item.set;
+  if (item.cardId) face.dataset.cardId = item.cardId;
+  face.setAttribute('aria-label', `${item.name}. Raridade: ${RARITY_LABEL[item.rarity]}. ${item.description}${item.set ? ' Peça de conjunto.' : ''}${item.cardId ? ' Pode virar carta.' : ''}`);
 
   const art = el('div', 'item-art');
   art.append(svgEl('0 0 100 100', itemArt(item.id), 'ink'));
@@ -58,18 +60,28 @@ export function createItemFace(item: Item, opts: ItemFaceOptions = {}): HTMLElem
 
   const details = el('div', 'item-details');
   details.append(rarity, name, description, value);
+  const badges = el('div', 'item-badges');
+  if (item.set) {
+    const set = el('span', 'item-set-seal', 'Conjunto');
+    set.dataset.role = 'item-set';
+    const label = item.set.replace(/_/g, ' ');
+    set.title = `Conjunto: ${label}`;
+    set.setAttribute('aria-label', `Peça do conjunto ${label}`);
+    badges.append(set);
+  }
+  if (item.cardId) {
+    const badge = el('span', 'item-card-seal item-conversion-badge', 'Vira carta');
+    badge.dataset.role = 'item-conversion';
+    badge.title = `Vira carta: ${item.cardId}`;
+    badges.append(badge);
+  }
+  if (badges.childElementCount > 0) details.append(badges);
   face.append(art, details);
 
   if (opts.price !== undefined) {
     const priceTag = el('div', 'item-price-tag');
     priceTag.append(el('span', 'item-price-string', `Preço atual: ${opts.price} ouro`), useEl('i-coin'));
     face.append(priceTag);
-  }
-
-  if (item.cardId) {
-    const seal = el('span', 'item-card-seal', 'Vira carta');
-    seal.title = `Vira carta: ${item.cardId}`;
-    face.append(seal);
   }
 
   return face;

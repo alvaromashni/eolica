@@ -11,11 +11,11 @@ Revisão solicitada: reduzir detalhes, hachuras e elementos por carta, remover o
 | [Floresta Viva](floresta-viva.png) | Seiva Pegajosa, Semente Ancestral, Broquel de Casca, Espinho Real, Coração da Mãe-Raiz |
 | [Covil do Dragão](covil-do-dragao.png) | Cinza Vulcânica, Escama Rubra, Brasa Eterna, Lança Incandescente, Coração do Dragão |
 
-Os nomes, raridades e preços seguem os dados atuais. A arte é conceitual: letras e números devem ser renderizados pela interface na implementação, e as proporções/molduras devem ser padronizadas. A geração ainda apresenta alguma variação de sombreamento entre pranchas; não se trata de sprites finais.
+Os nomes, raridades e preços seguem os dados atuais. Estes PNGs permanecem conceitos-fonte. A A05 implementa os 20 itens em SVG (`src/ui/art/itemArt.ts`) e nas prateleiras 3D (`src/ui/world/worldMerchandise.ts`), com silhuetas simplificadas e paleta do jogo. Letras, números e ações são renderizados pela interface, sem recortar o texto das pranchas. As conversões de itens compartilham a identidade visual com as cartas de combate da A04.
 
 Os prompts completos e o mapeamento por ID estão em [prompts.json](prompts.json). Nenhum arquivo de gameplay foi alterado.
 
 
-## Escopo e dependência de conteúdo
+## Histórico e implementação
 
-Este PR salva a direção visual aprovada. As cartas ainda não estão integradas à interface do jogo. Os 15 itens da Cripta e Floresta já existem na main; os cinco itens do Covil do Dragão estão no PR #26 (https://github.com/alvaromashni/eolica/pull/26). A prancha antecipa esse conteúdo sem alterar os dados de gameplay.
+As pranchas foram salvas como direção aprovada no PR #27; o conteúdo do Covil entrou pelo PR #26. A implementação visual da A05 cobre os 20 IDs, sem mudar dados ou regras de gameplay. As capturas da versão integrada estão em `art/screens/a05/`; o procedimento de revisão é `npm run build` e `node scripts/capture-a05.mjs`.
