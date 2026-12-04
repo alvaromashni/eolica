@@ -1,0 +1,44 @@
+{
+  "staff": [
+    {
+      "id": "balconista",
+      "name": "Balconista",
+      "description": "Vende automaticamente itens comuns e incomuns parados no estoque ao fim de cada run.",
+      "levels": [
+        {
+          "level": 1,
+          "cost": 120,
+          "maxItemsPerRun": 2,
+          "allowedRarities": ["common", "uncommon"],
+          "priceMultiplier": 0.75
+        },
+        {
+          "level": 2,
+          "cost": 220,
+          "maxItemsPerRun": 4,
+          "allowedRarities": ["common", "uncommon"],
+          "priceMultiplier": 0.85
+        }
+      ]
+    },
+    {
+      "id": "aprendiz",
+      "name": "Aprendiz",
+      "description": "Gera ouro passivo entre runs e pré-abastece a vitrine com os itens mais valiosos do estoque.",
+      "levels": [
+        {
+          "level": 1,
+          "cost": 100,
+          "passiveGoldPerRun": 20,
+          "autoStockShowcase": true
+        },
+        {
+          "level": 2,
+          "cost": 200,
+          "passiveGoldPerRun": 40,
+          "autoStockShowcase": true
+        }
+      ]
+    }
+  ]
+}

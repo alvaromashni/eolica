@@ -72,6 +72,21 @@ function validProfile(profile: unknown, data: SaveReferenceData): profile is Pro
     if (!isRecord(profile.upgradeLevels)) return false;
     if (!Object.values(profile.upgradeLevels).every((level) => isFiniteInteger(level, 0))) return false;
   }
+  if (profile.staffLevels !== undefined) {
+    if (!isRecord(profile.staffLevels)) return false;
+    const validStaff = data.staff
+      ? new Map(data.staff.staff.map((member) => [member.id, member]))
+      : null;
+    for (const [staffId, level] of Object.entries(profile.staffLevels)) {
+      if (!isFiniteInteger(level, 1)) return false;
+      if (validStaff) {
+        const member = validStaff.get(staffId);
+        if (!member) return false;
+        const maxLevel = member.levels.reduce((max, entry) => Math.max(max, entry.level), 0);
+        if (level > maxLevel) return false;
+      }
+    }
+  }
   if (profile.defeatedBosses !== undefined) {
     if (!isStringArray(profile.defeatedBosses)) return false;
     if (!profile.defeatedBosses.every((id) => data.dungeonsById.has(id))) return false;
@@ -105,6 +120,18 @@ function validCity(city: unknown, data: SaveReferenceData): city is CityState {
     if (!isStringArray(summary.soldItemIds) || !validItemIds(summary.soldItemIds, data)) return false;
     if (!isStringArray(summary.unlockedDungeonIds) || !summary.unlockedDungeonIds.every((id) => data.dungeonsById.has(id))) {
       return false;
+    }
+    if (summary.staffReport !== undefined) {
+      const report = summary.staffReport;
+      if (!isRecord(report)) return false;
+      if (!isStringArray(report.soldItemIds) || !validItemIds(report.soldItemIds, data)) return false;
+      if (
+        !isFiniteInteger(report.goldFromSales, 0) ||
+        !isFiniteInteger(report.passiveGold, 0) ||
+        !isFiniteInteger(report.totalGold, 0)
+      ) {
+        return false;
+      }
     }
   }
   if (city.lastShopResult !== null) {

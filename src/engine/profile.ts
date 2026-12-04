@@ -1,7 +1,8 @@
 import { equipItem, isEquippable } from './equip';
 import type { LootDecision, RunState } from './run';
 import type { ShopResult } from './shop';
-import type { Config, Dungeon, Item } from './types';
+import { applyStaffBetweenRuns } from './staff';
+import type { Config, Dungeon, Item, StaffBetweenRunsReport, StaffConfig } from './types';
 
 export interface ProfileState {
   deck: string[];
@@ -11,6 +12,7 @@ export interface ProfileState {
   showcaseSlots?: number;
   unlockedDungeons?: string[];
   upgradeLevels?: Record<string, number>;
+  staffLevels?: Record<string, number>;
   defeatedBosses?: string[];
   runsCompleted?: number;
   runsLost?: number;
@@ -25,6 +27,7 @@ export interface RunResultSummary {
   soldItemIds: string[];
   unlockedDungeonIds: string[];
   gameCompletedNow?: boolean;
+  staffReport?: StaffBetweenRunsReport;
 }
 
 export interface ApplyRunOutput {
@@ -87,6 +90,9 @@ export function cloneProfile(profile: ProfileState): ProfileState {
   if (profile.upgradeLevels !== undefined) {
     next.upgradeLevels = { ...profile.upgradeLevels };
   }
+  if (profile.staffLevels !== undefined) {
+    next.staffLevels = { ...profile.staffLevels };
+  }
   if (profile.defeatedBosses !== undefined) {
     next.defeatedBosses = [...profile.defeatedBosses];
   }
@@ -133,6 +139,7 @@ export function applyRunResult(
     itemsById: ReadonlyMap<string, Item>;
     dungeonsById?: ReadonlyMap<string, Dungeon>;
     config?: Config;
+    staff?: StaffConfig;
   },
 ): ApplyRunOutput {
   if (run.phase !== 'defeat' && run.phase !== 'victory') {
@@ -154,10 +161,18 @@ export function applyRunResult(
   }
 
   if (run.phase === 'defeat') {
-    const next = cloneProfile(profile);
+    let next = cloneProfile(profile);
     next.gold = profile.gold + run.gold;
     next.runsLost = (profile.runsLost ?? 0) + 1;
     next.lastAppliedRunKey = key;
+    let staffReport: StaffBetweenRunsReport | undefined;
+    if (data.staff) {
+      const staffResult = applyStaffBetweenRuns(next, data);
+      next = staffResult.profile;
+      if (staffResult.report.totalGold > 0 || staffResult.report.soldItemIds.length > 0) {
+        staffReport = staffResult.report;
+      }
+    }
     return {
       profile: next,
       summary: {
@@ -166,6 +181,7 @@ export function applyRunResult(
         equippedCardIds: [],
         soldItemIds: [],
         unlockedDungeonIds: [],
+        ...(staffReport ? { staffReport } : {}),
       },
     };
   }
@@ -174,8 +190,16 @@ export function applyRunResult(
     throw new Error('Cada item da mochila precisa de uma decisão de loot.');
   }
 
+  const staffBeforeNewLoot = data.staff ? applyStaffBetweenRuns(profile, data) : null;
+  const baseProfile = staffBeforeNewLoot ? staffBeforeNewLoot.profile : cloneProfile(profile);
+  const staffReport =
+    staffBeforeNewLoot &&
+    (staffBeforeNewLoot.report.totalGold > 0 || staffBeforeNewLoot.report.soldItemIds.length > 0)
+      ? staffBeforeNewLoot.report
+      : undefined;
+
   let nextDeck = [...run.deck];
-  const nextStock = [...profile.stock];
+  const nextStock = [...baseProfile.stock];
   const equippedCardIds: string[] = [];
   const soldItemIds: string[] = [];
 
@@ -213,9 +237,9 @@ export function applyRunResult(
     wasCompleted || (finalDungeonId !== undefined && run.dungeonId === finalDungeonId);
 
   const nextProfile: ProfileState = {
-    ...cloneProfile(profile),
+    ...baseProfile,
     deck: nextDeck,
-    gold: profile.gold + run.gold,
+    gold: baseProfile.gold + run.gold,
     stock: nextStock,
     defeatedBosses,
     runsCompleted: (profile.runsCompleted ?? 0) + 1,
@@ -241,6 +265,7 @@ export function applyRunResult(
       soldItemIds,
       unlockedDungeonIds,
       ...(completedNow ? { gameCompletedNow: true } : {}),
+      ...(staffReport ? { staffReport } : {}),
     },
   };
 }
