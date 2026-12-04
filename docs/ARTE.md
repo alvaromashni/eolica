@@ -136,9 +136,9 @@ Regras do traço:
 - Elite e chefe têm um halo roxo leve. Chefe é bem maior que os outros.
 - Partes que respiram ficam num `<g class="breathe">`; brilhos em `class="glow"`.
 
-Feitos: Mercador (jogador), Esqueleto, Rato Gigante, Cavaleiro Ossudo (elite), Rei Ossudo (chefe da Cripta).
+Feitos: Mercador (jogador), Esqueleto, Rato Gigante, Cavaleiro Ossudo (elite), Rei Ossudo (chefe da Cripta). A A04 adiciona Broto Venenoso, Casca-Dura, Espinheiro Bravo, Ent Guardião, Mãe-Raiz, Salamandra de Brasa, Guarda das Cinzas, Cavaleiro Dracônico e Dragão Ancião. Os nove novos corpos estão em `src/ui/art/dungeonSprites.ts`, registrados em `sprites.ts`.
 
-Cenários em `src/ui/art/scene.ts` (viewBox 1600×900, recortado para caber em qualquer tela). Feito: Cripta (arcos, colunas, tochas, chão de pedra). Floresta Viva e Covil do Dragão vêm depois, com a mesma estrutura.
+Cenários em `src/ui/art/scene.ts` (viewBox 1600×900, recortado para caber em qualquer tela): Cripta (arcos, colunas, tochas e pedra), Floresta Viva (copa fechada, troncos, raízes e esporos) e Covil do Dragão (basalto, arcos quebrados, fissuras e fumaça). `getDungeonScene(dungeonId)` seleciona o fundo do combate, com fallback para a Cripta. Detalhes essenciais permanecem no recorte central do celular.
 
 **Mapa** (`src/ui/map/render.ts`): uma folha de pergaminho com trilhas pontilhadas a tinta. Os nós são ícones desenhados em círculos de papel (`n-combat`, `n-elite`, `n-chest`, `n-event`, `n-campfire`, `n-boss` em `icons.ts`). O caminho já feito fica em tinta vermelha e cada nó vencido ganha um X vermelho. Os nós disponíveis têm halo de tocha pulsando. O chefe fica no topo, maior. Estados por `data-state`: `available`, `current`, `completed`, `locked`.
 
@@ -242,3 +242,5 @@ Tremidas e flashes respeitam `prefers-reduced-motion` (troque por fade curto).
 As [quatro pranchas de conceitos v2](../art/concept/items-v2/README.md) estabelecem a direção visual aprovada por Alvinho para os 20 itens. Mantêm o contorno preto grosso e levemente irregular, um objeto principal por carta, silhueta clara, fundo simples, poucos detalhes internos e áreas brancas neutras, sem amarelado. Evitar hachuras, textura envelhecida e adereços em excesso.
 
 As pranchas são referências visuais, geradas com ImageGen, e não substituem os SVGs atuais. Na implementação, renderizar nome, raridade e valor pela interface, usando os dados do jogo, e padronizar proporções e molduras. Os cinco itens do Covil do Dragão dependem do conteúdo do PR #26. Prompts e IDs estão em `art/concept/items-v2/prompts.json`.
+
+**A04 — combate (04/12/2026):** as 25 cartas de combate agora adotam a direção v2 em SVG: um elemento central, contorno de 4 unidades, cor chapada e uma sombra dura. Faixas em `--steel` mantêm brancos frios sem amarelado; janela lisa sem filtro de ruído. Ataque, defesa e habilidade continuam identificados pela moldura vermelha, azul e roxa. As oito conversões especificadas na A04 mantêm a identidade dos respectivos itens; IDs com `+` usam a mesma arte da base. Isso implementa as cartas de combate; a substituição da arte dos 20 itens de loot e seus objetos 3D pertence à A05.

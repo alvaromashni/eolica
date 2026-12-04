@@ -1,0 +1,91 @@
+{
+  "errors": [],
+  "cards": 25,
+  "newEnemies": 9,
+  "checks": [
+    {
+      "viewport": "desktop",
+      "dungeon": "cripta",
+      "scene": "correct",
+      "boss": "visible",
+      "hand": 5,
+      "overflow": false,
+      "hud": {
+        "x": 336.484375,
+        "y": 12.796875,
+        "width": 931.515625,
+        "height": 35.78125
+      }
+    },
+    {
+      "viewport": "desktop",
+      "dungeon": "floresta_viva",
+      "scene": "correct",
+      "boss": "visible",
+      "hand": 5,
+      "overflow": false,
+      "hud": {
+        "x": 336.484375,
+        "y": 12.796875,
+        "width": 931.515625,
+        "height": 35.78125
+      }
+    },
+    {
+      "viewport": "desktop",
+      "dungeon": "covil_do_dragao",
+      "scene": "correct",
+      "boss": "visible",
+      "hand": 5,
+      "overflow": false,
+      "hud": {
+        "x": 336.484375,
+        "y": 12.796875,
+        "width": 931.515625,
+        "height": 35.78125
+      }
+    },
+    {
+      "viewport": "phone",
+      "dungeon": "cripta",
+      "scene": "correct",
+      "boss": "visible",
+      "hand": 5,
+      "overflow": false,
+      "hud": {
+        "x": 0,
+        "y": 12.796875,
+        "width": 378,
+        "height": 113.75
+      }
+    },
+    {
+      "viewport": "phone",
+      "dungeon": "floresta_viva",
+      "scene": "correct",
+      "boss": "visible",
+      "hand": 5,
+      "overflow": false,
+      "hud": {
+        "x": 0,
+        "y": 12.796875,
+        "width": 378,
+        "height": 113.75
+      }
+    },
+    {
+      "viewport": "phone",
+      "dungeon": "covil_do_dragao",
+      "scene": "correct",
+      "boss": "visible",
+      "hand": 5,
+      "overflow": false,
+      "hud": {
+        "x": 0,
+        "y": 12.796875,
+        "width": 378,
+        "height": 113.75
+      }
+    }
+  ]
+}
