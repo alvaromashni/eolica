@@ -37,11 +37,23 @@ O enquadramento individual move a câmera, mantendo a escala do objeto.
 - Cada corpo usa uma malha/material com a paleta gravada em `COLOR_0` e normais
   facetadas. O mago usa uma segunda malha para o bastão. Preservar vertex colors
   ao importar em outra ferramenta.
-- As sete figuras totalizam aproximadamente 10,4 mil triângulos. Os GLBs dos
+- As sete figuras totalizam aproximadamente 10,9 mil triângulos. Os GLBs dos
   personagens somados ficam abaixo de 1 MB.
 - [Fonte Blender editável](../../../art/models/characters-v4/personagens.blend):
   partes nomeadas, materiais de cor, unidades métricas, formação comparativa,
   câmera e iluminação. Não contém armature nem ações de animação.
+
+## Polimento das silhuetas
+
+Os perfis `SILHOUETTES` do gerador ajustam proporção de cabeça/tronco, largura e
+profundidade por personagem, com o topo da cabeça ancorado na altura corporal.
+O colecionador tem casaco e barriga mais largos; os rostos usam planos de bochecha
+e mandíbula menores para suavizar o contorno sem perder a linguagem low poly.
+As mangas seguem seções perpendiculares ao braço, com fechamento do ombro voltado
+ao torso. Nariz, bigode e gola do colecionador foram redesenhados em geometria.
+O capuz da aventureira tem abertura frontal em V, e o rabo de cavalo usa um
+contorno curvo e afunilado ligado à faixa do cabelo.
+As alturas da tabela e o pivô do bastão continuam os mesmos.
 
 ## Revisão e reprodução
 

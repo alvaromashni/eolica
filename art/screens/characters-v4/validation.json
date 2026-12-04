@@ -5,49 +5,56 @@
       "id": "mago",
       "overallHeight": 2.2300000190734863,
       "bodyHeight": 1.8,
-      "triangles": 1570,
+      "width": 1.2741080671548843,
+      "triangles": 1630,
       "meshes": 2
     },
     {
       "id": "nobre",
       "overallHeight": 2.1162221431732178,
       "bodyHeight": 1.78,
-      "triangles": 1512,
+      "width": 1.045128583908081,
+      "triangles": 1596,
       "meshes": 1
     },
     {
       "id": "aventureira",
-      "overallHeight": 1.8106666803359985,
+      "overallHeight": 1.810666561126709,
       "bodyHeight": 1.68,
-      "triangles": 1612,
+      "width": 0.9538759589195251,
+      "triangles": 1744,
       "meshes": 1
     },
     {
       "id": "colecionador",
       "overallHeight": 1.7766666412353516,
       "bodyHeight": 1.56,
-      "triangles": 2048,
+      "width": 1.0586763620376587,
+      "triangles": 2146,
       "meshes": 1
     },
     {
       "id": "elfo",
-      "overallHeight": 1.9839999675750732,
+      "overallHeight": 1.9839998483657837,
       "bodyHeight": 1.92,
-      "triangles": 1196,
+      "width": 1.061977505683899,
+      "triangles": 1256,
       "meshes": 1
     },
     {
       "id": "goblin",
       "overallHeight": 1.1141666173934937,
       "bodyHeight": 1.05,
-      "triangles": 1180,
+      "width": 0.6833774447441101,
+      "triangles": 1240,
       "meshes": 1
     },
     {
       "id": "orc",
       "overallHeight": 2.462777853012085,
       "bodyHeight": 2.2,
-      "triangles": 1240,
+      "width": 1.6353763341903687,
+      "triangles": 1300,
       "meshes": 1
     }
   ]

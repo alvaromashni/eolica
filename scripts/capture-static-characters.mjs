@@ -49,6 +49,8 @@ try {
       if (asset.animations.length) throw new Error(`${entry.id}: unexpected animation`);
       const bounds = new Box3().setFromObject(asset.scene);
       if (Math.abs(bounds.min.y) > .0001 || Math.abs(bounds.max.y - entry.overallHeight) > .001) throw new Error(`${entry.id}: invalid metric scale/floor`);
+      const width = bounds.max.x - bounds.min.x;
+      if (width > entry.bodyHeight * .95) throw new Error(`${entry.id}: silhouette is unexpectedly wider than its approved proportions`);
       let triangles = 0, meshes = 0;
       asset.scene.traverse(node => {
         if (!node.isMesh) return;
@@ -59,7 +61,7 @@ try {
         triangles += node.geometry.index.count / 3; meshes++;
       });
       if (triangles !== entry.triangles || triangles > 5000 || meshes !== (entry.id === 'mago' ? 2 : 1)) throw new Error(`${entry.id}: invalid topology/part budget`);
-      results.push({ id: entry.id, overallHeight: bounds.max.y, bodyHeight: entry.bodyHeight, triangles, meshes });
+      results.push({ id: entry.id, overallHeight: bounds.max.y, bodyHeight: entry.bodyHeight, width, triangles, meshes });
     }
     const staff = await new GLTFLoader().loadAsync('/models/characters-v4/bastao_mago.glb');
     const staffBounds = new Box3().setFromObject(staff.scene);
