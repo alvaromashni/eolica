@@ -2939,3 +2939,433 @@ h1, h2, h3 {
     transform: translate(-50%, -50%);
   }
 }
+
+/* ---------------- U01 — CARTAS VISUAIS EM MENUS (CIDADE E FOGUEIRA) ---------------- */
+[data-phase='city'] {
+  width: min(62rem, calc(100vw - 1.5rem));
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.encounter-panel[data-phase='campfire'] {
+  width: min(56rem, calc(100vw - 1.5rem));
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+[data-phase='city'] .run-summary-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+}
+[data-phase='city'] .run-summary-header h2 {
+  margin: 0;
+}
+[data-phase='city'] .run-summary-dismiss {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.88rem;
+  background: var(--stone-near);
+  color: var(--paper);
+  box-shadow: 0.12em 0.16em 0 var(--ink), inset 0 -0.18em 0 var(--stone-mid);
+}
+[data-phase='city'] .run-summary-dismiss:hover:not(:disabled) {
+  background: var(--floor-l);
+}
+[data-phase='city'] .run-summary-dismiss:focus-visible {
+  outline: 3px solid var(--torch);
+  outline-offset: 2px;
+}
+
+[data-phase='city'] [data-role='city-feedback'] {
+  margin: 0.65rem 0;
+  padding: 0.55rem 0.85rem;
+  background: color-mix(in srgb, var(--cloak) 20%, var(--paper));
+  border: 2px solid var(--ink);
+  border-left: 6px solid var(--cloak-d);
+  border-radius: 6px;
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 0.95rem;
+}
+[data-phase='city'] [data-role='city-feedback'][hidden] {
+  display: none;
+}
+
+[data-phase='city'] .city-section-lead,
+[data-phase='city'] .menu-card-empty {
+  margin: 0.25rem 0 0.65rem;
+  color: var(--wood-d);
+  font-weight: 600;
+  font-size: 0.96rem;
+}
+
+[data-phase='city'] .mage-remove-section {
+  margin-top: 1.25rem;
+  padding-top: 0.95rem;
+  border-top: 2px dashed var(--wood-d);
+}
+
+[data-phase='city'] .deck-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0.5rem 0 0.85rem;
+}
+[data-phase='city'] .deck-filter-btn {
+  min-height: 44px;
+  padding: 0.35rem 0.8rem;
+  font-family: var(--font-caps);
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  background: var(--paper-d);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  box-shadow: 2px 2px 0 var(--ink);
+  text-shadow: none;
+  transition: transform 110ms ease-out, background-color 110ms ease-out;
+}
+[data-phase='city'] .deck-filter-btn:hover:not(:disabled) {
+  background: var(--paper);
+  transform: translateY(-1px);
+}
+[data-phase='city'] .deck-filter-btn[aria-pressed='true'] {
+  background: var(--wood-d);
+  color: var(--gold);
+  box-shadow: inset 0 0 0 2px var(--gold), 2px 2px 0 var(--ink);
+}
+[data-phase='city'] .deck-filter-btn:focus-visible {
+  outline: 3px solid var(--torch);
+  outline-offset: 2px;
+}
+
+[data-phase='city'] [data-building] ul.menu-card-grid,
+[data-role='campfire-upgrade-list'].menu-card-grid {
+  list-style: none;
+  margin: 0.65rem 0;
+  padding: 0.2rem 0.1rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(13.25rem, 100%), 1fr));
+  gap: 0.95rem;
+  align-items: stretch;
+}
+[data-role='campfire-upgrade-list'].menu-card-grid {
+  max-height: none;
+  overflow: visible;
+}
+
+[data-phase='city'] [data-building] li.menu-card-slot,
+[data-role='campfire-upgrade-list'] li.menu-card-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  transition: transform 120ms ease-out;
+}
+[data-phase='city'] [data-menu='blacksmith-upgrade'] li.menu-card-slot[data-upgraded='true'] {
+  background: transparent;
+  border-left: none;
+}
+
+.menu-card-body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.menu-card {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 0;
+  padding: 0.55rem;
+  color: var(--ink);
+  background: var(--atk);
+  border: 3px solid var(--ink);
+  border-radius: 10px 13px 10px 12px;
+  box-shadow: 3px 4px 0 var(--ink), inset 0 0 0 3px var(--atk-d);
+  text-align: left;
+}
+.menu-card.t-def {
+  background: var(--def);
+  box-shadow: 3px 4px 0 var(--ink), inset 0 0 0 3px var(--def-d);
+}
+.menu-card.t-skl {
+  background: var(--skl);
+  box-shadow: 3px 4px 0 var(--ink), inset 0 0 0 3px var(--skl-d);
+}
+.menu-card-slot .menu-card {
+  border-bottom: none;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  box-shadow: 3px 0 0 var(--ink), inset 0 3px 0 var(--atk-d), inset 3px 0 0 var(--atk-d), inset -3px 0 0 var(--atk-d);
+}
+.menu-card-slot .menu-card.t-def {
+  box-shadow: 3px 0 0 var(--ink), inset 0 3px 0 var(--def-d), inset 3px 0 0 var(--def-d), inset -3px 0 0 var(--def-d);
+}
+.menu-card-slot .menu-card.t-skl {
+  box-shadow: 3px 0 0 var(--ink), inset 0 3px 0 var(--skl-d), inset 3px 0 0 var(--skl-d), inset -3px 0 0 var(--skl-d);
+}
+
+.menu-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.45rem;
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 6px;
+  min-width: 0;
+}
+.menu-card-cost {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--flame-core);
+  color: var(--ink);
+  border: 2px solid var(--torch);
+  font-family: var(--font-body);
+  font-weight: 800;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+.menu-card-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.12rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--paper);
+  overflow-wrap: anywhere;
+}
+.menu-card[data-upgraded='true'] .menu-card-title {
+  color: var(--gold);
+}
+.menu-card-count {
+  flex: none;
+  padding: 0.12rem 0.4rem;
+  border-radius: 999px;
+  background: var(--gold);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  font-family: var(--font-body);
+  font-weight: 800;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.menu-card-art {
+  position: relative;
+  aspect-ratio: 100 / 70;
+  display: grid;
+  place-items: center;
+  padding: 0.25rem;
+  background: var(--steel);
+  border: 2.5px solid var(--ink);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.menu-card.t-atk .menu-card-art {
+  background: color-mix(in srgb, var(--steel) 88%, var(--atk));
+}
+.menu-card.t-def .menu-card-art {
+  background: color-mix(in srgb, var(--steel) 88%, var(--def));
+}
+.menu-card.t-skl .menu-card-art {
+  background: color-mix(in srgb, var(--steel) 88%, var(--skl));
+}
+.menu-card-art svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.menu-card-type {
+  position: absolute;
+  left: 50%;
+  bottom: 0.28rem;
+  transform: translateX(-50%);
+  padding: 0.14rem 0.5rem;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  border: 1.5px solid var(--paper);
+  font-family: var(--font-caps);
+  font-weight: 700;
+  font-size: 0.68rem;
+  line-height: 1;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.menu-card-desc {
+  flex: 1 1 auto;
+  margin: 0;
+  padding: 0.45rem 0.55rem;
+  background: var(--paper);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+.menu-card-desc b {
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.menu-card-upgrade {
+  padding: 0.4rem 0.55rem;
+  background: color-mix(in srgb, var(--cloak) 24%, var(--paper));
+  border: 2px solid var(--ink);
+  border-left: 5px solid var(--cloak-d);
+  border-radius: 6px;
+  color: var(--ink);
+}
+.menu-card-upgrade-label {
+  display: block;
+  margin-bottom: 0.2rem;
+  font-family: var(--font-caps);
+  font-weight: 700;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--cloak-d);
+}
+[data-phase='city'] [data-building] ul.menu-card-upgrade-diffs,
+ul.menu-card-upgrade-diffs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+}
+[data-phase='city'] [data-building] ul.menu-card-upgrade-diffs li,
+ul.menu-card-upgrade-diffs li {
+  display: inline-block;
+  margin: 0;
+  padding: 0.08rem 0.38rem;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1.5px solid var(--cloak-d);
+  border-radius: 4px;
+  box-shadow: none;
+  font-size: 0.82rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.menu-card-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.5rem 0.55rem 0.55rem;
+  background: var(--paper-d);
+  border: 3px solid var(--ink);
+  border-top: 2px solid var(--ink);
+  border-radius: 0 0 10px 10px;
+  box-shadow: 3px 4px 0 var(--ink);
+}
+.menu-card-footer button {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.45rem 0.65rem;
+  font-size: 0.9rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.menu-card-footer button:focus-visible {
+  outline: 3px solid var(--torch);
+  outline-offset: 2px;
+}
+.menu-card-reason {
+  display: block;
+  text-align: center;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--atk-d);
+  line-height: 1.2;
+}
+
+[data-phase='city'] .menu-card-upgraded-section {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 2px dashed var(--wood-d);
+}
+[data-phase='city'] .menu-card-upgraded-section > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.6rem;
+  cursor: pointer;
+  font-weight: 800;
+  color: var(--wood-d);
+  background: color-mix(in srgb, var(--paper-d) 45%, var(--paper));
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+}
+[data-phase='city'] .menu-card-upgraded-section > summary:focus-visible {
+  outline: 3px solid var(--torch);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  [data-phase='city'],
+  .encounter-panel[data-phase='campfire'] {
+    width: calc(100vw - 1rem);
+  }
+  [data-phase='city'] [data-building] ul.menu-card-grid,
+  [data-role='campfire-upgrade-list'].menu-card-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(10.25rem, 100%), 1fr));
+    gap: 0.65rem;
+  }
+  .menu-card {
+    padding: 0.45rem;
+    gap: 0.35rem;
+  }
+  .menu-card-title {
+    font-size: 1rem;
+  }
+  .menu-card-desc {
+    font-size: 0.84rem;
+    padding: 0.38rem 0.45rem;
+  }
+  .menu-card-footer {
+    padding: 0.45rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-phase='city'] .deck-filter-btn,
+  [data-phase='city'] [data-building] li.menu-card-slot,
+  [data-role='campfire-upgrade-list'] li.menu-card-slot {
+    transition: none;
+  }
+  [data-phase='city'] .deck-filter-btn:hover:not(:disabled) {
+    transform: none;
+  }
+}
