@@ -2,6 +2,8 @@
 // Regras: contorno var(--ink), cor chapada, uma sombra dura à direita, inimigos olham para a esquerda.
 // Para um inimigo novo: adicione uma entrada em ENEMY_SPRITES com o mesmo id do enemies.json.
 
+import { DUNGEON_SPRITES } from './dungeonSprites';
+
 export interface Sprite {
   viewBox: string;
   /** Largura no palco, em em (1em = 1.25% da largura do palco). */
@@ -170,6 +172,7 @@ const FALLBACK: Sprite = {
 };
 
 const ENEMY_SPRITES: Record<string, Sprite> = {
+  ...DUNGEON_SPRITES,
   esqueleto: ESQUELETO,
   rato_gigante: RATO_GIGANTE,
   cavaleiro_ossudo: CAVALEIRO_OSSUDO,

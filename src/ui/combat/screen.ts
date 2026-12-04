@@ -21,6 +21,7 @@ export interface CombatScreenHandle {
 
 export interface CombatScreenOptions {
   dungeonName?: string;
+  dungeonId?: string;
   initialCombat?: {
     state: CombatState;
     events: CombatEvent[];
@@ -225,6 +226,7 @@ export function createCombatScreen(
         errorMessage,
         finishButtonLabel: options?.onFinish ? 'Continuar' : 'Jogar novamente',
         dungeonName: options?.dungeonName,
+        dungeonId: options?.dungeonId,
       },
       {
         onSelectEnemy: handleSelectEnemy,

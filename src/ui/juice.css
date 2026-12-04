@@ -37,7 +37,7 @@
   box-shadow: 0 0 0 2px var(--gold), .3em .35em 0 var(--ink);
 }
 .card-face[data-upgraded="true"] .card-name {
-  background: color-mix(in srgb, var(--gold) 25%, var(--paper));
+  background: var(--steel);
   box-shadow: inset 0 -2px 0 var(--gold);
 }
 

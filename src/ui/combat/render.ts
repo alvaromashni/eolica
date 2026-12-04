@@ -7,7 +7,7 @@ import type { CombatState, StatusMap } from '../../engine/combat';
 import type { Card, GameData, StatusKind } from '../../engine/types';
 import { cardArt } from '../art/cardArt';
 import { ensureArtDefs, intentIcon, STATUS_ICON } from '../art/icons';
-import { CRYPT_SCENE, LANTERN } from '../art/scene';
+import { getDungeonScene, LANTERN } from '../art/scene';
 import { enemySprite, PLAYER_SPRITE } from '../art/sprites';
 import type { Sprite } from '../art/sprites';
 import { svgEl, useEl } from '../art/svg';
@@ -22,6 +22,7 @@ export interface CombatViewModel {
   errorMessage: string | null;
   finishButtonLabel?: string;
   dungeonName?: string;
+  dungeonId?: string;
 }
 
 export interface CombatRenderHandlers {
@@ -139,7 +140,8 @@ export function renderCombatScreen(
   const isOngoing = state.outcome === 'ongoing';
 
   const container = el('div', 'combat-screen');
-  container.append(svgEl('0 0 1600 900', CRYPT_SCENE, 'scene'));
+  container.dataset.dungeonId = vm.dungeonId ?? 'cripta';
+  container.append(svgEl('0 0 1600 900', getDungeonScene(vm.dungeonId ?? 'cripta'), 'scene'));
   container.querySelector('svg.scene')?.setAttribute('preserveAspectRatio', 'xMidYMid slice');
 
   // Topo: etiquetas de papel

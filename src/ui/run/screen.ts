@@ -1132,6 +1132,7 @@ export function createRunScreen(
     } else if (state.phase === 'combat' && state.pending?.kind === 'combat') {
       activeCombatHandle = createCombatScreen(content, gameData, state.seed, {
         dungeonName: getDungeonName(),
+        dungeonId: state.dungeonId,
         initialCombat: {
           state: state.pending.combat,
           events: state.pending.initialEvents,

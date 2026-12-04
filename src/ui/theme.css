@@ -337,7 +337,7 @@ h1, h2, h3 {
 }
 .enemy-card.tier-elite .sprite,
 .enemy-card.tier-boss .sprite {
-  filter: url(#rough) drop-shadow(0 0 0.8em #9a5fd655);
+  filter: url(#rough) drop-shadow(0 0 0.8em color-mix(in srgb, var(--skl) 22%, transparent));
 }
 
 /* Lanterna de energia */
@@ -507,7 +507,7 @@ h1, h2, h3 {
   color: var(--ink);
   border: 0.24em solid var(--ink);
   border-radius: 0.8em 0.65em 0.9em 0.7em;
-  box-shadow: 0.25em 0.35em 0 #000a;
+  box-shadow: 0.25em 0.35em 0 var(--ink);
   font-family: var(--font-body);
 }
 .card-face::before {
@@ -560,7 +560,7 @@ h1, h2, h3 {
 }
 .card-face .card-name {
   position: relative;
-  background: var(--paper);
+  background: var(--steel);
   border: 0.18em solid var(--ink);
   border-radius: 0.4em 0.55em 0.45em 0.5em;
   padding: 0.1em 0.3em 0.15em 1.7em;
@@ -595,7 +595,7 @@ h1, h2, h3 {
   position: relative;
   border: 0.18em solid var(--ink);
   border-radius: 0.35em;
-  background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--t) 55%, #fff) 0, var(--td) 75%);
+  background: color-mix(in srgb, var(--town-agua) 65%, var(--stone-mid));
   overflow: hidden;
   min-height: 0;
 }
@@ -604,6 +604,7 @@ h1, h2, h3 {
   inset: 0;
   width: 100%;
   height: 100%;
+  filter: none;
 }
 .card-face .card-type {
   justify-self: center;
@@ -613,7 +614,7 @@ h1, h2, h3 {
   padding: 0 0.7em;
   border-radius: 1em;
   background: var(--ink);
-  color: var(--paper);
+  color: var(--steel);
   font-family: var(--font-caps);
   font-weight: 700;
   font-size: 0.66em;
@@ -623,7 +624,7 @@ h1, h2, h3 {
   display: grid;
   place-items: center;
   min-height: 3.3em;
-  background: var(--paper);
+  background: var(--steel);
   border: 0.18em solid var(--ink);
   border-radius: 0.35em;
   padding: 0.25em 0.3em;
@@ -782,6 +783,11 @@ h1, h2, h3 {
     left: 2%;
     right: 2%;
     bottom: 55%;
+  }
+  /* Large A04 bosses keep their intent clear of the wrapped HUD on phones. */
+  .combat-screen[data-dungeon-id='floresta_viva'] .enemies-section:has(.tier-boss),
+  .combat-screen[data-dungeon-id='covil_do_dragao'] .enemies-section:has(.tier-boss) {
+    bottom: 49%;
   }
   .player-panel {
     left: 5%;

@@ -2,6 +2,12 @@
 
 Entradas mais recentes no topo. Modelo de entrada no `GEMINI.md`.
 
+## A04 — Arte 2D das dungeons, inimigos e cartas v2 · 2026-12-04
+**Feito:** Cenários próprios para Floresta Viva e Covil do Dragão, selecionados pelo ID real da dungeon com fallback da Cripta. Nove sprites novos, com silhuetas próprias, olhos voltados à esquerda, respiração, sombras e halos nos elites/chefes. As 25 cartas de combate têm ilustrações próprias na direção v2; oito conversões preservam as identidades dos itens aprovados. Moldura com tipo/raridade preservados, faixas claras sem amarelado, fundo liso e lookup de arte normalizado para cartas melhoradas.
+**Decisões:** SVGs editáveis e cores pelos tokens existentes; nenhuma imagem gerada ou nova dependência. `dungeonSprites.ts` concentra os nove corpos, registrados em `sprites.ts`. No celular, chefes ficam abaixo do HUD e a fissura central mantém o Covil reconhecível no recorte vertical. Os 20 itens de loot e objetos 3D ficam na A05.
+**Validação:** `npm run typecheck`, `npm run test` (175 testes em 28 arquivos) e `npm run build`. Quatro testes de regressão cobrem artes distintas nas 25 cartas, IDs melhorados, os nove inimigos e a seleção de cenários. `node scripts/capture-a04.mjs` confere os tokens de cor e o combate real no preview de produção, com chefes/5 cartas visíveis e sem overflow em 1280×800 e 390×844; galerias usam as faces reais do baralho. Capturas e relatório em `art/screens/a04/`.
+**Escopo:** Nenhuma alteração em `src/engine/**`, `src/data/**` ou nas outras tarefas locais. Lógica da T16 e polimento geral da A06/A07 preservados.
+
 ## T14 — Juice visual · 2026-12-04
 **Feito:** Concluída a base de apresentação que havia sido preservada na T15: cartas com hover de 120 ms e voo de 250 ms, faíscas por tipo, números de dano/bloqueio/status, flash e tremidas, purificação, queda de inimigos e moedas na vitória/vendas. Título real da dungeon e destaque de cartas melhoradas. Painéis de cidade/loja 3D em papel/tinta, reação de cliente e resumo final dourado. Fade nas trocas de fase e avanço visual da câmera com fade de 900 ms ao sair pelo portão 3D.
 **Decisões:** Animações via Web Animations API, usando apenas tokens da paleta. `juice.ts` limita a 64 efeitos por controlador, substitui animações repetidas no mesmo elemento e cancela timers/nós ao destruir a tela. Movimento reduzido troca voos, tremidas e flashes por opacidade curta. Nenhuma regra ou dado do motor foi alterado. O início da dungeon revalida o estado após o fade para preservar alterações feitas durante a transição.
