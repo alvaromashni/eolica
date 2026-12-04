@@ -1,6 +1,12 @@
 /** Presentation only: effects live outside redraws and never intercept input. */
 export function prefersReducedMotion(): boolean {
-  return typeof window.matchMedia === 'function'
+  if (typeof document !== 'undefined') {
+    const override = document.documentElement?.dataset?.reducedMotion;
+    if (override === 'true') return true;
+    if (override === 'false') return false;
+  }
+  return typeof window !== 'undefined'
+    && typeof window.matchMedia === 'function'
     && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 

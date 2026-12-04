@@ -44,6 +44,7 @@ import { createTouchInput } from '../controls/touch';
 import type { ShopScreenHandle } from '../shop/screen';
 import { createCameraFeel } from './cameraFeel';
 import type { NpcHandle, WorldScene } from './scene';
+import { clampLookSensitivity, scaleControlsSensitivity } from '../settings';
 
 export interface Shop3dScreenData extends ShopData {
   controlsConfig: ControlsConfig;
@@ -62,11 +63,14 @@ export interface Shop3dScreenOptions {
   ) => InputSource;
   autoStartLoop?: boolean;
   audio?: AudioController;
+  lookSensitivity?: number;
+  isPaused?: () => boolean;
 }
 
 export interface Shop3dScreenHandle extends ShopScreenHandle {
   ready: Promise<void>;
   stepFrame(dt: number): void;
+  setLookSensitivity?(multiplier: number): void;
   getState(): {
     fp: FpState;
     shop3d: Shop3dState;
@@ -326,11 +330,16 @@ export function createShop3dScreen(
   );
   root.replaceChildren(shell);
 
+  const effectiveControls: ControlsConfig = scaleControlsSensitivity(
+    controlsConfig,
+    options.lookSensitivity ?? 1,
+  );
+
   const input: InputSource = options.inputFactory
-    ? options.inputFactory(canvas, shell, controlsConfig)
+    ? options.inputFactory(canvas, shell, effectiveControls)
     : createCombinedInput([
-        createKeyboardMouseInput(canvas, controlsConfig),
-        createTouchInput(shell, controlsConfig),
+        createKeyboardMouseInput(canvas, effectiveControls),
+        createTouchInput(shell, effectiveControls),
       ]);
 
   function notifyChange(): void {
@@ -901,7 +910,7 @@ export function createShop3dScreen(
 
   function stepFrame(dt: number): void {
     if (destroyed) return;
-    if (activePanel !== null) {
+    if (activePanel !== null || options.isPaused?.()) {
       input.read();
       return;
     }
@@ -1069,6 +1078,13 @@ export function createShop3dScreen(
   return {
     ready,
     stepFrame,
+    setLookSensitivity(multiplier: number): void {
+      const mult = clampLookSensitivity(multiplier);
+      effectiveControls.mouseSensitivityYaw = controlsConfig.mouseSensitivityYaw * mult;
+      effectiveControls.mouseSensitivityPitch = controlsConfig.mouseSensitivityPitch * mult;
+      effectiveControls.touchSensitivityYaw = controlsConfig.touchSensitivityYaw * mult;
+      effectiveControls.touchSensitivityPitch = controlsConfig.touchSensitivityPitch * mult;
+    },
     getState() {
       return {
         fp: fpState,
@@ -1081,6 +1097,9 @@ export function createShop3dScreen(
     destroy(): void {
       if (destroyed) return;
       destroyed = true;
+      if (typeof document !== 'undefined') {
+        document.exitPointerLock?.();
+      }
       juice.destroy();
       cancelAnimationFrame(animationFrame);
       window.removeEventListener('resize', onResize);

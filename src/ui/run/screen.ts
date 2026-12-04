@@ -46,8 +46,18 @@ import type { AudioController } from '../audio/audio';
 import { createAudioControls } from '../audio/controls';
 import type { AudioControlsHandle } from '../audio/controls';
 import { createCity3dHub, isWorld3dEnabled } from '../world/hub';
+import type { City3dHubHandle } from '../world/hub';
 import { createShop3dScreen } from '../world/shop3d';
+import type { Shop3dScreenHandle } from '../world/shop3d';
 import { createJuice } from '../juice';
+import {
+  DEFAULT_USER_SETTINGS,
+  LOOK_SENSITIVITY_MAX,
+  LOOK_SENSITIVITY_MIN,
+  applyReducedMotionPreference,
+  clampLookSensitivity,
+} from '../settings';
+import type { ReducedMotionPreference, UserSettings } from '../settings';
 
 export interface RunScreenHandle {
   destroy(): void;
@@ -57,6 +67,9 @@ export interface RunScreenOptions {
   initialSnapshot?: SaveSnapshot;
   onSave?: (snapshot: SaveSnapshot) => void;
   audio?: AudioController;
+  settings?: UserSettings;
+  onSettingsChange?: (next: UserSettings) => void;
+  onReturnToMenu?: () => void;
 }
 
 function createItemChip(item: Item): HTMLElement {
@@ -78,6 +91,10 @@ export function createRunScreen(
   let state: RunState | null = options.initialSnapshot?.run ?? null;
   let showDeckModal = false;
   let showBackpackModal = false;
+  let showPauseModal = false;
+  let currentSettings: UserSettings = options.settings
+    ? { ...options.settings }
+    : { ...DEFAULT_USER_SETTINGS };
   let draftLootDecisions: LootDecision[] = [];
   let lastSummary: RunResultSummary | null = null;
   let shopState: ShopState | null = null;
@@ -85,8 +102,12 @@ export function createRunScreen(
   let lastShopResult: ShopResult | null = null;
   let activeCombatHandle: CombatScreenHandle | null = null;
   let activeShopHandle: ShopScreenHandle | null = null;
+  let activeShop3dHandle: Shop3dScreenHandle | null = null;
   let activeCityHandle: CityScreenHandle | null = null;
+  let activeCity3dHandle: City3dHubHandle | null = null;
   let activeAudioControls: AudioControlsHandle | null = null;
+  let pauseAudioControls: AudioControlsHandle | null = null;
+  let pauseOverlayHost: HTMLElement | null = null;
   let cityIs3d = false;
   let cityErrorMessage: string | null = null;
   const juice = createJuice();
@@ -114,6 +135,7 @@ export function createRunScreen(
       activeShopHandle.destroy();
       activeShopHandle = null;
     }
+    activeShop3dHandle = null;
   }
 
   function cleanupCity(): void {
@@ -121,6 +143,7 @@ export function createRunScreen(
       activeCityHandle.destroy();
       activeCityHandle = null;
     }
+    activeCity3dHandle = null;
     cityIs3d = false;
   }
 
@@ -129,6 +152,198 @@ export function createRunScreen(
       activeAudioControls.destroy();
       activeAudioControls = null;
     }
+  }
+
+  function cleanupPauseAudioControls(): void {
+    if (pauseAudioControls) {
+      pauseAudioControls.destroy();
+      pauseAudioControls = null;
+    }
+  }
+
+  function updateUserSettings(partial: Partial<UserSettings>): void {
+    currentSettings = {
+      ...currentSettings,
+      ...partial,
+      lookSensitivity:
+        partial.lookSensitivity !== undefined
+          ? clampLookSensitivity(partial.lookSensitivity)
+          : currentSettings.lookSensitivity,
+    };
+    if (partial.lookSensitivity !== undefined) {
+      activeCity3dHandle?.setLookSensitivity?.(currentSettings.lookSensitivity);
+      activeShop3dHandle?.setLookSensitivity?.(currentSettings.lookSensitivity);
+    }
+    if (partial.reducedMotion !== undefined) {
+      applyReducedMotionPreference(currentSettings.reducedMotion);
+    }
+    options.onSettingsChange?.(currentSettings);
+  }
+
+  function closePauseModal(): void {
+    if (!showPauseModal) return;
+    showPauseModal = false;
+    cleanupPauseAudioControls();
+    if (pauseOverlayHost) {
+      pauseOverlayHost.replaceChildren();
+      pauseOverlayHost.hidden = true;
+    }
+  }
+
+  function renderPauseModal(): void {
+    cleanupPauseAudioControls();
+    if (!pauseOverlayHost) return;
+    pauseOverlayHost.replaceChildren();
+    if (!showPauseModal) {
+      pauseOverlayHost.hidden = true;
+      return;
+    }
+
+    if (typeof document !== 'undefined') {
+      document.exitPointerLock?.();
+    }
+    pauseOverlayHost.hidden = false;
+
+    const overlay = document.createElement('div');
+    overlay.className = 'outcome-overlay pause-overlay';
+    overlay.addEventListener('click', (event) => {
+      if (event.target === overlay) {
+        closePauseModal();
+      }
+    });
+
+    const dialog = document.createElement('section');
+    dialog.className = 'deck-dialog pause-dialog';
+    dialog.dataset.role = 'pause-modal';
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
+    dialog.setAttribute('aria-label', 'Menu da partida');
+
+    const header = document.createElement('div');
+    header.className = 'deck-dialog-header';
+
+    const title = document.createElement('h2');
+    title.className = 'deck-dialog-title';
+    title.textContent = 'Menu';
+
+    const resumeBtn = document.createElement('button');
+    resumeBtn.type = 'button';
+    resumeBtn.className = 'restart-btn';
+    resumeBtn.dataset.action = 'resume-game';
+    resumeBtn.textContent = 'Retomar';
+    resumeBtn.addEventListener('click', () => closePauseModal());
+
+    header.append(title, resumeBtn);
+
+    const quickSettings = document.createElement('div');
+    quickSettings.className = 'pause-settings';
+
+    if (options.audio) {
+      const audioGroup = document.createElement('div');
+      audioGroup.className = 'settings-group';
+      const audioLabel = document.createElement('h3');
+      audioLabel.textContent = 'Áudio';
+      pauseAudioControls = createAudioControls(options.audio, { bindShortcut: false });
+      audioGroup.append(audioLabel, pauseAudioControls.element);
+      quickSettings.append(audioGroup);
+    }
+
+    const sensGroup = document.createElement('div');
+    sensGroup.className = 'settings-group';
+    const sensLabel = document.createElement('h3');
+    sensLabel.textContent = 'Sensibilidade da Câmera';
+    const sensRow = document.createElement('div');
+    sensRow.className = 'settings-slider-row';
+
+    const sensSlider = document.createElement('input');
+    sensSlider.type = 'range';
+    sensSlider.min = String(LOOK_SENSITIVITY_MIN);
+    sensSlider.max = String(LOOK_SENSITIVITY_MAX);
+    sensSlider.step = '0.1';
+    sensSlider.value = String(currentSettings.lookSensitivity);
+    sensSlider.dataset.setting = 'look-sensitivity';
+    sensSlider.setAttribute('aria-label', 'Sensibilidade da câmera');
+
+    const sensVal = document.createElement('span');
+    sensVal.className = 'settings-slider-value';
+    sensVal.textContent = `${currentSettings.lookSensitivity.toFixed(1)}×`;
+
+    sensSlider.addEventListener('input', () => {
+      const next = clampLookSensitivity(Number(sensSlider.value));
+      sensVal.textContent = `${next.toFixed(1)}×`;
+      updateUserSettings({ lookSensitivity: next });
+    });
+
+    sensRow.append(sensSlider, sensVal);
+    sensGroup.append(sensLabel, sensRow);
+    quickSettings.append(sensGroup);
+
+    const motionGroup = document.createElement('div');
+    motionGroup.className = 'settings-group';
+    const motionLabel = document.createElement('h3');
+    motionLabel.textContent = 'Movimento Reduzido';
+    const motionBtns = document.createElement('div');
+    motionBtns.className = 'settings-segmented';
+    motionBtns.setAttribute('role', 'group');
+    motionBtns.setAttribute('aria-label', 'Movimento reduzido');
+
+    const motionOptions: Array<{ value: ReducedMotionPreference; label: string }> = [
+      { value: 'system', label: 'Sistema' },
+      { value: 'on', label: 'Ativado' },
+      { value: 'off', label: 'Desativado' },
+    ];
+    for (const opt of motionOptions) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'settings-pill-btn';
+      btn.dataset.setting = 'reduced-motion';
+      btn.dataset.value = opt.value;
+      btn.setAttribute('aria-pressed', String(currentSettings.reducedMotion === opt.value));
+      btn.textContent = opt.label;
+      btn.addEventListener('click', () => {
+        updateUserSettings({ reducedMotion: opt.value });
+        renderPauseModal();
+      });
+      motionBtns.append(btn);
+    }
+    motionGroup.append(motionLabel, motionBtns);
+    quickSettings.append(motionGroup);
+
+    const footer = document.createElement('div');
+    footer.className = 'pause-actions';
+
+    if (options.onReturnToMenu) {
+      const returnBtn = document.createElement('button');
+      returnBtn.type = 'button';
+      returnBtn.className = 'secondary-btn';
+      returnBtn.dataset.action = 'return-main-menu';
+      returnBtn.textContent = 'Voltar ao Menu Principal';
+      returnBtn.addEventListener('click', () => {
+        persist();
+        closePauseModal();
+        options.onReturnToMenu?.();
+      });
+      footer.append(returnBtn);
+    }
+
+    dialog.append(header, quickSettings, footer);
+    overlay.append(dialog);
+    pauseOverlayHost.append(overlay);
+  }
+
+  function openPauseModal(): void {
+    showPauseModal = true;
+    renderPauseModal();
+  }
+
+  const onWindowKeyDown = (event: KeyboardEvent): void => {
+    if (event.key === 'Escape' && showPauseModal) {
+      event.preventDefault();
+      closePauseModal();
+    }
+  };
+  if (typeof window !== 'undefined') {
+    window.addEventListener('keydown', onWindowKeyDown);
   }
 
   function snapshot(): SaveSnapshot {
@@ -441,11 +656,22 @@ export function createRunScreen(
       seedLabel.textContent = `seed: ${state.seed}`;
       right.append(seedLabel);
     }
-    const is3dActive = (shopState !== null || state === null) && isWorld3dEnabled(gameData.config);
+    const is3dActive =
+      (shopState !== null || state === null) &&
+      isWorld3dEnabled(gameData.config, undefined, currentSettings);
     if (options.audio && !is3dActive) {
       activeAudioControls = createAudioControls(options.audio);
       right.append(activeAudioControls.element);
     }
+
+    const menuBtn = document.createElement('button');
+    menuBtn.type = 'button';
+    menuBtn.className = 'run-deck-btn run-menu-btn';
+    menuBtn.dataset.action = 'open-menu';
+    menuBtn.textContent = 'Menu';
+    menuBtn.addEventListener('click', () => openPauseModal());
+    right.append(menuBtn);
+
     bar.append(left, right);
     return bar;
   }
@@ -1088,8 +1314,8 @@ export function createRunScreen(
     content.className = 'run-content';
 
     if (shopState !== null) {
-      if (isWorld3dEnabled(gameData.config)) {
-        activeShopHandle = createShop3dScreen(
+      if (isWorld3dEnabled(gameData.config, undefined, currentSettings)) {
+        activeShop3dHandle = createShop3dScreen(
           content,
           {
             ...isGameDataWithShop(gameData),
@@ -1107,8 +1333,11 @@ export function createRunScreen(
               persist();
             },
             audio: options.audio,
+            lookSensitivity: currentSettings.lookSensitivity,
+            isPaused: () => showPauseModal,
           },
         );
+        activeShopHandle = activeShop3dHandle;
       } else {
         activeShopHandle = createShopScreen(
           content,
@@ -1125,9 +1354,9 @@ export function createRunScreen(
         );
       }
     } else if (state === null) {
-      if (isWorld3dEnabled(gameData.config)) {
+      if (isWorld3dEnabled(gameData.config, undefined, currentSettings)) {
         cityIs3d = true;
-        activeCityHandle = createCity3dHub(
+        activeCity3dHandle = createCity3dHub(
           content,
           profile,
           city,
@@ -1143,8 +1372,11 @@ export function createRunScreen(
             onStartDungeon: handleStartDungeon,
             errorMessage: cityErrorMessage,
             audio: options.audio,
+            lookSensitivity: currentSettings.lookSensitivity,
+            isPaused: () => showPauseModal,
           },
         );
+        activeCityHandle = activeCity3dHandle;
       } else {
         cityIs3d = false;
         activeCityHandle = createCityScreen(content, profile, city, gameData, {
@@ -1200,6 +1432,14 @@ export function createRunScreen(
       shell.append(createBackpackModal());
     }
 
+    pauseOverlayHost = document.createElement('div');
+    pauseOverlayHost.className = 'pause-overlay-host';
+    pauseOverlayHost.hidden = !showPauseModal;
+    shell.append(pauseOverlayHost);
+    if (showPauseModal) {
+      renderPauseModal();
+    }
+
     root.replaceChildren(shell);
     const phase = shopState ? 'shop' : state?.phase ?? 'city';
     if (phase !== previousPhase) juice.fadeIn(content);
@@ -1210,11 +1450,15 @@ export function createRunScreen(
 
   return {
     destroy(): void {
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('keydown', onWindowKeyDown);
+      }
       juice.destroy();
       cleanupCombat();
       cleanupShop();
       cleanupCity();
       cleanupAudioControls();
+      cleanupPauseAudioControls();
     },
   };
 }
