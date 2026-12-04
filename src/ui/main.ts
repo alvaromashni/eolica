@@ -2,10 +2,22 @@ import './theme.css';
 import { audioConfig, gameData, modelsManifest, saveConfig } from '../data';
 import { createAudio } from './audio/audio';
 import { buildFallbackUrlWithout3d, buildPreloadTasks } from './bootstrap';
-import { loadGameSnapshot, saveGameSnapshot } from './save-storage';
 import { createLoader, preload } from './loading';
+import { createMainMenuScreen } from './menu/screen';
 import { createRunScreen } from './run/screen';
-import { isWorld3dEnabled } from './world/hub';
+import {
+  loadSlotSnapshot,
+  saveSlotSnapshot,
+  setActiveSaveSlot,
+} from './save-storage';
+import type { SaveSlotId } from './save-storage';
+import {
+  applyReducedMotionPreference,
+  loadUserSettings,
+  resolveWorld3dEnabled,
+  saveUserSettings,
+} from './settings';
+import type { UserSettings } from './settings';
 
 function parseSeedFromUrl(): number {
   const params = new URLSearchParams(window.location.search);
@@ -19,20 +31,23 @@ function parseSeedFromUrl(): number {
   return Date.now();
 }
 
+function getSafeLocalStorage(): Storage | undefined {
+  try {
+    return window.localStorage;
+  } catch {
+    return undefined;
+  }
+}
+
 async function bootstrap(): Promise<void> {
   const root = document.getElementById('app');
   if (!root) {
     return;
   }
 
+  const storage = getSafeLocalStorage();
   const previewParams = new URLSearchParams(window.location.search);
   if (previewParams.get('sons') === '1') {
-    let storage: Storage | undefined;
-    try {
-      storage = window.localStorage;
-    } catch {
-      storage = undefined;
-    }
     const audio = createAudio({ config: audioConfig, storage });
     const { createAudioPreview } = await import('./audio/preview');
     createAudioPreview(root, audioConfig, audio);
@@ -50,16 +65,23 @@ async function bootstrap(): Promise<void> {
     return;
   }
 
-  if (new URLSearchParams(window.location.search).get('cena') === 'loja') {
+  if (previewParams.get('cena') === 'loja') {
     const { createWorldPreview } = await import('./world/preview');
     await createWorldPreview(root);
     return;
   }
 
-  const world3dActive = isWorld3dEnabled(gameData.config, window.location.search);
+  let userSettings: UserSettings = loadUserSettings(storage);
+  applyReducedMotionPreference(userSettings.reducedMotion);
+
+  const initialWorld3dActive = resolveWorld3dEnabled(
+    gameData.config,
+    window.location.search,
+    userSettings,
+  );
   const loader = createLoader(
     root,
-    world3dActive
+    initialWorld3dActive
       ? {
           onPlayWithout3d: () => {
             window.location.href = buildFallbackUrlWithout3d(window.location.href);
@@ -71,6 +93,7 @@ async function bootstrap(): Promise<void> {
   const tasks = buildPreloadTasks({
     config: gameData.config,
     search: window.location.search,
+    settings: userSettings,
     checkData: async () => {
       if (
         gameData.cardsById.size === 0 ||
@@ -97,24 +120,100 @@ async function bootstrap(): Promise<void> {
   });
 
   const ok = await preload(tasks, loader);
+  if (!ok) {
+    return;
+  }
 
-  if (ok) {
-    let storage: Storage | undefined;
-    try {
-      storage = window.localStorage;
-    } catch {
-      storage = undefined;
+  let world3dPreloaded = initialWorld3dActive;
+  const audio = createAudio({ config: audioConfig, storage });
+  let activeScreen: { destroy(): void } | null = null;
+
+  function unmountActiveScreen(): void {
+    if (activeScreen) {
+      activeScreen.destroy();
+      activeScreen = null;
     }
-    const audio = createAudio({ config: audioConfig, storage });
-    const loaded = loadGameSnapshot(storage, gameData, saveConfig);
-    createRunScreen(root, gameData, parseSeedFromUrl(), {
+  }
+
+  function handleSettingsChange(next: UserSettings): void {
+    userSettings = next;
+    saveUserSettings(storage, next);
+    applyReducedMotionPreference(next.reducedMotion);
+  }
+
+  async function ensureWorld3dIfNeeded(): Promise<boolean> {
+    const needs3d = resolveWorld3dEnabled(
+      gameData.config,
+      window.location.search,
+      userSettings,
+    );
+    if (!needs3d || world3dPreloaded) {
+      return true;
+    }
+    const onDemandLoader = createLoader(root!, {
+      onPlayWithout3d: () => {
+        window.location.href = buildFallbackUrlWithout3d(window.location.href);
+      },
+    });
+    const loadedOk = await preload(
+      [
+        {
+          label: 'Carregando o mundo',
+          run: async (reportProgress) => {
+            const { preloadWorld3d } = await import('./world/assetPreload');
+            await preloadWorld3d({
+              manifest: modelsManifest,
+              onProgress: reportProgress ?? (() => {}),
+            });
+          },
+        },
+      ],
+      onDemandLoader,
+    );
+    if (loadedOk) {
+      world3dPreloaded = true;
+    }
+    return loadedOk;
+  }
+
+  async function startSlotGame(slot: SaveSlotId): Promise<void> {
+    unmountActiveScreen();
+    const ready3d = await ensureWorld3dIfNeeded();
+    if (!ready3d) {
+      return;
+    }
+    const loaded = loadSlotSnapshot(storage, slot, gameData, saveConfig);
+    setActiveSaveSlot(storage, slot, saveConfig);
+    activeScreen = createRunScreen(root!, gameData, parseSeedFromUrl(), {
       initialSnapshot: loaded.snapshot ?? undefined,
       onSave: (snapshot) => {
-        saveGameSnapshot(storage, snapshot, gameData, saveConfig);
+        saveSlotSnapshot(storage, slot, snapshot, gameData, saveConfig);
       },
       audio,
+      settings: userSettings,
+      onSettingsChange: handleSettingsChange,
+      onReturnToMenu: () => {
+        mountMainMenu();
+      },
     });
   }
+
+  function mountMainMenu(): void {
+    unmountActiveScreen();
+    audio.setMusic('city');
+    activeScreen = createMainMenuScreen(root!, {
+      storage,
+      data: gameData,
+      saveConfig,
+      audio,
+      settings: userSettings,
+      search: window.location.search,
+      onStartSlot: startSlotGame,
+      onSettingsChange: handleSettingsChange,
+    });
+  }
+
+  mountMainMenu();
 }
 
 void bootstrap();

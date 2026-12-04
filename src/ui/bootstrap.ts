@@ -1,9 +1,11 @@
 import type { PreloadTask } from './loading';
-import { isWorld3dEnabled } from './world/hub';
+import { resolveWorld3dEnabled } from './settings';
+import type { UserSettings } from './settings';
 
 export interface BuildPreloadTasksOptions {
   config: { world3d?: { enabled: boolean } };
   search: string;
+  settings?: Pick<UserSettings, 'worldMode'>;
   checkData: () => Promise<void>;
   waitForFonts: () => Promise<void>;
   loadWorld3d: (onProgress: (fraction: number) => void) => Promise<void>;
@@ -31,7 +33,7 @@ export function buildPreloadTasks(options: BuildPreloadTasksOptions): PreloadTas
     },
   ];
 
-  if (isWorld3dEnabled(options.config, options.search)) {
+  if (resolveWorld3dEnabled(options.config, options.search, options.settings)) {
     tasks.push({
       label: 'Carregando o mundo',
       run: async (reportProgress) => {

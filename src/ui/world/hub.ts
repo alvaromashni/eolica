@@ -34,6 +34,8 @@ import { createTouchInput } from '../controls/touch';
 import type { NpcHandle, WorldScene } from './scene';
 import { createCameraFeel } from './cameraFeel';
 import { createJuice, prefersReducedMotion } from '../juice';
+import { clampLookSensitivity, resolveWorld3dEnabled, scaleControlsSensitivity } from '../settings';
+import type { UserSettings } from '../settings';
 
 export interface City3dHubData extends CityData {
   customers: readonly Customer[];
@@ -55,11 +57,14 @@ export interface City3dHubOptions {
   ) => InputSource;
   autoStartLoop?: boolean;
   audio?: AudioController;
+  lookSensitivity?: number;
+  isPaused?: () => boolean;
 }
 
 export interface City3dHubHandle extends CityScreenHandle {
   ready: Promise<void>;
   stepFrame(dt: number): void;
+  setLookSensitivity?(multiplier: number): void;
   getState(): {
     fp: FpState;
     doors: readonly DoorState[];
@@ -72,11 +77,9 @@ export interface City3dHubHandle extends CityScreenHandle {
 export function isWorld3dEnabled(
   config: { world3d?: { enabled: boolean } },
   search = typeof window !== 'undefined' ? window.location.search : '',
+  settings?: Pick<UserSettings, 'worldMode'>,
 ): boolean {
-  const param = new URLSearchParams(search).get('mundo');
-  if (param === '3d') return true;
-  if (param === '0' || param === '2d' || param === 'dom') return false;
-  return config.world3d?.enabled === true;
+  return resolveWorld3dEnabled(config, search, settings);
 }
 
 export function createCity3dHub(
@@ -206,11 +209,16 @@ export function createCity3dHub(
   shell.append(canvas, hud, crosshair, interactHint, worldLoading, menuOverlay);
   root.replaceChildren(shell);
 
+  const effectiveControls: ControlsConfig = scaleControlsSensitivity(
+    controlsConfig,
+    options.lookSensitivity ?? 1,
+  );
+
   const input: InputSource = options.inputFactory
-    ? options.inputFactory(canvas, shell, controlsConfig)
+    ? options.inputFactory(canvas, shell, effectiveControls)
     : createCombinedInput([
-        createKeyboardMouseInput(canvas, controlsConfig),
-        createTouchInput(shell, controlsConfig),
+        createKeyboardMouseInput(canvas, effectiveControls),
+        createTouchInput(shell, effectiveControls),
       ]);
 
   function updateHud(): void {
@@ -377,7 +385,7 @@ export function createCity3dHub(
       syncScene();
       return;
     }
-    if (city.openMenu !== null) {
+    if (city.openMenu !== null || options.isPaused?.()) {
       // Consome deltas acumulados enquanto o menu está aberto para não dar salto ao voltar.
       input.read();
       return;
@@ -508,6 +516,13 @@ export function createCity3dHub(
   return {
     ready,
     stepFrame,
+    setLookSensitivity(multiplier: number): void {
+      const mult = clampLookSensitivity(multiplier);
+      effectiveControls.mouseSensitivityYaw = controlsConfig.mouseSensitivityYaw * mult;
+      effectiveControls.mouseSensitivityPitch = controlsConfig.mouseSensitivityPitch * mult;
+      effectiveControls.touchSensitivityYaw = controlsConfig.touchSensitivityYaw * mult;
+      effectiveControls.touchSensitivityPitch = controlsConfig.touchSensitivityPitch * mult;
+    },
     getState() {
       return {
         fp: fpState,
@@ -520,6 +535,9 @@ export function createCity3dHub(
     destroy(): void {
       if (destroyed) return;
       destroyed = true;
+      if (typeof document !== 'undefined') {
+        document.exitPointerLock?.();
+      }
       juice.destroy();
       cancelAnimationFrame(animationFrame);
       window.removeEventListener('resize', onResize);
