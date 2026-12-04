@@ -11,6 +11,7 @@ from pathlib import Path
 
 import bpy
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 
 PROJECT = Path(__file__).resolve().parents[1]
 OUTPUT = PROJECT / 'public/models/characters-v4'
@@ -26,12 +27,45 @@ COLORS = {'skin': '#e9ad7c', 'skinShade': '#cb8559', 'cream': '#ead4ab',
           'redHair': '#bf4e21', 'blond': '#c9b28a', 'goblin': '#91a34d',
           'goblinInner': '#73883e', 'orc': '#7e8d42', 'orcInner': '#667535',
           'blackHair': '#302c25', 'iron': '#8b8f8b', 'wood': '#ad7b3d',
-          'charcoal': '#3c3a32', 'crystal': '#a563d5', 'vertexColors': '#ffffff'}
+          'charcoal': '#3c3a32', 'crystal': '#a563d5', 'vertexColors': '#ffffff',
+          'nose': '#df946a', 'goblinNose': '#9eac53'}
 SECTION = [(-.70,-1),(.70,-1),(1,-.45),(1,.5),(.65,1),(-.65,1),(-1,.5),(-1,-.45)]
 FACTOR = 1
 ROOT = None
 PARTS = []
 MATERIALS = {}
+
+# Art-directed normalized landmarks following the approved turnarounds. The crown stays at 1.8,
+# so enlarging the face or widening a coat never changes the metre scale.
+SILHOUETTES = {
+    'aventureira': {'z': [(0,0),(.64,.64),(.955,.955),(1.41,1.29),(1.47,1.39),(1.8,1.8)], 'x': [(0,1),(.95,1.05),(1.4,1.12),(1.8,1.14)]},
+    'nobre': {'z': [(0,0),(.64,.64),(.955,.955),(1.41,1.32),(1.47,1.40),(1.8,1.8)], 'x': [(0,1.02),(.64,1.12),(.955,1.06),(1.4,1.08),(1.8,1.12)]},
+    'mago': {'z': [(0,0),(.95,.95),(1.41,1.32),(1.47,1.40),(1.8,1.8)], 'x': [(0,1),(.95,1.06),(1.4,1.10),(1.8,1.12)]},
+    'elfo': {'z': [(0,0),(.64,.64),(.955,.955),(1.41,1.35),(1.47,1.43),(1.8,1.8)], 'x': [(0,1),(.95,1.02),(1.4,1.02),(1.8,1.09)]},
+    'goblin': {'z': [(0,0),(.68,.68),(.84,.81),(1.28,1.20),(1.34,1.26),(1.8,1.8)], 'x': [(0,1.06),(.8,1.07),(1.28,1.08),(1.4,1.12),(1.8,1.14)]},
+    'orc': {'z': [(0,0),(.77,.74),(1.0,.97),(1.38,1.32),(1.40,1.36),(1.8,1.8)], 'x': [(0,1.06),(.6,1.10),(1.18,1.08),(1.4,1.04),(1.8,1.04)]},
+    'colecionador': {'z': [(0,0),(.35,.39),(.82,.82),(1.27,1.24),(1.4,1.36),(1.8,1.8)], 'x': [(0,1.16),(.35,1.35),(1.02,1.30),(1.27,1.18),(1.4,1.15),(2.1,1.15)], 'y': [(0,1),(.35,1.12),(.82,1.27),(1.02,1.30),(1.4,1.08),(1.8,1.08)]},
+}
+
+
+def interpolate(samples, value):
+    if value<=samples[0][0]:return samples[0][1]
+    for (a,x),(b,y) in zip(samples,samples[1:]):
+        if value<=b:return x+(y-x)*(value-a)/(b-a)
+    return samples[-1][1]
+
+
+def refine_silhouette(kind):
+    profile=SILHOUETTES[kind]
+    for obj in PARTS:
+        for vertex in obj.data.vertices:
+            x,y,z=vertex.co/FACTOR
+            scale_x=interpolate(profile['x'],z)
+            if kind=='colecionador' and obj.name.startswith(('arm.','hand.','sleeve.')):scale_x=min(scale_x,1.15)
+            scale_y=interpolate(profile.get('y',[(0,1)]),z)
+            new_z=interpolate(profile['z'],z) if z<=1.8 else z
+            vertex.co=(x*scale_x*FACTOR,y*scale_y*FACTOR,new_z*FACTOR)
+        obj.data.update()
 
 
 def rgb(key):
@@ -70,6 +104,24 @@ def loft(name, rings, color, section=SECTION, bands=None, skip_front=False):
             faces.append((k*n+j,k*n+(j+1)%n,(k+1)*n+(j+1)%n,(k+1)*n+j))
             colors.append(bands[k] if bands else color)
     faces.append(tuple((len(rings)-1)*n+j for j in range(n))); colors.append(color)
+    return mesh(name,vertices,faces,color,colors)
+
+
+def limb_loft(name, rings, color, bands=None, shoulder_cap=False):
+    """Cross sections perpendicular to the limb, rather than stacked horizontal slabs."""
+    centers=[Vector((cx,cy,z)) for z,rx,ry,cx,cy in rings]
+    vertices=[]
+    for i,(z,rx,ry,cx,cy) in enumerate(rings):
+        tangent=(centers[min(i+1,len(rings)-1)]-centers[max(0,i-1)]).normalized()
+        lateral=Vector((tangent.z,0,-tangent.x)).normalized()
+        if shoulder_cap and i==len(rings)-1:
+            lateral=Vector((1,0,-.35*(1 if cx>0 else -1))).normalized()
+        vertices.extend(tuple(centers[i]+lateral*(u*rx)+Vector((0,v*ry,0))) for u,v in SECTION)
+    faces=[tuple(reversed(range(8)))];colors=[color]
+    for i in range(len(rings)-1):
+        for j in range(8):
+            faces.append((i*8+j,i*8+(j+1)%8,(i+1)*8+(j+1)%8,(i+1)*8+j));colors.append(bands[i] if bands else color)
+    faces.append(tuple((len(rings)-1)*8+j for j in range(8)));colors.append(color)
     return mesh(name,vertices,faces,color,colors)
 
 
@@ -140,16 +192,25 @@ def pouch(x,z,y=-.13):
     prism('pouch.flap',[(x-.075,z+.06),(x+.075,z+.06),(x+.06,z-.015),(x,z-.04),(x-.06,z-.015)],y-.058,.012,'wood')
 
 
-def head(kind):
-    green=kind in ['goblin','orc']; skin=kind if green else 'skin'
+def head_profile(kind):
+    green=kind in ['goblin','orc']
     chin=1.34 if kind=='goblin' else 1.40 if kind in ['orc','colecionador'] else 1.47
     width=.245 if green else .225 if kind=='colecionador' else .165 if kind=='elfo' else .175
     depth=.19 if green else .165 if kind=='colecionador' else .145
+    rings=[(chin,width*.48,depth*.64,0,0),(chin+.035,width*.72,depth*.83,0,-.004),
+           (chin+.095,width*.94,depth*.98,0,0),(1.635,width,depth,0,0),
+           (1.72,width*.94,depth*.97,0,0),(1.775,width*.82,depth*.88,0,0),(1.80,width*.66,depth*.74,0,0)]
+    if kind=='orc':
+        rings[0]=(chin,width*.74,depth*.82,0,0);rings[1]=(chin+.035,width*.90,depth*.94,0,0)
+    return chin,width,depth,rings
+
+
+def head(kind):
+    green=kind in ['goblin','orc']; skin=kind if green else 'skin'
+    chin,width,depth,rings=head_profile(kind)
     loft('neck',[(chin-.12,width*.46,depth*.62,0,0),(chin+.08,width*.52,depth*.64,0,0)],skin)
-    rings=[(chin,width*.58,depth*.76,0,0),(chin+.07,width*.88,depth*.96,0,0),
-           (1.60,width,depth,0,0),(1.72,width*.97,depth,0,0),(1.80,width*.75,depth*.84,0,0)]
-    if kind=='orc':rings[0]=(chin,width*.82,depth*.85,0,0)
-    loft('head.face',rings,skin)
+    face_section=[(-.52,-1),(.52,-1),(.84,-.83),(1,-.35),(.94,.50),(.55,1),(-.55,1),(-.94,.50),(-1,-.35),(-.84,-.83)]
+    loft('head.face',rings,skin,section=face_section)
     def face_y(z):
         for a,b in zip(rings,rings[1:]):
             if a[0]<=z<=b[0]:return -(a[2]+(b[2]-a[2])*(z-a[0])/(b[0]-a[0]))
@@ -163,7 +224,12 @@ def head(kind):
         panel('eyebrow',[(x-bw,face_y(z)-.008,z-.007),(x+bw,face_y(z)-.008,z-.002),(x+bw,face_y(z+.017)-.008,z+.017),(x-bw,face_y(z+.017)-.008,z+.012)],brow)
     nose_z=eye_z-.042; nose_w=.024 if not green else .045
     nose_depth=.043 if kind!='goblin' else .095
-    mesh('nose',[(-nose_w,face_y(nose_z),nose_z-.018),(nose_w,face_y(nose_z),nose_z-.018),(0,face_y(nose_z+.055),nose_z+.055),(0,face_y(nose_z)-nose_depth,nose_z-.006)],[(0,1,3),(1,2,3),(2,0,3),(0,2,1)],skin)
+    if kind=='colecionador':
+        outline=[(-.036,.005),(-.026,.034),(.026,.034),(.036,.005),(.025,-.022),(-.025,-.022)]
+        points=[(x,face_y(nose_z),nose_z+z) for x,z in outline]+[(0,face_y(nose_z)-.055,nose_z+.002)]
+        mesh('nose',points,[(i,(i+1)%6,6) for i in range(6)]+[tuple(reversed(range(6)))],'nose')
+    else:
+        mesh('nose',[(-nose_w,face_y(nose_z),nose_z-.018),(nose_w,face_y(nose_z),nose_z-.018),(0,face_y(nose_z+.055),nose_z+.055),(0,face_y(nose_z)-nose_depth,nose_z-.006)],[(0,1,3),(1,2,3),(2,0,3),(0,2,1)],'goblinNose' if kind=='goblin' else skin if green else 'nose')
     mouth_z=chin+.085
     if kind not in ['mago','nobre','colecionador']:
         width_m=.10 if green else .047
@@ -185,7 +251,9 @@ def head(kind):
     if kind in ['nobre','colecionador']:
         z=chin+.10;y=face_y(z)-.01
         for sign in [-1,1]:
-            prism('moustache',[(sign*.004,z+.028),(sign*.04,z+.037),(sign*.09,z+.012),(sign*.125,z+.03),(sign*.112,z-.012),(sign*.065,z-.024),(sign*.014,z-.006)],y,.018,'hair')
+            lobe_width=1.15 if kind=='colecionador' else 1
+            lobe=[(.004,.018),(.028,.035),(.055,.030),(.085,.012),(.125,.035),(.120,-.004),(.095,-.028),(.060,-.033),(.025,-.020),(.004,-.005)]
+            prism('moustache',[(sign*x*lobe_width,z+dz*(1.15 if kind=='colecionador' else .85)) for x,dz in lobe],y-.005,.022,'hair')
     if kind=='colecionador':
         for sign in [-1,1]:
             x=sign*eye_x; points=[(x+.058*math.cos(i*math.tau/16),face_y(eye_z)-.012,eye_z+.058*math.sin(i*math.tau/16)) for i in range(17)]
@@ -197,19 +265,69 @@ def head(kind):
 
 def hair(kind,width,depth):
     color='beard' if kind=='mago' else 'redHair' if kind=='aventureira' else 'blond' if kind=='elfo' else 'blackHair' if kind=='orc' else 'hair'
-    bottom=[1.735,1.735,1.60,1.51,1.50,1.50,1.51,1.60]
-    if kind=='elfo':bottom=[1.735,1.735,1.30,1.28,1.27,1.27,1.28,1.30]
-    if kind=='orc':bottom=[1.75,1.75,1.72,1.62,1.58,1.58,1.62,1.72]
-    rx=width+.015;ry=depth+.015
-    vertices=[(x*rx,y*ry,z) for (x,y),z in zip(SECTION,bottom)]
-    vertices += [(x*rx*.70,y*ry*.70,1.82) for x,y in SECTION]+[(0,0,1.86)]
-    faces=[(j,(j+1)%8,8+(j+1)%8,8+j) for j in range(8)]+[(8+j,8+(j+1)%8,16) for j in range(8)]
-    mesh('hair.cap',vertices,faces,color)
+    # Follow the skull at each latitude. A straight cone from the hairline to
+    # the crown cuts THROUGH the skull and exposes skin on side/back views.
+    section=[(-.52,-1),(.52,-1),(.84,-.83),(1,-.35),(.94,.50),(.55,1),(0,1.06),(-.55,1),(-.94,.50),(-1,-.35),(-.84,-.83)]
+    hems={
+        'mago':[1.745,1.745,1.65,1.51,1.47,1.48,1.42,1.48,1.47,1.51,1.65],
+        'nobre':[1.745,1.745,1.68,1.64,1.55,1.51,1.50,1.51,1.55,1.64,1.68],
+        'colecionador':[1.745,1.745,1.68,1.62,1.49,1.45,1.40,1.45,1.49,1.62,1.68],
+        'aventureira':[1.745,1.745,1.67,1.63,1.51,1.47,1.45,1.47,1.51,1.63,1.67],
+        'elfo':[1.75,1.75,1.53,1.43,1.34,1.29,1.22,1.29,1.34,1.43,1.53],
+        'goblin':[1.745,1.745,1.67,1.55,1.43,1.46,1.40,1.46,1.43,1.55,1.67],
+        'orc':[1.755,1.755,1.72,1.64,1.51,1.52,1.48,1.52,1.51,1.64,1.72],
+    }
+    rings=head_profile(kind)[3]
+    def radius(z):
+        if z>1.8:
+            return (interpolate([(1.8,width*.66+.026),(1.83,width*.42+.012),(1.86,0)],z),
+                    interpolate([(1.8,depth*.74+.024),(1.83,depth*.45+.012),(1.86,0)],z))
+        return (max(interpolate([(r[0],r[1]) for r in rings],z),width*.94 if z<1.60 else 0)+.026,
+                max(interpolate([(r[0],r[2]) for r in rings],z),depth*.98 if z<1.60 else 0)+.024)
+    levels=[1.20,1.34,1.44,1.52,1.60,1.635,1.72,1.775,1.80,1.83,1.86]
+    points=[];indices={}
+    def vertex(point):
+        key=tuple(round(v,8) for v in point)
+        if key not in indices:indices[key]=len(points);points.append(point)
+        return indices[key]
+    shells=[]
+    for inner in [False,True]:
+        rows=[]
+        for level in levels:
+            row=[]
+            for (x,y),hem in zip(section,hems[kind]):
+                z=max(level,hem);rx,ry=radius(z)
+                if inner:rx=max(0,rx-.012);ry=max(0,ry-.012)
+                xx=x*rx;yy=y*ry
+                if kind=='elfo' and y>0 and z<1.52:
+                    # Long locks fall over the cape rather than disappearing
+                    # inside its shoulder panels. The rear hem forms the 2D V.
+                    yy += interpolate([(1.22,.20),(1.34,.18),(1.44,.10),(1.52,0)],z)*min(1,y/.5)
+                    xx *= interpolate([(1.22,.50),(1.34,.85),(1.44,1)],z)
+                row.append(vertex((xx,yy,z-(.01 if inner and level==1.86 else 0))))
+            rows.append(row)
+        shells.append(rows)
+    faces=[]
+    def face(corners):
+        clean=[]
+        for index in corners:
+            if not clean or clean[-1]!=index:clean.append(index)
+        if len(clean)>1 and clean[0]==clean[-1]:clean.pop()
+        if len(set(clean))>=3:faces.append(tuple(clean))
+    n=len(section)
+    for shell,rows in enumerate(shells):
+        for a,b in zip(rows,rows[1:]):
+            for j in range(n):
+                corners=[a[j],a[(j+1)%n],b[(j+1)%n],b[j]]
+                face(corners if shell==0 else list(reversed(corners)))
+    for j in range(n):face([shells[0][0][j],shells[1][0][j],shells[1][0][(j+1)%n],shells[0][0][(j+1)%n]])
+    mesh('hair.cap',points,faces,color)
     if kind=='aventureira':
         prism('hair.fringe',[(-.20,1.59),(-.17,1.77),(-.07,1.85),(.07,1.83),(-.025,1.72),(-.13,1.65),(-.11,1.72)],-depth-.022,.025,color)
         prism('hair.fringe.side',[(.01,1.82),(.16,1.79),(.19,1.60),(.13,1.66),(.11,1.73)],-depth-.019,.026,color)
-        loft('hair.ponytail',[(1.53,.025,.025,.18,.34),(1.66,.09,.075,.18,.32),(1.86,.105,.09,.16,.27),(1.94,.035,.05,.13,.22)],color)
-        cylinder('hair.tie',(.035,.145,1.80),(.06,.25,1.82),.045,'darkLeather',8)
+        loft('hair.ponytail',[(1.50,.008,.012,0,.36),(1.61,.085,.055,.01,.35),(1.77,.13,.082,.035,.30),(1.87,.10,.07,.09,.25),(1.94,.02,.025,.10,.22)],color)
+        cylinder('hair.root',(.03,.13,1.80),(.05,.25,1.82),.045,color,8)
+        cylinder('hair.tie',(.038,.17,1.807),(.043,.195,1.812),.048,'darkLeather',8)
     elif kind=='elfo':
         for sign in [-1,1]:prism('hair.part',[(0,1.83),(sign*.14,1.78),(sign*.18,1.66),(sign*.10,1.70),(sign*.035,1.76)],-depth-.018,.022,color)
     elif kind=='goblin':
@@ -217,6 +335,14 @@ def hair(kind,width,depth):
     elif kind=='orc':
         loft('hair.topknot',[(1.82,.045,.05,0,.035),(1.88,.065,.055,.02,.045),(1.98,.055,.05,.025,.055),(2.015,.018,.025,-.02,.04)],color)
         loft('hair.tie',[(1.87,.057,.053,.018,.04),(1.90,.06,.055,.02,.045)],'rust')
+    # The part/fringe follows the shrinking crown in depth. Keeping its upper
+    # vertices on the forehead plane produces a detached blade in profile.
+    for obj in PARTS:
+        if not obj.name.startswith(('hair.part','hair.fringe')):continue
+        for vertex in obj.data.vertices:
+            z=vertex.co.z/FACTOR
+            if z>1.72:vertex.co.y+=(depth-radius(z)[1])*FACTOR
+        obj.data.update()
 
 
 def legs(kind):
@@ -241,7 +367,7 @@ def legs(kind):
 def arms(kind):
     orc=kind=='orc';goblin=kind=='goblin';collector=kind=='colecionador'
     skin=kind if orc or goblin else 'skin'
-    shoulder=1.28 if orc or goblin else 1.36
+    shoulder=1.36 if orc else 1.28 if goblin else 1.39
     width=.33 if orc else .28 if collector else .24
     elbow=1.03 if orc else 1.02 if goblin else 1.12
     wrist=.77 if orc else .77 if goblin else .90
@@ -251,18 +377,18 @@ def arms(kind):
         x0=sign*width;x1=sign*(width+.105);x2=sign*(width+.19)
         rings=[(wrist,.053 if not orc else .085,.055,x2,0),(wrist+.065,.063 if not orc else .105,.064,x2-sign*.014,0),
                (elbow-.07,radius*.85,radius*.85,x1+sign*.03,0),(elbow,radius*.94,radius*.90,x1,0),
-               (shoulder-.07,radius*1.2,radius*1.1,x0+sign*.035,0),(shoulder,radius*.9,radius,x0,.015)]
+               (shoulder-.07,radius*1.2,radius*1.1,x0+sign*.035,0),(shoulder,radius*(.60 if orc else .9),radius*.90,x0-sign*(.035 if orc else 0),.015)]
         bands=[skin,skin,skin,top_color,top_color]
         if kind in ['mago','nobre','colecionador','elfo']:bands=[top_color]*5
         if kind=='aventureira':bands=['leather','leather',skin,'green','green']
         if goblin:bands=[skin,skin,skin,'cream','cream']
-        loft('arm.L' if sign<0 else 'arm.R',rings,top_color,bands=bands)
+        limb_loft('arm.L' if sign<0 else 'arm.R',rings,top_color,bands=bands,shoulder_cap=True)
         cuff_color='gold' if kind=='mago' else 'cream' if kind=='nobre' else 'darkLeather' if orc or collector else None
-        if cuff_color:loft('sleeve.cuff',[(wrist-.005,.062 if not orc else .093,.064 if not orc else .095,x2,0),(wrist+.065,.069 if not orc else .10,.07 if not orc else .102,x2-sign*.012,0)],cuff_color)
+        if cuff_color:limb_loft('sleeve.cuff',[(wrist-.005,.062 if not orc else .093,.064 if not orc else .095,x2,0),(wrist+.065,.069 if not orc else .10,.07 if not orc else .102,x2-sign*.012,0)],cuff_color)
         if kind=='mago':
             # A bell sleeve is a single clean cloth volume, never a floating shell.
-            loft('sleeve.bell',[(wrist-.025,.12,.10,x2-sign*.015,.025),(elbow,.085,.085,x1,.015),(shoulder,.077,.08,x0,.025)],'blue')
-            loft('sleeve.gold',[(wrist-.026,.122,.102,x2-sign*.015,.025),(wrist+.018,.118,.099,x2-sign*.020,.025)],'gold')
+            limb_loft('sleeve.bell',[(wrist-.025,.12,.10,x2-sign*.015,.025),(elbow,.085,.085,x1,.015),(shoulder,.077,.08,x0,.025)],'blue',shoulder_cap=True)
+            limb_loft('sleeve.gold',[(wrist-.026,.122,.102,x2-sign*.015,.025),(wrist+.018,.118,.099,x2-sign*.020,.025)],'gold')
         hand_scale=1.30 if orc else .93 if collector else 1
         outline=[(-.042,0),(.04,0),(.059,-.045),(.054,-.112),(.025,-.15),(-.01,-.143),(-.025,-.095),(-.018,-.055),(-.043,-.088),(-.062,-.072),(-.06,-.027)]
         prism('hand.L' if sign<0 else 'hand.R',[(x2+sign*x*hand_scale,wrist+z*hand_scale) for x,z in outline],-.045,.083,skin)
@@ -278,6 +404,20 @@ def cape(kind):
     if not long:
         for i in range(6):panel('cape.gold.edge',[hem[i],hem[i+1],(hem[i+1][0],hem[i+1][1]-.002,hem[i+1][2]+.026),(hem[i][0],hem[i][1]-.002,hem[i][2]+.026)],'gold')
         prism('cape.collar',[(-.13,1.46),(-.24,1.43),(-.19,1.39),(0,1.355),(.19,1.39),(.24,1.43),(.13,1.46),(0,1.415)],-.20,.05,'cream')
+
+
+def hood_collar():
+    section=[(-.70,-1),(0,-1.03),(.70,-1),(1,-.45),(1,.5),(.65,1),(-.65,1),(-1,.5),(-1,-.45)]
+    heights=[1.42,1.365,1.42,1.455,1.48,1.48,1.48,1.48,1.455]
+    n=len(section)
+    vertices=[(x*.17,y*.125,1.35) for x,y in section]
+    vertices += [(x*.19,y*.14,z) for (x,y),z in zip(section,heights)]
+    vertices += [(x*.105,y*.08,z-.018) for (x,y),z in zip(section,heights)]
+    vertices += [(x*.10,y*.075,1.35) for x,y in section]
+    faces=[]
+    for ring,next_ring in [(0,1),(1,2),(2,3),(3,0)]:
+        for j in range(n):faces.append((ring*n+j,ring*n+(j+1)%n,next_ring*n+(j+1)%n,next_ring*n+j))
+    mesh('hood.collar',vertices,faces,'green')
 
 
 def clothes(kind):
@@ -311,7 +451,7 @@ def clothes(kind):
             cape(kind);prism('shirt.neckline',[(-.065,1.445),(.065,1.445),(0,1.345)],-.14,.014,'cream')
         else:
             loft('leather.bodice',[(.975,.194,.148,0,-.005),(1.23,.229,.157,0,-.005),(1.36,.20,.14,0,0)],'leather')
-            loft('hood.collar',[(1.35,.17,.125,0,0),(1.43,.20,.14,0,.015),(1.49,.15,.12,0,.015)],'green')
+            hood_collar()
             ribbon('chest.strap',[(-.16,-.157,1.38),(-.04,-.171,1.24),(.15,-.161,1.025)],.038,'darkLeather')
             buckle('chest.buckle',-.025,-.177,1.23,.075,math.pi/4)
             cylinder('shield.wood',(0,.22,1.15),(0,.285,1.15),.235,'wood',12)
@@ -336,7 +476,8 @@ def clothes(kind):
             front_strip('coat.front',[(z,sign*inner,sign*rx*.70,cy-ry-.005) for (z,rx,ry,cx,cy),inner in zip(rings,[.13,.15,.15,.10,.08])],'ochre')
             front_strip('coat.lapel',[(1.02,sign*.15,sign*.19,-.262),(1.27,sign*.105,sign*.20,-.203),(1.40,sign*.085,sign*.125,-.144)],'gold')
         front_strip('vest',[(.80,-.15,.15,-.253),(1.02,-.15,.15,-.259),(1.27,-.10,.10,-.199),(1.37,-.075,.075,-.154)],'teal')
-        prism('shirt.collar',[(-.10,1.405),(.10,1.405),(.07,1.29),(0,1.335),(-.07,1.29)],-.167,.012,'cream')
+        for sign in [-1,1]:
+            panel('shirt.collar',[(sign*.10,-.176,1.405),(0,-.189,1.35),(sign*.055,-.217,1.29),(sign*.11,-.207,1.35)],'cream')
         front_strip('tie',[(1.14,-.03,.03,-.24),(1.27,-.018,.018,-.211),(1.34,-.03,.03,-.18)],'rust')
         for z,y in [(1.08,-.26),(.96,-.27)]:oval('vest.button',0,y,z,.012,.012,'gold')
         pouch(-.235,.72,-.22)
@@ -399,6 +540,26 @@ def export_group(objects,name,parent):
     joined=copies[0];joined.name=name
     joined['parts']=[obj.name for obj in objects]
     return joined
+
+
+def audit_hair_coverage(kind):
+    def tree(obj):
+        return BVHTree.FromPolygons([v.co.copy() for v in obj.data.vertices],[tuple(p.vertices) for p in obj.data.polygons])
+    skull=tree(next(obj for obj in PARTS if obj.name.startswith('head.face')))
+    cap=tree(next(obj for obj in PARTS if obj.name.startswith('hair.cap')))
+    rays=[(z,angle) for z in [1.565,1.635,1.72,1.775] for angle in [-math.pi/3,-math.pi/6,0,math.pi/6,math.pi/3]]
+    rays += [(z,angle) for z in [1.72,1.775] for angle in [-math.pi/2,math.pi/2]]
+    margins=[]
+    for raw_z,angle in rays:
+        z=interpolate(SILHOUETTES[kind]['z'],raw_z)*FACTOR
+        origin=Vector((0,0,z));direction=Vector((math.sin(angle),math.cos(angle),0))
+        skin_hit=skull.ray_cast(origin,direction);hair_hit=cap.ray_cast(origin,direction)
+        if skin_hit[0] is None or hair_hit[0] is None or hair_hit[3]-skin_hit[3]<.001*FACTOR:
+            raise RuntimeError(f'{kind}: exposed scalp at z={raw_z}, angle={math.degrees(angle):.0f}; skin={skin_hit[3]}, hair={hair_hit[3]}')
+        margins.append(hair_hit[3]-skin_hit[3])
+    return {'id':kind,'samples':len(rays),'minimumClearanceMeters':round(min(margins),5),
+            'skinColor':list(rgb(kind if kind in ['goblin','orc'] else 'skin')[:3]),
+            'exportCheckHeights':[interpolate(SILHOUETTES[kind]['z'],z)*FACTOR for z in [1.635,1.72]]}
 
 
 def export_character(id,root,prop):
@@ -465,15 +626,19 @@ def main():
     args=argparse.ArgumentParser();args.add_argument('--only');args.add_argument('--render',action='store_true');options=args.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
     bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
     OUTPUT.mkdir(parents=True,exist_ok=True);SOURCE.mkdir(parents=True,exist_ok=True)
-    manifest=[];roots=[]
+    manifest=[];roots=[];coverage=[]
     for id,height in HEIGHTS.items():
         if options.only and id!=options.only:continue
         FACTOR=height/1.8;PARTS=[]
         ROOT=bpy.data.objects.new(id+'.source',None);bpy.context.collection.objects.link(ROOT);ROOT['bodyHeightMeters']=height
         legs(id);width,depth=head(id);hair(id,width,depth);clothes(id);arms(id)
+        refine_silhouette(id)
+        coverage.append(audit_hair_coverage(id))
         prop=staff() if id=='mago' else None
         manifest.append(export_character(id,ROOT,prop));roots.append(ROOT)
     if not options.only:(OUTPUT/'manifest.json').write_text(json.dumps({'units':'meters','upAxis':'Y in glTF, Z in Blender','frontAxis':'+Z in glTF, -Y in Blender','floor':0,'source':'art/concept/characters-v4','characters':manifest},indent=2)+'\n')
+    review=PROJECT/'art/screens/characters-v4';review.mkdir(parents=True,exist_ok=True)
+    (review/'hair-coverage.json').write_text(json.dumps({'checks':'Hair encloses the skull at the back and temples','characters':coverage},indent=2)+'\n')
     # The editable source scene doubles as a scale comparison.
     for i,root in enumerate(roots):root.location.x=(i-(len(roots)-1)/2)*1.4
     scene=bpy.context.scene;scene.unit_settings.system='METRIC';scene.unit_settings.scale_length=1
