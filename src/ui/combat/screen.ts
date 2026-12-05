@@ -43,6 +43,7 @@ export function createCombatScreen(
   let logLines: string[] = [];
   let errorMessage: string | null = null;
   let errorTimer: number | null = null;
+  let logOpen = false;
   const juice = createJuice();
 
   function actor(target: { kind: 'player' } | { kind: 'enemy'; enemyIndex: number }): HTMLElement | null {
@@ -227,8 +228,12 @@ export function createCombatScreen(
         finishButtonLabel: options?.onFinish ? 'Continuar' : 'Jogar novamente',
         dungeonName: options?.dungeonName,
         dungeonId: options?.dungeonId,
+        logOpen,
       },
       {
+        onToggleLog: (open) => {
+          logOpen = open;
+        },
         onSelectEnemy: handleSelectEnemy,
         onPlayCard: handlePlayCard,
         onEndTurn: handleEndTurn,

@@ -1,4 +1,10 @@
 import { restoreSave, serializeSave } from '../engine/save';
+import {
+  createCompletedTutorialState,
+  createTutorialState,
+  parseTutorialState,
+} from '../engine/tutorial';
+import type { TutorialState } from '../engine/tutorial';
 import type { SaveConfig, SaveReferenceData, SaveSnapshot } from '../engine/save';
 
 export const SAVE_SLOTS = [1, 2, 3] as const;
@@ -41,6 +47,10 @@ function getSlotKey(config: SaveConfig, slot: SaveSlotId): string {
 
 function getSlotMetaKey(config: SaveConfig, slot: SaveSlotId): string {
   return `${config.key}.slot.${slot}.meta`;
+}
+
+function getSlotTutorialKey(config: SaveConfig, slot: SaveSlotId): string {
+  return `${config.key}.slot.${slot}.tutorial`;
 }
 
 function getActiveSlotKey(config: SaveConfig): string {
@@ -239,6 +249,7 @@ export function deleteSaveSlot(
   try {
     storage.removeItem(getSlotKey(config, slot));
     storage.removeItem(getSlotMetaKey(config, slot));
+    storage.removeItem(getSlotTutorialKey(config, slot));
     if (slot === 1) {
       storage.removeItem(config.key);
     }
@@ -316,8 +327,67 @@ export function importSlotSaveJson(
     return { ok: false, error: restored.message };
   }
   const saved = saveSlotSnapshot(storage, slot, restored.snapshot, data, config);
+  if (saved) {
+    try {
+      storage?.removeItem(getSlotTutorialKey(config, slot));
+    } catch {
+      // Sem acesso ao armazenamento: o tutorial é recalculado a partir do save.
+    }
+  }
   if (!saved) {
     return { ok: false, error: 'Não foi possível gravar o save no navegador.' };
   }
   return { ok: true, snapshot: restored.snapshot };
+}
+
+/**
+ * Tutorial do slot, guardado em chave própria (o schema do save não muda).
+ * Sem estado guardado: slot com runs concluídas começa com o tutorial concluído,
+ * slot novo começa do primeiro passo.
+ */
+export function loadTutorialState(
+  storage: Storage | undefined,
+  slot: SaveSlotId,
+  config: SaveConfig,
+  hasProgress: boolean,
+): TutorialState {
+  const fallback = hasProgress ? createCompletedTutorialState() : createTutorialState();
+  if (!storage) return fallback;
+  try {
+    const raw = storage.getItem(getSlotTutorialKey(config, slot));
+    if (raw === null) return fallback;
+    return parseTutorialState(JSON.parse(raw)) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export function saveTutorialState(
+  storage: Storage | undefined,
+  slot: SaveSlotId,
+  state: TutorialState,
+  config: SaveConfig,
+): boolean {
+  if (!storage) return false;
+  try {
+    const { stamp: _stamp, ...persisted } = state;
+    storage.setItem(getSlotTutorialKey(config, slot), JSON.stringify(persisted));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function deleteTutorialState(
+  storage: Storage | undefined,
+  slot: SaveSlotId,
+  config: SaveConfig,
+): boolean {
+  if (!storage) return false;
+  try {
+    storage.removeItem(getSlotTutorialKey(config, slot));
+    return true;
+  } catch {
+    return false;
+  }
 }

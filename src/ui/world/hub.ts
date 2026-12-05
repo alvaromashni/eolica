@@ -25,8 +25,6 @@ import { createCityScreen } from '../city/screen';
 import type { CityScreenHandle } from '../city/screen';
 import { createFootstepTracker, diffDoorEvents } from '../audio/audio';
 import type { AudioController } from '../audio/audio';
-import { createAudioControls } from '../audio/controls';
-import type { AudioControlsHandle } from '../audio/controls';
 import { createCombinedInput } from '../controls/input';
 import type { InputSource } from '../controls/input';
 import { createKeyboardMouseInput } from '../controls/keyboard-mouse';
@@ -34,6 +32,8 @@ import { createTouchInput } from '../controls/touch';
 import type { NpcHandle, WorldScene } from './scene';
 import { createCameraFeel } from './cameraFeel';
 import { createJuice, prefersReducedMotion } from '../juice';
+import { computeWaypointView, createWaypointMarker } from '../tutorial/waypoint';
+import type { WaypointTarget } from '../tutorial/waypoint';
 import { clampLookSensitivity, resolveWorld3dEnabled, scaleControlsSensitivity } from '../settings';
 import type { UserSettings } from '../settings';
 
@@ -59,12 +59,18 @@ export interface City3dHubOptions {
   audio?: AudioController;
   lookSensitivity?: number;
   isPaused?: () => boolean;
+  /** Metros andados, acumulados e entregues a cada ~0,25 s (onboarding). */
+  onMoved?: (meters: number) => void;
+  /** Destino do onboarding; null esconde o marcador. Lido a cada quadro. */
+  getWaypoint?: () => WaypointTarget | null;
 }
 
 export interface City3dHubHandle extends CityScreenHandle {
   ready: Promise<void>;
   stepFrame(dt: number): void;
   setLookSensitivity?(multiplier: number): void;
+  /** Prende o mouse de novo (chamar dentro de um gesto do usuário). */
+  requestPointerLock(): void;
   getState(): {
     fp: FpState;
     doors: readonly DoorState[];
@@ -137,24 +143,6 @@ export function createCity3dHub(
   canvas.style.width = '100%';
   canvas.style.height = '100%';
 
-  const hud = document.createElement('header');
-  hud.dataset.role = 'city-3d-hud';
-  hud.style.position = 'absolute';
-  hud.style.top = '12px';
-  hud.style.left = '12px';
-  hud.style.pointerEvents = 'none';
-  hud.style.zIndex = '12';
-
-  const hudStats = document.createElement('p');
-  hudStats.dataset.role = 'city-3d-stats';
-  hud.append(hudStats);
-
-  let audioControls: AudioControlsHandle | null = null;
-  if (options.audio) {
-    audioControls = createAudioControls(options.audio);
-    audioControls.element.style.pointerEvents = 'auto';
-    hud.append(audioControls.element);
-  }
   const footsteps = options.audio
     ? createFootstepTracker(
         options.audio.getConfig().settings.stepDistance,
@@ -206,7 +194,10 @@ export function createCity3dHub(
   menuOverlay.style.overflowY = 'auto';
   menuOverlay.style.zIndex = '30';
 
-  shell.append(canvas, hud, crosshair, interactHint, worldLoading, menuOverlay);
+  const waypoint = createWaypointMarker(shell);
+
+  shell.append(canvas, crosshair, interactHint, worldLoading, menuOverlay);
+  shell.append(waypoint.element);
   root.replaceChildren(shell);
 
   const effectiveControls: ControlsConfig = scaleControlsSensitivity(
@@ -222,7 +213,6 @@ export function createCity3dHub(
       ]);
 
   function updateHud(): void {
-    hudStats.textContent = `Ouro: ${profile.gold} · Baralho: ${profile.deck.length} · Estoque: ${profile.stock.length}`;
     shell.dataset.menu = city.openMenu ?? 'none';
   }
 
@@ -377,17 +367,45 @@ export function createCity3dHub(
     }
   }
 
+  let movedAccum = 0;
+  let movedTimer = 0;
+
+  function updateWaypoint(): void {
+    const target = options.getWaypoint?.() ?? null;
+    const project = scene?.projectWorldPoint;
+    if (!target || !scene || !project || city.openMenu !== null || departureElapsed !== null) {
+      waypoint.update(null, '');
+      return;
+    }
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    const compact = width < 760;
+    const projected = project.call(scene, target.x, target.y, target.z);
+    const view = computeWaypointView({
+      player: { x: fpState.position.x, z: fpState.position.z, yaw: fpState.yaw },
+      target,
+      projected,
+      viewport: { width, height },
+      inset: compact
+        ? { top: 150, right: 40, bottom: 130, left: 40 }
+        : { top: 150, right: 90, bottom: 130, left: 90 },
+    });
+    waypoint.update(view, target.label);
+  }
+
   function stepFrame(dt: number): void {
     if (destroyed) return;
     if (departureElapsed !== null) {
       departureElapsed += Math.max(0, dt);
       input.read();
       syncScene();
+      waypoint.update(null, '');
       return;
     }
     if (city.openMenu !== null || options.isPaused?.()) {
       // Consome deltas acumulados enquanto o menu está aberto para não dar salto ao voltar.
       input.read();
+      waypoint.update(null, '');
       return;
     }
 
@@ -433,6 +451,17 @@ export function createCity3dHub(
     fpState = fpStep.state;
     currentTarget = fpStep.target;
 
+    if (options.onMoved) {
+      movedAccum += Math.hypot(fpState.position.x - prevX, fpState.position.z - prevZ);
+      movedTimer += dt;
+      if (movedTimer >= 0.25) {
+        const meters = movedAccum;
+        movedAccum = 0;
+        movedTimer = 0;
+        if (meters > 0) options.onMoved(meters);
+      }
+    }
+
     if (
       footsteps &&
       footsteps.update(fpState.position.x - prevX, fpState.position.z - prevZ, frameInput.run)
@@ -467,6 +496,7 @@ export function createCity3dHub(
 
     updateInteractHint(currentTarget);
     syncScene(dt);
+    updateWaypoint();
   }
 
   const onResize = (): void => {
@@ -523,6 +553,13 @@ export function createCity3dHub(
       effectiveControls.touchSensitivityYaw = controlsConfig.touchSensitivityYaw * mult;
       effectiveControls.touchSensitivityPitch = controlsConfig.touchSensitivityPitch * mult;
     },
+    requestPointerLock(): void {
+      try {
+        Promise.resolve(canvas.requestPointerLock?.()).catch(() => {});
+      } catch {
+        // Alguns navegadores/iframes bloqueiam pointer lock.
+      }
+    },
     getState() {
       return {
         fp: fpState,
@@ -542,8 +579,7 @@ export function createCity3dHub(
       cancelAnimationFrame(animationFrame);
       window.removeEventListener('resize', onResize);
       window.removeEventListener('keydown', onKeyDown);
-      audioControls?.destroy();
-      audioControls = null;
+      waypoint.destroy();
       destroyMenuOverlay();
       input.destroy();
       if (scene) {

@@ -55,6 +55,35 @@ export function formatIntent(intent: Intent, previewDamage?: number | null): str
   }
 }
 
+/** Frase completa para a dica da intenção do inimigo ("Vai atacar causando 4 de dano"). */
+export function describeIntent(intent: Intent, previewDamage?: number | null): string {
+  switch (intent.kind) {
+    case 'attack':
+      return `Vai atacar causando ${previewDamage ?? intent.value} de dano`;
+    case 'block':
+      return `Vai ganhar ${intent.value} de bloqueio`;
+    case 'buff':
+      if (intent.status === 'strength') {
+        return `Vai ficar mais forte: +${intent.value} de força`;
+      }
+      return `Vai ganhar ${STATUS_LABELS[intent.status].toLowerCase()} ${intent.value}`;
+    case 'debuff':
+      return `Vai aplicar ${STATUS_LABELS[intent.status].toLowerCase()} ${intent.value} em você`;
+  }
+}
+
+const STATUS_HELP: Record<StatusKind, (value: number) => string> = {
+  poison: (v) => `Veneno ${v}: tira ${v} de vida a cada turno e ignora o bloqueio.`,
+  burn: (v) => `Queimadura ${v}: tira ${v} de vida a cada turno.`,
+  weak: (v) => `Fraqueza ${v}: causa menos dano por ${v} turno${v === 1 ? '' : 's'}.`,
+  strength: (v) => `Força +${v}: cada ataque causa ${v} de dano a mais.`,
+};
+
+/** Explicação de um status para a dica ao passar o mouse. */
+export function describeStatus(status: StatusKind, value: number): string {
+  return STATUS_HELP[status](value);
+}
+
 function formatActorName(actor: CombatActorRef, context: FormatEventContext): string {
   if (actor.kind === 'player') {
     return 'Você';

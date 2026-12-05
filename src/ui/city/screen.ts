@@ -20,6 +20,7 @@ import type { ProfileState, RunResultSummary } from '../../engine/profile';
 import { getNextStaffLevel, getStaffLevel, hireOrUpgradeStaff } from '../../engine/staff';
 import { renderMenuCard } from '../art/cardPreview';
 import type { AudioController } from '../audio/audio';
+import './city.css';
 
 export interface CityScreenHandle {
   destroy(): void;
@@ -31,6 +32,8 @@ export interface CityScreenOptions {
   onError?: (message: string) => void;
   errorMessage?: string | null;
   audio?: AudioController;
+  /** Em 2D, Esc fecha o prédio aberto. No 3D quem trata Esc é o hub. */
+  closeOnEscape?: boolean;
 }
 
 type DeckFilter = 'all' | CardType;
@@ -54,6 +57,43 @@ const uiSession: CityUiSession = {
   dismissedSummaryKey: null,
   mageDeckFilter: 'all',
 };
+
+const svg = (body: string): string =>
+  `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+
+const BUILDING_INFO: ReadonlyArray<{
+  menu: CityMenu;
+  label: string;
+  purpose: string;
+  icon: string;
+  primary?: boolean;
+}> = [
+  {
+    menu: 'blacksmith',
+    label: 'Ferreiro',
+    purpose: 'Compre e melhore cartas de combate.',
+    icon: svg('<path d="M3 8h13l3-3h2v5l-4 3h-3v3h2v3H7v-3h2v-3H8L3 11z"/>'),
+  },
+  {
+    menu: 'mage_tower',
+    label: 'Torre do mago',
+    purpose: 'Compre habilidades ou descarte cartas fracas.',
+    icon: svg('<path d="M8 21V9l4-6 4 6v12M5 21h14M12 12v3"/>'),
+  },
+  {
+    menu: 'upgrades',
+    label: 'Melhorias',
+    purpose: 'Gaste ouro em mochila, vitrine e ajudantes.',
+    icon: svg('<circle cx="12" cy="12" r="8"/><path d="M12 16V8M8.5 11.5 12 8l3.5 3.5"/>'),
+  },
+  {
+    menu: 'gate',
+    label: 'Portão da dungeon',
+    purpose: 'Comece uma expedição. É aqui que se joga.',
+    icon: svg('<path d="M5 21V11a7 7 0 0 1 14 0v10M5 21h14M12 21v-8M9 21v-6M15 21v-6"/>'),
+    primary: true,
+  },
+];
 
 const MASCULINE_DUNGEON_IDS = new Set(['covil_do_dragao']);
 
@@ -252,17 +292,6 @@ export function createCityScreen(
     uiSession.dismissedSummaryKey = getSummaryKey(city.lastRunSummary);
     options.audio?.handleEvents('ui', [{ kind: 'click' }]);
     render();
-  }
-
-  function renderProfile(): HTMLElement {
-    const header = document.createElement('header');
-    header.dataset.role = 'city-profile';
-    const title = document.createElement('h1');
-    title.textContent = 'Cidade';
-    const stats = document.createElement('p');
-    stats.textContent = `Ouro: ${profile.gold} · Baralho: ${profile.deck.length} cartas · Mochila: ${profile.backpackSlots} espaços`;
-    header.append(title, stats);
-    return header;
   }
 
   function renderGameCompletedSummary(): HTMLElement | null {
@@ -775,31 +804,88 @@ export function createCityScreen(
     return section;
   }
 
+  function renderProfile(): HTMLElement {
+    const header = document.createElement('header');
+    header.dataset.role = 'city-profile';
+    const title = document.createElement('h1');
+    title.textContent = 'Cidade';
+    const stats = document.createElement('p');
+    stats.textContent = `Ouro: ${profile.gold} · Baralho: ${profile.deck.length} cartas · Mochila: ${profile.backpackSlots} espaços`;
+    const lead = document.createElement('p');
+    lead.className = 'city-lead';
+    lead.textContent = 'Escolha um lugar da cidade. Quando estiver pronto, entre pelo Portão.';
+    header.append(title, stats, lead);
+    return header;
+  }
+
+  function renderPlates(): HTMLElement {
+    const nav = document.createElement('nav');
+    nav.className = 'city-plates';
+    nav.setAttribute('aria-label', 'Prédios da cidade');
+    for (const info of BUILDING_INFO) {
+      const plate = document.createElement('button');
+      plate.type = 'button';
+      plate.className = 'city-plate';
+      plate.dataset.action = 'open-menu';
+      plate.dataset.menu = info.menu;
+      if (info.primary) plate.dataset.primary = 'true';
+      plate.disabled = city.openMenu === info.menu;
+      const icon = document.createElement('span');
+      icon.className = 'city-plate-icon';
+      icon.setAttribute('aria-hidden', 'true');
+      icon.innerHTML = info.icon;
+      const name = document.createElement('span');
+      name.className = 'city-plate-name';
+      name.textContent = info.label;
+      const purpose = document.createElement('span');
+      purpose.className = 'city-plate-purpose';
+      purpose.textContent = info.purpose;
+      plate.append(icon, name, purpose);
+      plate.addEventListener('click', () => open(info.menu));
+      nav.append(plate);
+    }
+    return nav;
+  }
+
+  function renderSheet(content: HTMLElement): HTMLElement {
+    const info = BUILDING_INFO.find((entry) => entry.menu === city.openMenu);
+    const sheet = document.createElement('section');
+    sheet.className = 'city-sheet';
+    sheet.dataset.role = 'city-sheet';
+    sheet.setAttribute('aria-label', info?.label ?? 'Prédio');
+    const head = document.createElement('header');
+    head.className = 'city-sheet-head';
+    const title = document.createElement('p');
+    title.className = 'city-sheet-title';
+    title.textContent = info?.label ?? '';
+    const closeX = document.createElement('button');
+    closeX.type = 'button';
+    closeX.className = 'city-sheet-close';
+    closeX.dataset.action = 'close-menu-x';
+    closeX.setAttribute('aria-label', 'Fechar');
+    closeX.textContent = '×';
+    closeX.addEventListener('click', close);
+    head.append(title, closeX);
+    const body = document.createElement('div');
+    body.className = 'city-sheet-body';
+    body.append(content);
+    sheet.append(head, body);
+    return sheet;
+  }
+
   function render(): void {
     const panel = document.createElement('main');
     panel.dataset.phase = 'city';
     panel.dataset.menu = city.openMenu ?? 'none';
-    panel.append(renderProfile());
-
-    const nav = document.createElement('nav');
-    nav.setAttribute('aria-label', 'Prédios da cidade');
-    const menus: Array<[CityMenu, string]> = [
-      ['blacksmith', 'Ferreiro'],
-      ['mage_tower', 'Torre do mago'],
-      ['upgrades', 'Melhorias'],
-      ['gate', 'Portão da dungeon'],
-    ];
-    for (const [menu, label] of menus) {
-      const openButton = button(label, 'open-menu', () => open(menu), city.openMenu === menu);
-      openButton.dataset.menu = menu;
-      nav.append(openButton);
+    if (city.openMenu === null) {
+      panel.append(renderProfile());
+      panel.append(renderPlates());
     }
-    panel.append(nav);
 
     const completedSummary = renderGameCompletedSummary();
-    if (completedSummary) panel.append(completedSummary);
+    if (completedSummary && city.openMenu === null) panel.append(completedSummary);
     const summary = renderSummary();
-    if (summary) panel.append(summary);
+    if (summary && city.openMenu === null) panel.append(summary);
 
     const feedbackNode = document.createElement('p');
     feedbackNode.dataset.role = 'city-feedback';
@@ -809,22 +895,53 @@ export function createCityScreen(
       uiSession.feedback && uiSession.feedbackMenu === city.openMenu ? uiSession.feedback : '';
     feedbackNode.textContent = activeFeedback;
     feedbackNode.hidden = activeFeedback.length === 0;
-    panel.append(feedbackNode);
 
-    if (city.openMenu === 'blacksmith') panel.append(renderBlacksmith());
-    if (city.openMenu === 'mage_tower') panel.append(renderMageTower());
-    if (city.openMenu === 'upgrades') panel.append(renderUpgrades());
-    if (city.openMenu === 'gate') panel.append(renderGate());
-    if (city.openMenu !== null) panel.append(button('Voltar à cidade', 'close-menu', close));
-    if (error ?? options.errorMessage) {
-      const errorNode = document.createElement('p');
-      errorNode.dataset.role = 'city-error';
-      errorNode.textContent = (error ?? options.errorMessage) ?? '';
-      panel.append(errorNode);
+    if (city.openMenu !== null) {
+      const content = document.createElement('div');
+      content.className = 'city-sheet-content';
+      content.append(feedbackNode);
+      if (city.openMenu === 'blacksmith') content.append(renderBlacksmith());
+      if (city.openMenu === 'mage_tower') content.append(renderMageTower());
+      if (city.openMenu === 'upgrades') content.append(renderUpgrades());
+      if (city.openMenu === 'gate') content.append(renderGate());
+      if (error ?? options.errorMessage) {
+        const errorNode = document.createElement('p');
+        errorNode.dataset.role = 'city-error';
+        errorNode.textContent = (error ?? options.errorMessage) ?? '';
+        content.append(errorNode);
+      }
+      content.append(button('Voltar à cidade', 'close-menu', close));
+      const scrim = document.createElement('div');
+      scrim.className = 'city-scrim';
+      scrim.addEventListener('click', close);
+      panel.append(scrim, renderSheet(content));
+    } else {
+      panel.append(feedbackNode);
+      if (error ?? options.errorMessage) {
+        const errorNode = document.createElement('p');
+        errorNode.dataset.role = 'city-error';
+        errorNode.textContent = (error ?? options.errorMessage) ?? '';
+        panel.append(errorNode);
+      }
     }
     root.replaceChildren(panel);
   }
 
+  const onKeyDown = (event: KeyboardEvent): void => {
+    if (!options.closeOnEscape) return;
+    if (event.key === 'Escape' && city.openMenu !== null && !event.defaultPrevented) {
+      event.preventDefault();
+      close();
+    }
+  };
+  if (options.closeOnEscape && typeof window !== 'undefined') {
+    window.addEventListener('keydown', onKeyDown);
+  }
+
   render();
-  return { destroy(): void {} };
+  return {
+    destroy(): void {
+      if (typeof window !== 'undefined') window.removeEventListener('keydown', onKeyDown);
+    },
+  };
 }

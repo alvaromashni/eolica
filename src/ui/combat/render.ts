@@ -11,7 +11,8 @@ import { getDungeonScene, LANTERN } from '../art/scene';
 import { enemySprite, PLAYER_SPRITE } from '../art/sprites';
 import type { Sprite } from '../art/sprites';
 import { svgEl, useEl } from '../art/svg';
-import { formatCardType, formatIntent, formatStatus } from '../format';
+import { describeIntent, describeStatus, formatCardType, formatIntent } from '../format';
+import './combat.css';
 
 export interface CombatViewModel {
   state: CombatState;
@@ -23,9 +24,12 @@ export interface CombatViewModel {
   finishButtonLabel?: string;
   dungeonName?: string;
   dungeonId?: string;
+  /** Registro de combate aberto? Fechado por padrão. */
+  logOpen?: boolean;
 }
 
 export interface CombatRenderHandlers {
+  onToggleLog?: (open: boolean) => void;
   onSelectEnemy: (enemyIndex: number) => void;
   onPlayCard: (cardUid: string) => void;
   onEndTurn: () => void;
@@ -76,7 +80,10 @@ function createStatusChips(statuses: StatusMap): HTMLElement {
     const value = statuses[status];
     if (value > 0) {
       const chip = el('span', `badge badge-${status}`);
-      chip.title = formatStatus(status, value);
+      const help = describeStatus(status, value);
+      chip.dataset.tip = help;
+      chip.tabIndex = 0;
+      chip.setAttribute('aria-label', help);
       chip.append(useEl(STATUS_ICON[status], ''), document.createTextNode(String(value)));
       row.append(chip);
     }
@@ -167,9 +174,11 @@ export function renderCombatScreen(
     const intent = el('div', 'enemy-intent');
     if (!isDead) {
       const preview = previewEnemyAttack(state, index, data);
-      const label = formatIntent(enemy.nextIntent, preview);
-      intent.title = label;
-      intent.setAttribute('aria-label', label);
+      const label = describeIntent(enemy.nextIntent, preview);
+      intent.dataset.tip = label;
+      intent.dataset.intentKind = enemy.nextIntent.kind;
+      intent.tabIndex = 0;
+      intent.setAttribute('aria-label', `${formatIntent(enemy.nextIntent, preview)}. ${label}`);
       intent.classList.add(`intent-${enemy.nextIntent.kind}`);
       intent.append(useEl(intentIcon(enemy.nextIntent), ''));
       const value = enemy.nextIntent.kind === 'attack' ? (preview ?? enemy.nextIntent.value) : enemy.nextIntent.value;
@@ -273,11 +282,16 @@ export function renderCombatScreen(
   container.append(handSection);
 
   // Registro (últimas linhas)
-  const logPanel = el('section', 'log-panel');
-  logPanel.setAttribute('aria-label', 'Registro de combate');
-  logPanel.append(el('h2', 'log-title', 'Registro'));
+  const logPanel = el('details', 'log-panel');
+  logPanel.dataset.role = 'combat-log';
+  logPanel.open = vm.logOpen === true;
+  logPanel.addEventListener('toggle', () => handlers.onToggleLog?.(logPanel.open));
+  const logSummary = el('summary', 'log-title', 'Registro');
+  logSummary.setAttribute('aria-label', 'Registro de combate');
+  logPanel.append(logSummary);
   const logList = el('ul', 'log-list');
-  for (const line of logLines.slice(-5)) logList.append(el('li', '', line));
+  for (const line of logLines.slice(-6)) logList.append(el('li', '', line));
+  if (logLines.length === 0) logList.append(el('li', '', 'Nada aconteceu ainda.'));
   logPanel.append(logList);
   container.append(logPanel);
 
