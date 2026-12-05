@@ -119,9 +119,9 @@ describe('integridade dos dados JSON', () => {
     validateShopData({ itemsById, customers, shop });
   });
 
-  it('aplica os quatro ajustes provisórios de balanceamento no JSON', () => {
-    expect(enemiesById.get('rei_ossudo')?.hp).toBe(120);
-    expect(enemiesById.get('cavaleiro_ossudo')?.hp).toBe(60);
+  it('aplica os ajustes de balanceamento da V04 no JSON', () => {
+    expect(enemiesById.get('rei_ossudo')?.hp).toBe(130);
+    expect(enemiesById.get('cavaleiro_ossudo')?.hp).toBe(66);
     expect(dungeonsById.get('cripta')?.campfireHealPercent).toBe(0.25);
     expect(customers.find((customer) => customer.id === 'aventureiro')?.haggleInSatisfiedBand).toEqual({ discount: 0.1 });
   });

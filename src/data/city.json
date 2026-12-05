@@ -1,31 +1,31 @@
 {
   "blacksmith": {
     "offers": [
-      { "cardId": "varredura", "price": 60 },
-      { "cardId": "escudo_de_tabuas", "price": 70 },
-      { "cardId": "adaga_envenenada", "price": 75 },
-      { "cardId": "tocha", "price": 90 },
-      { "cardId": "muralha_viva", "price": 95 },
-      { "cardId": "manto_de_cinzas", "price": 95 },
-      { "cardId": "martelo_de_osso", "price": 110 },
-      { "cardId": "bastiao_de_ferro", "price": 125 },
-      { "cardId": "chuva_de_brasas", "price": 130 }
+      { "cardId": "varredura", "price": 65 },
+      { "cardId": "escudo_de_tabuas", "price": 75 },
+      { "cardId": "adaga_envenenada", "price": 80 },
+      { "cardId": "tocha", "price": 95 },
+      { "cardId": "muralha_viva", "price": 105 },
+      { "cardId": "manto_de_cinzas", "price": 105 },
+      { "cardId": "martelo_de_osso", "price": 115 },
+      { "cardId": "bastiao_de_ferro", "price": 140 },
+      { "cardId": "chuva_de_brasas", "price": 145 }
     ],
     "upgradeCostByRarity": {
-      "common": 50,
-      "uncommon": 80,
-      "rare": 120,
-      "legendary": 180
+      "common": 55,
+      "uncommon": 90,
+      "rare": 135,
+      "legendary": 200
     }
   },
   "mageTower": {
     "offers": [
-      { "cardId": "foco", "price": 55 },
-      { "cardId": "grito_de_guerra", "price": 80 },
-      { "cardId": "frasco_toxico", "price": 85 },
-      { "cardId": "alento_arcano", "price": 90 }
+      { "cardId": "foco", "price": 65 },
+      { "cardId": "grito_de_guerra", "price": 90 },
+      { "cardId": "frasco_toxico", "price": 95 },
+      { "cardId": "alento_arcano", "price": 100 }
     ],
-    "removeCardCost": 45,
+    "removeCardCost": 55,
     "minDeckSize": 1
   },
   "upgrades": [
@@ -34,8 +34,8 @@
       "name": "Mochila",
       "target": "backpackSlots",
       "levels": [
-        { "level": 1, "value": 8, "cost": 100 },
-        { "level": 2, "value": 10, "cost": 180 }
+        { "level": 1, "value": 8, "cost": 140 },
+        { "level": 2, "value": 10, "cost": 260 }
       ]
     },
     {
@@ -43,8 +43,8 @@
       "name": "Vitrine",
       "target": "showcaseSlots",
       "levels": [
-        { "level": 1, "value": 4, "cost": 90 },
-        { "level": 2, "value": 5, "cost": 160 }
+        { "level": 1, "value": 4, "cost": 120 },
+        { "level": 2, "value": 5, "cost": 230 }
       ]
     }
   ]

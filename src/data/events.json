@@ -25,16 +25,16 @@
     "description": "Um viajante ferido oferece unguentos raros em troca de moedas, enquanto sua bolsa descansa ao alcance.",
     "options": [
       {
-        "label": "Pagar 40 de ouro (-40 ouro, +15 HP)",
+        "label": "Pagar 30 de ouro (-30 ouro, +15 HP)",
         "effects": [
-          { "kind": "gold", "value": -40 },
+          { "kind": "gold", "value": -30 },
           { "kind": "hp", "value": 15 }
         ]
       },
       {
-        "label": "Roubar a bolsa (+30 ouro, -6 HP)",
+        "label": "Roubar a bolsa (+20 ouro, -6 HP)",
         "effects": [
-          { "kind": "gold", "value": 30 },
+          { "kind": "gold", "value": 20 },
           { "kind": "hp", "value": -6 }
         ]
       }
@@ -90,10 +90,10 @@
     "description": "O calor do magma alimenta uma bigorna abandonada pelos antigos guardiões do Covil.",
     "options": [
       {
-        "label": "Recolher cinzas temperadas (+18 HP, +45 ouro)",
+        "label": "Recolher cinzas temperadas (+18 HP, +25 ouro)",
         "effects": [
           { "kind": "hp", "value": 18 },
-          { "kind": "gold", "value": 45 }
+          { "kind": "gold", "value": 25 }
         ]
       },
       {
