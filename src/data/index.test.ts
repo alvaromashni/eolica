@@ -252,7 +252,7 @@ describe('integridade dos dados JSON', () => {
     );
     expect((worldConfig.doors ?? []).map((d) => d.id)).toContain('loja_porta');
     expect((worldConfig.npcRoutes ?? []).length).toBeGreaterThanOrEqual(3);
-    expect(config.world3d?.enabled).toBe(false);
+    expect(config.world3d?.enabled).toBe(true);
 
     // Parâmetros de fluidez da U02 em controls.json e npcs.json.
     expect(controlsConfig.cameraSmoothing).toBeGreaterThan(0);

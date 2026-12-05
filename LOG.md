@@ -2,6 +2,12 @@
 
 Entradas mais recentes no topo. Modelo de entrada no `GEMINI.md`.
 
+## V02 — Mundo 3D como padrão · 2026-12-04
+**Feito:** Ativado `world3d.enabled: true` em `src/data/config.json` para que o jogo abra no Menu Principal 3D e vá direto para a cidade/loja 3D ao clicar em `Novo jogo` ou `Continuar`, mantendo o fallback 2D via `?mundo=0`, preferência `2D` nas Configurações e botão `Jogar sem 3D` em caso de falha de carregamento. Atualizada a asserção de `config.world3d.enabled` em `src/data/index.test.ts` e corrigida a tipagem de `onStartSlot` em `src/ui/menu/screen.test.ts` para `tsc --noEmit`.
+**Decisões:** Nenhuma mudança de regra no motor; o comportamento 2D segue 100% preservado como fallback explícito.
+**Testes:** `npm run typecheck`, `npm run test` (36 arquivos, 215 testes passando) e `npm run build` verdes. Verificado no navegador (`npm run preview`, `1280×800`): `/` abre no Menu Principal 3D e `Novo jogo` vai direto para `[data-phase="city-3d"]` sem modal bloqueando (`data-menu="none"`); `/?mundo=0` mantém `[data-phase="city"]` (2D), tudo com 0 erros de console.
+**Pendências:** Próxima task para fechar a v0: V03 (rebalanceamento de economia e dificuldade das dungeons nos JSONs).
+
 ## V01b — Menu principal com a vila 3D ao fundo · 2026-12-04
 **Feito:** Menu principal refeito. `src/ui/menu/backdrop.ts` renderiza a vila 3D de verdade (`createWorldScene`, import dinâmico) atrás do menu, com câmera em plano aberto da praça (loja + torre) num vai e vem lento, parallax leve com o mouse e 3 clientes andando na avenida; antes de carregar, ou sem WebGL, ou com `?mundo=2d`/modo 2D, fica um cenário pintado em SVG. `src/ui/menu/screen.ts` virou placas de madeira penduradas (Continuar, Novo jogo, Carregar / Saves, Configurações, Créditos) com teclado (setas, Enter, Esc) e um painel de papel pregado em madeira que desliza da direita (bottom sheet no celular). CSS novo em `src/ui/menu/menu.css`; regras antigas de `[data-phase='main-menu']` saíram do `theme.css`.
 **Decisões:** a camada do 3D é persistente, só a UI re-renderiza. "Novo jogo" usa o primeiro slot vazio; com os 3 cheios, abre Saves com aviso. Movimento reduzido mantém o 3D com câmera parada. Canto inferior direito livre para o botão da VibeJam.

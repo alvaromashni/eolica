@@ -54,7 +54,9 @@ describe('menu principal (screen.ts)', () => {
       audio: makeAudio(),
       settings: { ...DEFAULT_USER_SETTINGS },
       search: '',
-      onStartSlot,
+      onStartSlot: (slot) => {
+        onStartSlot(slot);
+      },
       onSettingsChange: vi.fn(),
     });
   }

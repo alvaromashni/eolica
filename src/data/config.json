@@ -10,6 +10,6 @@
   },
   "finalDungeonId": "covil_do_dragao",
   "world3d": {
-    "enabled": false
+    "enabled": true
   }
 }
