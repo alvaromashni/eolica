@@ -1,6 +1,4 @@
 import './menu.css';
-import { createAudioControls } from '../audio/controls';
-import type { AudioControlsHandle } from '../audio/controls';
 import type { SaveConfig, SaveReferenceData } from '../../engine/save';
 import type { AudioController } from '../audio/audio';
 import {
@@ -12,17 +10,13 @@ import {
 } from '../save-storage';
 import type { SaveSlotEntry, SaveSlotId } from '../save-storage';
 import {
-  LOOK_SENSITIVITY_MAX,
-  LOOK_SENSITIVITY_MIN,
   applyReducedMotionPreference,
   clampLookSensitivity,
   resolveWorld3dEnabled,
 } from '../settings';
-import type {
-  ReducedMotionPreference,
-  UserSettings,
-  WorldModePreference,
-} from '../settings';
+import type { UserSettings } from '../settings';
+import { createSettingsPanel } from './settingsPanel';
+import type { SettingsPanelHandle } from './settingsPanel';
 import { createMenuBackdrop } from './backdrop';
 import type { MenuBackdropHandle } from './backdrop';
 
@@ -115,7 +109,7 @@ export function createMainMenuScreen(
   let feedbackKind: 'info' | 'error' = 'info';
   let busy = false;
   let destroyed = false;
-  let activeAudioControls: AudioControlsHandle | null = null;
+  let settingsHandle: SettingsPanelHandle | null = null;
 
   const search = options.search ?? (typeof window !== 'undefined' ? window.location.search : '');
   const urlMundoOverride = new URLSearchParams(search).get('mundo');
@@ -135,9 +129,9 @@ export function createMainMenuScreen(
   let backdrop: MenuBackdropHandle = createMenuBackdrop(shell, { world3d: backdropWorld3d });
 
   function cleanupAudioControls(): void {
-    if (activeAudioControls) {
-      activeAudioControls.destroy();
-      activeAudioControls = null;
+    if (settingsHandle) {
+      settingsHandle.destroy();
+      settingsHandle = null;
     }
   }
 
@@ -406,123 +400,17 @@ export function createMainMenuScreen(
   }
 
   function renderSettingsPanel(): HTMLElement {
-    const panel = document.createElement('section');
-    panel.dataset.role = 'settings-panel';
-    panel.setAttribute('aria-label', 'Configurações');
-
-    // 1. Áudio
-    const audioGroup = document.createElement('div');
-    audioGroup.className = 'settings-group';
-    const audioHeading = document.createElement('h3');
-    audioHeading.textContent = 'Áudio';
-    activeAudioControls = createAudioControls(options.audio);
-    audioGroup.append(audioHeading, activeAudioControls.element);
-
-    // 2. Modo da Cidade e Loja
-    const worldGroup = document.createElement('div');
-    worldGroup.className = 'settings-group';
-    const worldHeading = document.createElement('h3');
-    worldHeading.textContent = 'Visão da Cidade e da Loja';
-    const worldDesc = document.createElement('p');
-    worldDesc.className = 'settings-desc';
-    worldDesc.textContent = urlMundoOverride
-      ? `A URL atual (?mundo=${urlMundoOverride}) está sobrescrevendo esta preferência.`
-      : 'Escolha entre caminhar em primeira pessoa (3D) ou usar menus diretos (2D).';
-
-    const worldBtns = document.createElement('div');
-    worldBtns.className = 'settings-segmented';
-    worldBtns.setAttribute('role', 'group');
-    worldBtns.setAttribute('aria-label', 'Modo da cidade e loja');
-
-    const worldOptions: Array<{ value: WorldModePreference; label: string }> = [
-      { value: 'auto', label: 'Automático' },
-      { value: '3d', label: '3D' },
-      { value: '2d', label: '2D' },
-    ];
-    for (const opt of worldOptions) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'settings-pill-btn';
-      btn.dataset.setting = 'world-mode';
-      btn.dataset.value = opt.value;
-      btn.setAttribute('aria-pressed', String(currentSettings.worldMode === opt.value));
-      btn.textContent = opt.label;
-      btn.addEventListener('click', () => {
-        updateSettings({ worldMode: opt.value });
-        redraw();
-      });
-      worldBtns.append(btn);
-    }
-    worldGroup.append(worldHeading, worldDesc, worldBtns);
-
-    // 3. Sensibilidade da câmera
-    const sensGroup = document.createElement('div');
-    sensGroup.className = 'settings-group';
-    const sensHeading = document.createElement('h3');
-    sensHeading.textContent = 'Sensibilidade da Câmera';
-    const sensRow = document.createElement('div');
-    sensRow.className = 'settings-slider-row';
-
-    const sensSlider = document.createElement('input');
-    sensSlider.type = 'range';
-    sensSlider.min = String(LOOK_SENSITIVITY_MIN);
-    sensSlider.max = String(LOOK_SENSITIVITY_MAX);
-    sensSlider.step = '0.1';
-    sensSlider.value = String(currentSettings.lookSensitivity);
-    sensSlider.dataset.setting = 'look-sensitivity';
-    sensSlider.setAttribute('aria-label', 'Sensibilidade da câmera');
-
-    const sensValue = document.createElement('span');
-    sensValue.className = 'settings-slider-value';
-    sensValue.dataset.role = 'look-sensitivity-value';
-    sensValue.textContent = `${currentSettings.lookSensitivity.toFixed(1)}×`;
-
-    sensSlider.addEventListener('input', () => {
-      const nextVal = clampLookSensitivity(Number(sensSlider.value));
-      sensValue.textContent = `${nextVal.toFixed(1)}×`;
-      updateSettings({ lookSensitivity: nextVal });
+    settingsHandle = createSettingsPanel({
+      audio: options.audio,
+      settings: currentSettings,
+      urlMundoOverride: urlMundoOverride,
+      context: 'menu',
+      onChange: (partial) => {
+        updateSettings(partial);
+        return currentSettings;
+      },
     });
-
-    sensRow.append(sensSlider, sensValue);
-    sensGroup.append(sensHeading, sensRow);
-
-    // 4. Movimento reduzido
-    const motionGroup = document.createElement('div');
-    motionGroup.className = 'settings-group';
-    const motionHeading = document.createElement('h3');
-    motionHeading.textContent = 'Movimento Reduzido';
-    const motionDesc = document.createElement('p');
-    motionDesc.className = 'settings-desc';
-    motionDesc.textContent = 'Desliga tremidas, flashes e balanço de caminhada (head-bob).';
-
-    const motionBtns = document.createElement('div');
-    motionBtns.className = 'settings-segmented';
-    motionBtns.setAttribute('role', 'group');
-    motionBtns.setAttribute('aria-label', 'Preferência de movimento reduzido');
-
-    const motionOptions: Array<{ value: ReducedMotionPreference; label: string }> = [
-      { value: 'system', label: 'Sistema' },
-      { value: 'on', label: 'Ativado' },
-      { value: 'off', label: 'Desativado' },
-    ];
-    for (const opt of motionOptions) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'settings-pill-btn';
-      btn.dataset.setting = 'reduced-motion';
-      btn.dataset.value = opt.value;
-      btn.setAttribute('aria-pressed', String(currentSettings.reducedMotion === opt.value));
-      btn.textContent = opt.label;
-      btn.addEventListener('click', () => {
-        updateSettings({ reducedMotion: opt.value });
-        redraw();
-      });
-      motionBtns.append(btn);
-    }
-    motionGroup.append(motionHeading, motionDesc, motionBtns);
-
-    panel.append(audioGroup, worldGroup, sensGroup, motionGroup);
-    return panel;
+    return settingsHandle.element;
   }
 
   function renderCreditsPanel(): HTMLElement {

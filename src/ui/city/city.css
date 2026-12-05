@@ -1,0 +1,203 @@
+/* Cidade 2D e painéis dos prédios (também usados como sobreposição no 3D). */
+
+/* ---------- Praça: placas dos prédios ---------- */
+main[data-phase='city'] .city-lead {
+  font-weight: 600;
+}
+.city-plates {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+  gap: 0.9rem;
+  margin: 1rem 0 0.4rem;
+}
+.city-plate {
+  display: grid;
+  grid-template-columns: 3.4rem minmax(0, 1fr);
+  grid-template-areas: 'icon name' 'icon purpose';
+  align-items: center;
+  gap: 0.1rem 0.8rem;
+  min-height: 5.4rem;
+  padding: 0.7rem 0.9rem;
+  text-align: left;
+  color: var(--paper);
+  background:
+    repeating-linear-gradient(90deg, transparent 0 2.4rem, color-mix(in srgb, var(--wood-d) 35%, transparent) 2.4rem calc(2.4rem + 2px)),
+    var(--wood);
+  border: 3px solid var(--ink);
+  border-radius: 6px 10px 7px 9px;
+  box-shadow: 0.16em 0.22em 0 var(--ink), inset 0 -0.24em 0 var(--wood-d);
+  cursor: pointer;
+}
+.city-plate:hover:not(:disabled) {
+  background-color: var(--wood-l);
+  transform: translateY(-2px);
+}
+.city-plate[data-primary='true'] {
+  color: var(--ink);
+  background: var(--lamp);
+  box-shadow: 0.16em 0.22em 0 var(--ink), inset 0 -0.24em 0 var(--town-ouro);
+}
+.city-plate[data-primary='true']:hover:not(:disabled) {
+  background: var(--flame-core);
+}
+.city-plate-icon {
+  grid-area: icon;
+  display: grid;
+  place-items: center;
+  width: 3.4rem;
+  height: 3.4rem;
+  padding: 0.55rem;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
+  color: var(--ink);
+}
+.city-plate-name {
+  grid-area: name;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 900;
+  line-height: 1.1;
+}
+.city-plate-purpose {
+  grid-area: purpose;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.25;
+  opacity: 0.92;
+}
+.city-plate:focus-visible {
+  outline: 3px solid var(--torch);
+  outline-offset: 3px;
+}
+
+/* ---------- Prédio aberto: folha de papel sobre madeira ---------- */
+main[data-phase='city'][data-menu]:not([data-menu='none']) {
+  position: relative;
+  width: min(54rem, 100%);
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+.city-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background: color-mix(in srgb, var(--ink) 55%, transparent);
+}
+.city-sheet {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 7rem);
+  margin: 0.8rem;
+  color: var(--ink);
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  border-radius: 6px 9px 7px 8px;
+  box-shadow:
+    inset 0 0 0 3px var(--paper-d),
+    0 0 0 0.5rem var(--wood),
+    0 0 0 0.72rem var(--ink),
+    0.9rem 1.1rem 0 0.72rem color-mix(in srgb, var(--ink) 45%, transparent);
+  text-align: left;
+}
+.city-sheet-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.7rem 0.9rem 0.5rem 1.2rem;
+  border-bottom: 2px dashed var(--wood-d);
+}
+.city-sheet-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 900;
+  line-height: 1;
+}
+.city-sheet-close {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 1.7rem;
+  line-height: 1;
+  color: var(--ink);
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  border-radius: 6px 9px 7px 8px;
+  box-shadow: 0.12em 0.16em 0 var(--ink), inset 0 -0.2em 0 var(--paper-d);
+  cursor: pointer;
+}
+.city-sheet-close:hover {
+  background: var(--bone);
+}
+.city-sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0.5rem 1.1rem 1.15rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.city-sheet [data-building] > h2:first-child {
+  display: none;
+}
+.city-sheet [data-building] {
+  margin-top: 0.2rem;
+}
+.city-sheet [data-action='close-menu'] {
+  color: var(--ink);
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  box-shadow: 0.12em 0.16em 0 var(--ink), inset 0 -0.2em 0 var(--paper-d);
+}
+.city-sheet [data-action='close-menu']:hover:not(:disabled) {
+  background: var(--bone);
+}
+/* Ação principal do prédio em cor de lampião */
+.city-sheet [data-action='start-dungeon']:not(:disabled),
+.city-sheet [data-action='hire-staff']:not(:disabled),
+.city-sheet [data-action='buy-upgrade']:not(:disabled) {
+  color: var(--ink);
+  background: var(--lamp);
+  border: 3px solid var(--ink);
+  box-shadow: 0.14em 0.2em 0 var(--ink), inset 0 -0.22em 0 var(--town-ouro);
+}
+.city-sheet [data-action='start-dungeon']:hover:not(:disabled),
+.city-sheet [data-action='hire-staff']:hover:not(:disabled),
+.city-sheet [data-action='buy-upgrade']:hover:not(:disabled) {
+  background: var(--flame-core);
+}
+
+@media (max-width: 640px) {
+  .city-plates {
+    grid-template-columns: 1fr;
+  }
+  main[data-phase='city'][data-menu]:not([data-menu='none']) {
+    align-self: end;
+    width: 100%;
+  }
+  .city-sheet {
+    max-height: calc(100dvh - 9rem);
+    margin: 0.4rem;
+  }
+  .city-sheet-title {
+    font-size: 1.6rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .city-sheet {
+    animation: city-sheet-in 0.18s ease-out backwards;
+  }
+  @keyframes city-sheet-in {
+    from {
+      opacity: 0;
+      transform: translateY(0.6rem);
+    }
+  }
+}

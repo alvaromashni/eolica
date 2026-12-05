@@ -35,8 +35,6 @@ import type {
 } from '../../engine/types';
 import { createFootstepTracker, diffDoorEvents } from '../audio/audio';
 import type { AudioController } from '../audio/audio';
-import { createAudioControls } from '../audio/controls';
-import type { AudioControlsHandle } from '../audio/controls';
 import { createCombinedInput } from '../controls/input';
 import type { InputSource } from '../controls/input';
 import { createKeyboardMouseInput } from '../controls/keyboard-mouse';
@@ -45,6 +43,8 @@ import type { ShopScreenHandle } from '../shop/screen';
 import { createCameraFeel } from './cameraFeel';
 import type { NpcHandle, WorldScene } from './scene';
 import { clampLookSensitivity, scaleControlsSensitivity } from '../settings';
+import { computeWaypointView, createWaypointMarker } from '../tutorial/waypoint';
+import type { WaypointTarget } from '../tutorial/waypoint';
 
 export interface Shop3dScreenData extends ShopData {
   controlsConfig: ControlsConfig;
@@ -65,12 +65,16 @@ export interface Shop3dScreenOptions {
   audio?: AudioController;
   lookSensitivity?: number;
   isPaused?: () => boolean;
+  /** Onboarding ativo? Liga o marcador de destino na loja. */
+  tutorialActive?: () => boolean;
 }
 
 export interface Shop3dScreenHandle extends ShopScreenHandle {
   ready: Promise<void>;
   stepFrame(dt: number): void;
   setLookSensitivity?(multiplier: number): void;
+  /** Prende o mouse de novo (chamar dentro de um gesto do usuário). */
+  requestPointerLock(): void;
   getState(): {
     fp: FpState;
     shop3d: Shop3dState;
@@ -250,12 +254,6 @@ export function createShop3dScreen(
 
   hud.append(hudStats, hudEvent, finishBtn);
 
-  let audioControls: AudioControlsHandle | null = null;
-  if (options.audio) {
-    audioControls = createAudioControls(options.audio);
-    audioControls.element.style.pointerEvents = 'auto';
-    hud.append(audioControls.element);
-  }
   const footsteps = options.audio
     ? createFootstepTracker(
         options.audio.getConfig().settings.stepDistance,
@@ -318,6 +316,8 @@ export function createShop3dScreen(
   panelOverlay.style.overflowY = 'auto';
   panelOverlay.style.zIndex = '30';
 
+  const waypoint = createWaypointMarker(shell);
+
   shell.append(
     canvas,
     worldLabels,
@@ -328,6 +328,7 @@ export function createShop3dScreen(
     worldLoading,
     panelOverlay,
   );
+  shell.append(waypoint.element);
   root.replaceChildren(shell);
 
   const effectiveControls: ControlsConfig = scaleControlsSensitivity(
@@ -908,10 +909,68 @@ export function createShop3dScreen(
     }
   }
 
+  function tutorialTarget(): WaypointTarget | null {
+    if (!options.tutorialActive?.()) return null;
+    const customerAtCounter =
+      shop3dState.customer?.phase === 'atCounter' || shop3dState.shop.pendingHaggle !== null;
+    const counter = (worldConfig.interactables ?? []).find((i) => i.kind === 'counter');
+    if (customerAtCounter && counter) {
+      return {
+        x: counter.position.x,
+        y: counter.position.y + 0.9,
+        z: counter.position.z,
+        label: 'Atender cliente',
+      };
+    }
+    if (shop3dState.shop.stock.length > 0) {
+      const slotDef = (worldConfig.shelfSlots ?? []).find(
+        (def) =>
+          shop3dState.slots[def.slot] === null &&
+          isSlotUnlocked(shop3dState.shop, def.slot, worldConfig, data),
+      );
+      if (slotDef) {
+        return {
+          x: slotDef.position.x,
+          y: slotDef.position.y + 0.55,
+          z: slotDef.position.z + 0.3,
+          label: 'Expor item',
+        };
+      }
+    }
+    if (counter) {
+      return { x: counter.position.x, y: counter.position.y + 0.9, z: counter.position.z, label: 'Balcão' };
+    }
+    return null;
+  }
+
+  function updateWaypoint(): void {
+    const target = activePanel === null ? tutorialTarget() : null;
+    const project = scene?.projectWorldPoint;
+    if (!target || !scene || !project) {
+      waypoint.update(null, '');
+      return;
+    }
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    const compact = width < 760;
+    const projected = project.call(scene, target.x, target.y, target.z);
+    const view = computeWaypointView({
+      player: { x: fpState.position.x, z: fpState.position.z, yaw: fpState.yaw },
+      target,
+      projected,
+      viewport: { width, height },
+      inset: compact
+        ? { top: 150, right: 40, bottom: 130, left: 40 }
+        : { top: 150, right: 90, bottom: 130, left: 90 },
+    });
+    waypoint.update(view, target.label);
+  }
+
   function stepFrame(dt: number): void {
     if (destroyed) return;
     if (activePanel !== null || options.isPaused?.()) {
       input.read();
+      waypoint.update(null, '');
       return;
     }
 
@@ -1030,6 +1089,7 @@ export function createShop3dScreen(
 
     updateInteractHint(currentTarget);
     syncScene(dt);
+    updateWaypoint();
   }
 
   const onResize = (): void => {
@@ -1085,6 +1145,13 @@ export function createShop3dScreen(
       effectiveControls.touchSensitivityYaw = controlsConfig.touchSensitivityYaw * mult;
       effectiveControls.touchSensitivityPitch = controlsConfig.touchSensitivityPitch * mult;
     },
+    requestPointerLock(): void {
+      try {
+        Promise.resolve(canvas.requestPointerLock?.()).catch(() => {});
+      } catch {
+        // Alguns navegadores/iframes bloqueiam pointer lock.
+      }
+    },
     getState() {
       return {
         fp: fpState,
@@ -1104,8 +1171,7 @@ export function createShop3dScreen(
       cancelAnimationFrame(animationFrame);
       window.removeEventListener('resize', onResize);
       window.removeEventListener('keydown', onKeyDown);
-      audioControls?.destroy();
-      audioControls = null;
+      waypoint.destroy();
       input.destroy();
       if (scene) {
         for (const handle of npcHandles.values()) {

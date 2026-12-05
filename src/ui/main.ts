@@ -7,7 +7,9 @@ import { createMainMenuScreen } from './menu/screen';
 import { createRunScreen } from './run/screen';
 import {
   loadSlotSnapshot,
+  loadTutorialState,
   saveSlotSnapshot,
+  saveTutorialState,
   setActiveSaveSlot,
 } from './save-storage';
 import type { SaveSlotId } from './save-storage';
@@ -184,6 +186,9 @@ async function bootstrap(): Promise<void> {
     }
     const loaded = loadSlotSnapshot(storage, slot, gameData, saveConfig);
     setActiveSaveSlot(storage, slot, saveConfig);
+    const profileSnapshot = loaded.snapshot?.profile;
+    const hasProgress =
+      (profileSnapshot?.runsCompleted ?? 0) + (profileSnapshot?.runsLost ?? 0) > 0;
     activeScreen = createRunScreen(root!, gameData, parseSeedFromUrl(), {
       initialSnapshot: loaded.snapshot ?? undefined,
       onSave: (snapshot) => {
@@ -192,6 +197,12 @@ async function bootstrap(): Promise<void> {
       audio,
       settings: userSettings,
       onSettingsChange: handleSettingsChange,
+      tutorial: {
+        initial: loadTutorialState(storage, slot, saveConfig, hasProgress),
+        save: (next) => {
+          saveTutorialState(storage, slot, next, saveConfig);
+        },
+      },
       onReturnToMenu: () => {
         mountMainMenu();
       },

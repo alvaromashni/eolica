@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { formatCardType, formatEvent, formatFailure, formatIntent, formatStatus } from './format';
+import {
+  describeIntent,
+  describeStatus,
+  formatCardType,
+  formatEvent,
+  formatFailure,
+  formatIntent,
+  formatStatus,
+} from './format';
 import type { FormatEventContext } from './format';
 
 const context: FormatEventContext = {
@@ -121,5 +129,19 @@ describe('format.ts', () => {
     expect(formatFailure('invalid_target')).toBe('Alvo inválido');
     expect(formatFailure('card_not_in_hand')).toBe('Carta não está na mão');
     expect(formatFailure('combat_over')).toBe('Combate encerrado');
+  });
+
+  it('describeIntent e describeStatus explicam a intenção e os status em frases', () => {
+    expect(describeIntent({ kind: 'attack', value: 4 })).toBe('Vai atacar causando 4 de dano');
+    expect(describeIntent({ kind: 'attack', value: 4 }, 6)).toBe('Vai atacar causando 6 de dano');
+    expect(describeIntent({ kind: 'block', value: 5 })).toBe('Vai ganhar 5 de bloqueio');
+    expect(describeIntent({ kind: 'debuff', status: 'poison', value: 2 })).toBe(
+      'Vai aplicar veneno 2 em você',
+    );
+    expect(describeIntent({ kind: 'buff', status: 'strength', value: 2 })).toBe(
+      'Vai ficar mais forte: +2 de força',
+    );
+    expect(describeStatus('poison', 3)).toContain('ignora o bloqueio');
+    expect(describeStatus('weak', 1)).toContain('1 turno.');
   });
 });

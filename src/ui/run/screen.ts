@@ -37,14 +37,23 @@ import { createCombatScreen } from '../combat/screen';
 import type { CombatScreenHandle } from '../combat/screen';
 import { renderMenuCard } from '../art/cardPreview';
 import { createItemFace } from '../art/itemFace';
-import { formatCardType } from '../format';
 import { renderDungeonMap } from '../map/render';
 import { createShopScreen } from '../shop/screen';
 import type { ShopScreenHandle } from '../shop/screen';
 import { controlsConfig, npcsConfig, worldConfig } from '../../data';
 import type { AudioController } from '../audio/audio';
-import { createAudioControls } from '../audio/controls';
-import type { AudioControlsHandle } from '../audio/controls';
+import { createHud } from '../hud/hud';
+import type { HudHandle, HudModel } from '../hud/hud';
+import { createPauseMenu } from '../menu/pauseMenu';
+import type { PauseMenuHandle } from '../menu/pauseMenu';
+import { renderDeckBody, renderItemsBody } from '../panel/collections';
+import { createGamePanel, hasOpenGamePanel } from '../panel/panel';
+import type { GamePanelHandle } from '../panel/panel';
+import { createTutorial } from '../tutorial/controller';
+import type { TutorialController } from '../tutorial/controller';
+import type { WaypointTarget } from '../tutorial/waypoint';
+import { isTutorialActive } from '../../engine/tutorial';
+import type { TutorialState } from '../../engine/tutorial';
 import { createCity3dHub, isWorld3dEnabled } from '../world/hub';
 import type { City3dHubHandle } from '../world/hub';
 import { createShop3dScreen } from '../world/shop3d';
@@ -52,12 +61,10 @@ import type { Shop3dScreenHandle } from '../world/shop3d';
 import { createJuice } from '../juice';
 import {
   DEFAULT_USER_SETTINGS,
-  LOOK_SENSITIVITY_MAX,
-  LOOK_SENSITIVITY_MIN,
   applyReducedMotionPreference,
   clampLookSensitivity,
 } from '../settings';
-import type { ReducedMotionPreference, UserSettings } from '../settings';
+import type { UserSettings } from '../settings';
 
 export interface RunScreenHandle {
   destroy(): void;
@@ -70,6 +77,19 @@ export interface RunScreenOptions {
   settings?: UserSettings;
   onSettingsChange?: (next: UserSettings) => void;
   onReturnToMenu?: () => void;
+  /** Onboarding do slot atual: estado inicial e gravação. */
+  tutorial?: {
+    initial: TutorialState;
+    save: (state: TutorialState) => void;
+  };
+}
+
+type CollectionKind = 'deck' | 'backpack';
+
+function isTouchDevice(): boolean {
+  if (typeof window === 'undefined') return false;
+  const coarse = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+  return coarse || (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0);
 }
 
 function createItemChip(item: Item): HTMLElement {
@@ -89,9 +109,29 @@ export function createRunScreen(
     : createProfile(gameData);
   let city: CityState = options.initialSnapshot?.city ?? createCityState();
   let state: RunState | null = options.initialSnapshot?.run ?? null;
-  let showDeckModal = false;
-  let showBackpackModal = false;
+  let openCollection: CollectionKind | null = null;
+  let gamePanel: GamePanelHandle | null = null;
+  let hudHandle: HudHandle | null = null;
+  let panelHost: HTMLElement | null = null;
+  let pauseHandle: PauseMenuHandle | null = null;
   let showPauseModal = false;
+  let pauseInitialPanel: 'howto' | 'settings' | null = null;
+  let tutorialRestartPending = false;
+  let unmountTutorial: (() => void) | null = null;
+  const debugMode =
+    typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('debug') === '1';
+  if (debugMode && typeof document !== 'undefined') document.documentElement.dataset.debug = '1';
+  let currentShell: HTMLElement | null = null;
+  const syncTutorialFlag = (): void => {
+    if (currentShell) {
+      currentShell.dataset.tutorial = isTutorialActive(tutorial.getState()) ? 'on' : 'off';
+    }
+  };
+  const tutorial: TutorialController = createTutorial({
+    initial: options.tutorial?.initial,
+    save: options.tutorial?.save,
+    onChange: () => syncTutorialFlag(),
+  });
   let currentSettings: UserSettings = options.settings
     ? { ...options.settings }
     : { ...DEFAULT_USER_SETTINGS };
@@ -105,8 +145,6 @@ export function createRunScreen(
   let activeShop3dHandle: Shop3dScreenHandle | null = null;
   let activeCityHandle: CityScreenHandle | null = null;
   let activeCity3dHandle: City3dHubHandle | null = null;
-  let activeAudioControls: AudioControlsHandle | null = null;
-  let pauseAudioControls: AudioControlsHandle | null = null;
   let pauseOverlayHost: HTMLElement | null = null;
   let cityIs3d = false;
   let cityErrorMessage: string | null = null;
@@ -147,21 +185,7 @@ export function createRunScreen(
     cityIs3d = false;
   }
 
-  function cleanupAudioControls(): void {
-    if (activeAudioControls) {
-      activeAudioControls.destroy();
-      activeAudioControls = null;
-    }
-  }
-
-  function cleanupPauseAudioControls(): void {
-    if (pauseAudioControls) {
-      pauseAudioControls.destroy();
-      pauseAudioControls = null;
-    }
-  }
-
-  function updateUserSettings(partial: Partial<UserSettings>): void {
+  function updateUserSettings(partial: Partial<UserSettings>): UserSettings {
     currentSettings = {
       ...currentSettings,
       ...partial,
@@ -178,169 +202,159 @@ export function createRunScreen(
       applyReducedMotionPreference(currentSettings.reducedMotion);
     }
     options.onSettingsChange?.(currentSettings);
+    return currentSettings;
+  }
+
+  function relockPointer(): void {
+    (activeCity3dHandle ?? activeShop3dHandle)?.requestPointerLock();
+  }
+
+  function destroyPause(): void {
+    pauseHandle?.destroy();
+    pauseHandle = null;
   }
 
   function closePauseModal(): void {
     if (!showPauseModal) return;
     showPauseModal = false;
-    cleanupPauseAudioControls();
-    if (pauseOverlayHost) {
-      pauseOverlayHost.replaceChildren();
-      pauseOverlayHost.hidden = true;
-    }
+    destroyPause();
+    if (pauseOverlayHost) pauseOverlayHost.hidden = true;
+    hudHandle?.setActive(null);
+    relockPointer();
+  }
+
+  function canRestartTutorial(): boolean {
+    return state === null;
   }
 
   function renderPauseModal(): void {
-    cleanupPauseAudioControls();
+    destroyPause();
     if (!pauseOverlayHost) return;
-    pauseOverlayHost.replaceChildren();
     if (!showPauseModal) {
       pauseOverlayHost.hidden = true;
       return;
     }
-
-    if (typeof document !== 'undefined') {
-      document.exitPointerLock?.();
-    }
+    if (typeof document !== 'undefined') document.exitPointerLock?.();
     pauseOverlayHost.hidden = false;
-
-    const overlay = document.createElement('div');
-    overlay.className = 'outcome-overlay pause-overlay';
-    overlay.addEventListener('click', (event) => {
-      if (event.target === overlay) {
+    const mundo =
+      typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('mundo') : null;
+    pauseHandle = createPauseMenu(pauseOverlayHost, {
+      audio: options.audio,
+      settings: currentSettings,
+      urlMundoOverride: mundo,
+      initialPanel: pauseInitialPanel,
+      canRestartTutorial: canRestartTutorial(),
+      onSettingsChange: (partial) => updateUserSettings(partial),
+      onResume: () => closePauseModal(),
+      onRestartTutorial: () => {
         closePauseModal();
-      }
+        restartTutorial();
+      },
+      onReturnToMenu: options.onReturnToMenu
+        ? () => {
+            persist();
+            closePauseModal();
+            options.onReturnToMenu?.();
+          }
+        : undefined,
     });
-
-    const dialog = document.createElement('section');
-    dialog.className = 'deck-dialog pause-dialog';
-    dialog.dataset.role = 'pause-modal';
-    dialog.setAttribute('role', 'dialog');
-    dialog.setAttribute('aria-modal', 'true');
-    dialog.setAttribute('aria-label', 'Menu da partida');
-
-    const header = document.createElement('div');
-    header.className = 'deck-dialog-header';
-
-    const title = document.createElement('h2');
-    title.className = 'deck-dialog-title';
-    title.textContent = 'Menu';
-
-    const resumeBtn = document.createElement('button');
-    resumeBtn.type = 'button';
-    resumeBtn.className = 'restart-btn';
-    resumeBtn.dataset.action = 'resume-game';
-    resumeBtn.textContent = 'Retomar';
-    resumeBtn.addEventListener('click', () => closePauseModal());
-
-    header.append(title, resumeBtn);
-
-    const quickSettings = document.createElement('div');
-    quickSettings.className = 'pause-settings';
-
-    if (options.audio) {
-      const audioGroup = document.createElement('div');
-      audioGroup.className = 'settings-group';
-      const audioLabel = document.createElement('h3');
-      audioLabel.textContent = 'Áudio';
-      pauseAudioControls = createAudioControls(options.audio, { bindShortcut: false });
-      audioGroup.append(audioLabel, pauseAudioControls.element);
-      quickSettings.append(audioGroup);
-    }
-
-    const sensGroup = document.createElement('div');
-    sensGroup.className = 'settings-group';
-    const sensLabel = document.createElement('h3');
-    sensLabel.textContent = 'Sensibilidade da Câmera';
-    const sensRow = document.createElement('div');
-    sensRow.className = 'settings-slider-row';
-
-    const sensSlider = document.createElement('input');
-    sensSlider.type = 'range';
-    sensSlider.min = String(LOOK_SENSITIVITY_MIN);
-    sensSlider.max = String(LOOK_SENSITIVITY_MAX);
-    sensSlider.step = '0.1';
-    sensSlider.value = String(currentSettings.lookSensitivity);
-    sensSlider.dataset.setting = 'look-sensitivity';
-    sensSlider.setAttribute('aria-label', 'Sensibilidade da câmera');
-
-    const sensVal = document.createElement('span');
-    sensVal.className = 'settings-slider-value';
-    sensVal.textContent = `${currentSettings.lookSensitivity.toFixed(1)}×`;
-
-    sensSlider.addEventListener('input', () => {
-      const next = clampLookSensitivity(Number(sensSlider.value));
-      sensVal.textContent = `${next.toFixed(1)}×`;
-      updateUserSettings({ lookSensitivity: next });
-    });
-
-    sensRow.append(sensSlider, sensVal);
-    sensGroup.append(sensLabel, sensRow);
-    quickSettings.append(sensGroup);
-
-    const motionGroup = document.createElement('div');
-    motionGroup.className = 'settings-group';
-    const motionLabel = document.createElement('h3');
-    motionLabel.textContent = 'Movimento Reduzido';
-    const motionBtns = document.createElement('div');
-    motionBtns.className = 'settings-segmented';
-    motionBtns.setAttribute('role', 'group');
-    motionBtns.setAttribute('aria-label', 'Movimento reduzido');
-
-    const motionOptions: Array<{ value: ReducedMotionPreference; label: string }> = [
-      { value: 'system', label: 'Sistema' },
-      { value: 'on', label: 'Ativado' },
-      { value: 'off', label: 'Desativado' },
-    ];
-    for (const opt of motionOptions) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'settings-pill-btn';
-      btn.dataset.setting = 'reduced-motion';
-      btn.dataset.value = opt.value;
-      btn.setAttribute('aria-pressed', String(currentSettings.reducedMotion === opt.value));
-      btn.textContent = opt.label;
-      btn.addEventListener('click', () => {
-        updateUserSettings({ reducedMotion: opt.value });
-        renderPauseModal();
-      });
-      motionBtns.append(btn);
-    }
-    motionGroup.append(motionLabel, motionBtns);
-    quickSettings.append(motionGroup);
-
-    const footer = document.createElement('div');
-    footer.className = 'pause-actions';
-
-    if (options.onReturnToMenu) {
-      const returnBtn = document.createElement('button');
-      returnBtn.type = 'button';
-      returnBtn.className = 'secondary-btn';
-      returnBtn.dataset.action = 'return-main-menu';
-      returnBtn.textContent = 'Voltar ao Menu Principal';
-      returnBtn.addEventListener('click', () => {
-        persist();
-        closePauseModal();
-        options.onReturnToMenu?.();
-      });
-      footer.append(returnBtn);
-    }
-
-    dialog.append(header, quickSettings, footer);
-    overlay.append(dialog);
-    pauseOverlayHost.append(overlay);
+    pauseInitialPanel = null;
   }
 
-  function openPauseModal(): void {
+  function openPauseModal(panel: 'howto' | 'settings' | null = null): void {
+    closeCollection();
+    pauseInitialPanel = panel;
     showPauseModal = true;
+    hudHandle?.setActive('menu');
     renderPauseModal();
   }
 
-  const onWindowKeyDown = (event: KeyboardEvent): void => {
-    if (event.key === 'Escape' && showPauseModal) {
-      event.preventDefault();
-      closePauseModal();
+  function restartTutorial(): void {
+    tutorial.restart();
+    // Em 2D não há caminhada: o passo de controles se resolve sozinho.
+    redraw();
+  }
+
+  // ---- Painéis de Baralho e Mochila/Estoque (sem redesenhar a tela, funcionam no 3D)
+  function collectionContent(kind: CollectionKind): { title: string; body: HTMLElement } {
+    if (kind === 'deck') {
+      const deck = state?.deck ?? profile.deck;
+      return { title: 'Baralho', body: renderDeckBody(deck, gameData.cardsById) };
     }
+    if (state && shopState === null) {
+      const cap = state.backpack.capacity;
+      return {
+        title: 'Mochila',
+        body: renderItemsBody({
+          role: 'backpack-panel',
+          items: state.backpack.items,
+          itemsById: gameData.itemsById,
+          lead: `${state.backpack.items.length} de ${cap} espaços ocupados. Na volta, cada item será vendido ou equipado.`,
+          emptyText: 'Sua mochila está vazia. Itens achados na dungeon aparecem aqui.',
+        }),
+      };
+    }
+    const stock = shopState ? shopState.stock : profile.stock;
+    return {
+      title: 'Estoque',
+      body: renderItemsBody({
+        role: 'stock-panel',
+        items: stock,
+        itemsById: gameData.itemsById,
+        grouped: true,
+        lead: 'Itens guardados para a loja. Ponha-os nas prateleiras para vender.',
+        emptyText: 'Nenhum item no estoque. Traga tesouros da dungeon e escolha vender.',
+      }),
+    };
+  }
+
+  let silentClose = false;
+  function closeCollection(): void {
+    gamePanel?.close();
+  }
+
+  function renderCollection(animate: boolean): void {
+    if (!panelHost || openCollection === null) return;
+    const kind = openCollection;
+    const { title, body } = collectionContent(kind);
+    gamePanel = createGamePanel(panelHost, {
+      id: kind,
+      title,
+      wide: kind === 'deck',
+      animate,
+      onClose: () => {
+        if (silentClose) return;
+        gamePanel = null;
+        openCollection = null;
+        hudHandle?.setActive(null);
+        relockPointer();
+      },
+    });
+    gamePanel.body.append(body);
+    hudHandle?.setActive(kind);
+  }
+
+  function toggleCollection(kind: CollectionKind): void {
+    if (showPauseModal) return;
+    if (openCollection === kind) {
+      closeCollection();
+      return;
+    }
+    closeCollection();
+    if (typeof document !== 'undefined') document.exitPointerLock?.();
+    openCollection = kind;
+    renderCollection(true);
+  }
+
+  const onWindowKeyDown = (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape' || event.repeat) return;
+    // Os outros ouvintes de Esc (painéis, menus de prédio) rodam antes deste timer e
+    // marcam o evento; sobrando Esc "livre", ele abre a pausa.
+    window.setTimeout(() => {
+      if (event.defaultPrevented || showPauseModal || hasOpenGamePanel()) return;
+      if (city.openMenu !== null && state === null) return;
+      openPauseModal();
+    }, 0);
   };
   if (typeof window !== 'undefined') {
     window.addEventListener('keydown', onWindowKeyDown);
@@ -401,6 +415,7 @@ export function createRunScreen(
     }
     options.audio?.handleEvents('ui', [{ kind: 'click' }]);
     state = res.state;
+    tutorial.dispatch({ type: 'node-chosen' });
     persist();
     redraw();
   }
@@ -416,8 +431,9 @@ export function createRunScreen(
     if (state.phase === 'defeat') {
       finalizeRunIntoProfile();
       state = null;
-    } else if (state.phase === 'loot') {
-      syncDraftLootDecisions();
+    } else {
+      tutorial.dispatch({ type: 'combat-won' });
+      if (state.phase === 'loot') syncDraftLootDecisions();
     }
     persist();
     redraw();
@@ -426,6 +442,7 @@ export function createRunScreen(
   function handleCombatStateChange(combat: CombatState): void {
     if (!state) return;
     state = updateRunCombat(state, combat);
+    hudHandle?.update(hudModel());
     persist();
   }
 
@@ -499,6 +516,7 @@ export function createRunScreen(
     if (!res.ok) return;
     state = res.state;
     draftLootDecisions = [...state.lootDecisions];
+    tutorial.dispatch({ type: 'item-decided' });
     persist();
     redraw();
   }
@@ -514,6 +532,7 @@ export function createRunScreen(
       return;
     }
     state = res.state;
+    tutorial.dispatch({ type: 'item-decided' });
     openShopAfterVictory();
     persist();
     redraw();
@@ -536,6 +555,7 @@ export function createRunScreen(
 
   function handleFinishShop(result: ShopResult): void {
     profile = applyShopResult(profile, result);
+    tutorial.dispatch({ type: 'shop-phase-ended' });
     lastShopResult = result;
     shopState = null;
     shopSlots = null;
@@ -551,6 +571,11 @@ export function createRunScreen(
   }
 
   function handleCityStateChange(next: { profile: ProfileState; city: CityState }): void {
+    const openedMenu = next.city.openMenu !== null && next.city.openMenu !== city.openMenu;
+    if (openedMenu) {
+      if (next.city.openMenu === 'gate') tutorial.dispatch({ type: 'entered-gate' });
+      tutorial.dispatch({ type: 'building-opened', building: next.city.openMenu ?? undefined });
+    }
     profile = next.profile;
     city = next.city;
     cityErrorMessage = null;
@@ -590,6 +615,7 @@ export function createRunScreen(
       city = latest.city;
       state = latest.run;
       cityErrorMessage = null;
+      tutorial.dispatch({ type: 'run-started' });
       persist();
       redraw();
     };
@@ -598,235 +624,49 @@ export function createRunScreen(
     else juice.transition(enter);
   }
 
-  function createRunTopBar(): HTMLElement {
-    const bar = document.createElement('header');
-    bar.className = 'run-topbar';
-
-    const left = document.createElement('div');
-    left.className = 'run-topbar-stats';
-
-    const hpStat = document.createElement('span');
-    hpStat.className = 'run-stat run-stat-hp';
-    hpStat.textContent = state
-      ? `❤ ${state.hp}/${state.maxHp}`
-      : 'Cidade';
-
-    const goldStat = document.createElement('span');
-    goldStat.className = 'run-stat run-stat-gold';
-    goldStat.textContent = state ? `● ${state.gold} ouro` : `● ${profile.gold} ouro`;
-
-    left.append(hpStat, goldStat);
-
-    const right = document.createElement('div');
-    right.className = 'run-topbar-actions';
-
-    const backpackBtn = document.createElement('button');
-    backpackBtn.type = 'button';
-    backpackBtn.className = 'run-deck-btn';
-    backpackBtn.dataset.hud = 'backpack';
-    backpackBtn.textContent = state
-      ? `Mochila ${state.backpack.items.length}/${state.backpack.capacity}`
-      : `Estoque ${profile.stock.length}`;
-    backpackBtn.addEventListener('click', () => {
-      if (!state) return;
-      showBackpackModal = !showBackpackModal;
-      if (showBackpackModal) {
-        showDeckModal = false;
-      }
-      redraw();
-    });
-
-    const deckBtn = document.createElement('button');
-    deckBtn.type = 'button';
-    deckBtn.className = 'run-deck-btn';
-    deckBtn.textContent = `Baralho (${state?.deck.length ?? profile.deck.length})`;
-    deckBtn.addEventListener('click', () => {
-      if (!state) return;
-      showDeckModal = !showDeckModal;
-      if (showDeckModal) {
-        showBackpackModal = false;
-      }
-      redraw();
-    });
-
-    right.append(backpackBtn, deckBtn);
-    if (state) {
-      const seedLabel = document.createElement('span');
-      seedLabel.className = 'seed-badge';
-      seedLabel.textContent = `seed: ${state.seed}`;
-      right.append(seedLabel);
+  function hudModel(): HudModel {
+    const inShop = shopState !== null;
+    const inRun = state !== null && !inShop;
+    let context = 'Cidade';
+    if (inShop) context = 'Loja · aberta';
+    else if (state) {
+      const total = state.map.floorCount + 1;
+      const floor = Math.min(total, Math.max(1, state.completedNodeIds.length + (state.phase === 'map' ? 1 : 0)));
+      context = `${getDungeonName()} · andar ${floor}/${total}`;
     }
-    const is3dActive =
-      (shopState !== null || state === null) &&
-      isWorld3dEnabled(gameData.config, undefined, currentSettings);
-    if (options.audio && !is3dActive) {
-      activeAudioControls = createAudioControls(options.audio);
-      right.append(activeAudioControls.element);
-    }
-
-    const menuBtn = document.createElement('button');
-    menuBtn.type = 'button';
-    menuBtn.className = 'run-deck-btn run-menu-btn';
-    menuBtn.dataset.action = 'open-menu';
-    menuBtn.textContent = 'Menu';
-    menuBtn.addEventListener('click', () => openPauseModal());
-    right.append(menuBtn);
-
-    bar.append(left, right);
-    return bar;
+    return {
+      hp: inRun && state ? { current: state.hp, max: state.maxHp } : null,
+      gold: inRun && state ? state.gold : profile.gold,
+      context,
+      backpack:
+        inRun && state
+          ? { label: 'Mochila', value: `${state.backpack.items.length}/${state.backpack.capacity}` }
+          : { label: 'Estoque', value: String(inShop && shopState ? shopState.stock.length : profile.stock.length) },
+      deckCount: state?.deck.length ?? profile.deck.length,
+      debugSeed: state?.seed ?? null,
+    };
   }
 
-  function createDeckModal(): HTMLElement {
-    if (!state) return document.createElement('div');
-    const overlay = document.createElement('div');
-    overlay.className = 'outcome-overlay';
-    overlay.addEventListener('click', (event) => {
-      if (event.target === overlay) {
-        showDeckModal = false;
-        redraw();
-      }
-    });
-
-    const dialog = document.createElement('div');
-    dialog.className = 'deck-dialog';
-    dialog.setAttribute('role', 'dialog');
-    dialog.setAttribute('aria-label', 'Baralho atual');
-
-    const header = document.createElement('div');
-    header.className = 'deck-dialog-header';
-
-    const title = document.createElement('h2');
-    title.className = 'deck-dialog-title';
-    title.textContent = `Baralho (${state.deck.length} cartas)`;
-
-    const closeBtn = document.createElement('button');
-    closeBtn.type = 'button';
-    closeBtn.className = 'run-deck-btn';
-    closeBtn.textContent = 'Fechar';
-    closeBtn.addEventListener('click', () => {
-      showDeckModal = false;
-      redraw();
-    });
-
-    header.append(title, closeBtn);
-
-    const counts = new Map<string, number>();
-    for (const cardId of state.deck) {
-      counts.set(cardId, (counts.get(cardId) ?? 0) + 1);
-    }
-
-    const list = document.createElement('ul');
-    list.className = 'deck-list';
-
-    for (const [cardId, qty] of counts.entries()) {
-      const card = gameData.cardsById.get(cardId);
-      if (!card) continue;
-
-      const li = document.createElement('li');
-      li.className = 'deck-list-item';
-      li.dataset.cardId = card.id;
-
-      const head = document.createElement('div');
-      head.className = 'deck-list-head';
-
-      const name = document.createElement('strong');
-      name.textContent = `${qty}× ${card.name}`;
-
-      const meta = document.createElement('span');
-      meta.className = 'card-type';
-      meta.textContent = `⚡ ${card.cost} · ${formatCardType(card.type)}`;
-
-      head.append(name, meta);
-
-      const desc = document.createElement('p');
-      desc.className = 'deck-list-desc';
-      desc.textContent = card.description;
-
-      const cardFace = createCardFace(card, 'deck-card-preview');
-      cardFace.disabled = true;
-      if (isCardUpgraded(card)) {
-        li.dataset.upgraded = 'true';
-        cardFace.dataset.upgraded = 'true';
-      }
-
-      li.append(head, cardFace, desc);
-      list.append(li);
-    }
-
-    dialog.append(header, list);
-    overlay.append(dialog);
-    return overlay;
+  function currentPhaseName(): string {
+    if (shopState) return 'shop';
+    if (!state) return 'city';
+    return state.phase;
   }
 
-  function createBackpackModal(): HTMLElement {
-    if (!state) return document.createElement('div');
-    const overlay = document.createElement('div');
-    overlay.className = 'outcome-overlay';
-    overlay.addEventListener('click', (event) => {
-      if (event.target === overlay) {
-        showBackpackModal = false;
-        redraw();
-      }
-    });
-
-    const dialog = document.createElement('div');
-    dialog.className = 'deck-dialog backpack-dialog';
-    dialog.dataset.modal = 'backpack';
-    dialog.setAttribute('role', 'dialog');
-    dialog.setAttribute('aria-label', 'Mochila');
-
-    const header = document.createElement('div');
-    header.className = 'deck-dialog-header';
-
-    const title = document.createElement('h2');
-    title.className = 'deck-dialog-title';
-    title.textContent = `Mochila (${state.backpack.items.length}/${state.backpack.capacity})`;
-
-    const closeBtn = document.createElement('button');
-    closeBtn.type = 'button';
-    closeBtn.className = 'run-deck-btn';
-    closeBtn.textContent = 'Fechar';
-    closeBtn.addEventListener('click', () => {
-      showBackpackModal = false;
-      redraw();
-    });
-
-    header.append(title, closeBtn);
-
-    const list = document.createElement('ul');
-    list.className = 'deck-list';
-
-    if (state.backpack.items.length === 0) {
-      const empty = document.createElement('li');
-      empty.className = 'deck-list-item';
-      empty.textContent = 'Sua mochila está vazia.';
-      list.append(empty);
-    } else {
-      state.backpack.items.forEach((itemId, idx) => {
-        const item = gameData.itemsById.get(itemId);
-        if (!item) return;
-
-        const li = createItemFace(item, { compact: true, extraClass: 'backpack-item' });
-        li.classList.add('deck-list-item');
-        li.dataset.slotIndex = String(idx);
-
-        if (item.cardId !== null) {
-          const card = gameData.cardsById.get(item.cardId);
-          if (card) {
-            const note = document.createElement('p');
-            note.className = 'deck-list-desc';
-            note.textContent = `Convertível em carta: ${card.name}`;
-            li.append(note);
-          }
-        }
-
-        list.append(li);
-      });
-    }
-
-    dialog.append(header, list);
-    overlay.append(dialog);
-    return overlay;
+  function tutorialWaypoint(): WaypointTarget | null {
+    const current = tutorial.getState();
+    if (!isTutorialActive(current) || state !== null || shopState !== null) return null;
+    const wanted =
+      current.step === 'ir-ao-portao' ? 'gate' : current.step === 'melhorias' ? 'mage_tower' : null;
+    if (!wanted) return null;
+    const building = worldConfig.buildings?.find((b) => b.menu === wanted);
+    if (!building) return null;
+    return {
+      x: building.position.x,
+      y: building.position.y + 1.7,
+      z: building.position.z,
+      label: wanted === 'gate' ? 'Portão' : 'Torre do mago',
+    };
   }
 
   function renderRewardView(): HTMLElement {
@@ -1301,14 +1141,34 @@ export function createRunScreen(
     cleanupCombat();
     cleanupShop();
     cleanupCity();
-    cleanupAudioControls();
+    silentClose = true;
+    gamePanel?.close();
+    gamePanel = null;
+    silentClose = false;
+    destroyPause();
+    hudHandle?.destroy();
+    hudHandle = null;
+    unmountTutorial?.();
+    unmountTutorial = null;
+    if (tutorialRestartPending && state === null && shopState === null) tutorialRestartPending = false;
 
     const musicTrack = shopState !== null || state === null ? 'city' : 'dungeon';
     options.audio?.setMusic(musicTrack);
 
     const shell = document.createElement('div');
     shell.className = 'run-shell';
-    shell.append(createRunTopBar());
+    currentShell = shell;
+    syncTutorialFlag();
+    hudHandle = createHud(
+      {
+        onBackpack: () => toggleCollection('backpack'),
+        onDeck: () => toggleCollection('deck'),
+        onMenu: () => (showPauseModal ? closePauseModal() : openPauseModal()),
+      },
+      { audio: options.audio, debug: debugMode, phase: currentPhaseName() },
+    );
+    hudHandle.update(hudModel());
+    shell.append(hudHandle.element);
 
     const content = document.createElement('div');
     content.className = 'run-content';
@@ -1334,7 +1194,8 @@ export function createRunScreen(
             },
             audio: options.audio,
             lookSensitivity: currentSettings.lookSensitivity,
-            isPaused: () => showPauseModal,
+            isPaused: () => showPauseModal || openCollection !== null,
+            tutorialActive: () => isTutorialActive(tutorial.getState()),
           },
         );
         activeShopHandle = activeShop3dHandle;
@@ -1373,7 +1234,9 @@ export function createRunScreen(
             errorMessage: cityErrorMessage,
             audio: options.audio,
             lookSensitivity: currentSettings.lookSensitivity,
-            isPaused: () => showPauseModal,
+            isPaused: () => showPauseModal || openCollection !== null,
+            onMoved: (meters) => tutorial.dispatch({ type: 'moved', distance: meters }),
+            getWaypoint: tutorialWaypoint,
           },
         );
         activeCityHandle = activeCity3dHandle;
@@ -1384,6 +1247,7 @@ export function createRunScreen(
           onStartDungeon: handleStartDungeon,
           errorMessage: cityErrorMessage,
           audio: options.audio,
+          closeOnEscape: true,
         });
       }
     } else if (state.phase === 'map') {
@@ -1425,27 +1289,36 @@ export function createRunScreen(
 
     shell.append(content);
 
-    if (showDeckModal) {
-      shell.append(createDeckModal());
-    }
-    if (showBackpackModal) {
-      shell.append(createBackpackModal());
-    }
+    panelHost = document.createElement('div');
+    panelHost.className = 'game-panel-host';
+    shell.append(panelHost);
 
     pauseOverlayHost = document.createElement('div');
     pauseOverlayHost.className = 'pause-overlay-host';
     pauseOverlayHost.hidden = !showPauseModal;
     shell.append(pauseOverlayHost);
-    if (showPauseModal) {
-      renderPauseModal();
-    }
 
     root.replaceChildren(shell);
+
+    // Onboarding: em 2D não há caminhada, então o passo de controles se resolve sozinho.
+    const world3d = isWorld3dEnabled(gameData.config, undefined, currentSettings);
+    if (state === null && shopState === null && !world3d) {
+      tutorial.dispatch({ type: 'moved', distance: 99 });
+    }
+    unmountTutorial = tutorial.mount(shell, {
+      mode3d: world3d,
+      touch: isTouchDevice(),
+      phase: currentPhaseName(),
+    });
+
+    if (openCollection !== null) renderCollection(false);
+    if (showPauseModal) renderPauseModal();
     const phase = shopState ? 'shop' : state?.phase ?? 'city';
     if (phase !== previousPhase) juice.fadeIn(content);
     previousPhase = phase;
   }
 
+  if (state) tutorial.dispatch({ type: 'run-started' });
   redraw();
 
   return {
@@ -1457,8 +1330,15 @@ export function createRunScreen(
       cleanupCombat();
       cleanupShop();
       cleanupCity();
-      cleanupAudioControls();
-      cleanupPauseAudioControls();
+      silentClose = true;
+      gamePanel?.close();
+      gamePanel = null;
+      silentClose = false;
+      destroyPause();
+      hudHandle?.destroy();
+      hudHandle = null;
+      unmountTutorial?.();
+      tutorial.destroy();
     },
   };
 }

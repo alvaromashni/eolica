@@ -1,0 +1,432 @@
+/* Mapa da dungeon: pergaminho pregado em madeira (mesmo vocabulário do painel do menu),
+   ocupando a altura útil. Só tokens de palette.css. */
+
+.run-content:has(> .map-screen) {
+  padding: 4.6rem 1rem 1rem;
+  min-height: 100dvh;
+  align-items: stretch;
+}
+.map-screen {
+  width: min(54rem, 100%);
+  height: calc(100dvh - 5.7rem);
+  min-height: 24rem;
+  margin-inline: auto;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 1.2rem;
+  color: var(--ink);
+}
+
+.map-board {
+  position: relative;
+  flex: 0 1 36rem;
+  min-width: 0;
+  display: flex;
+  padding: 0.8rem;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 2.4rem,
+      color-mix(in srgb, var(--wood-d) 40%, transparent) 2.4rem calc(2.4rem + 2px)
+    ),
+    var(--wood);
+  border: 4px solid var(--ink);
+  border-radius: 10px 14px 11px 13px;
+  box-shadow: 0.4rem 0.55rem 0 var(--ink), inset 0 0 0 3px var(--wood-d);
+}
+.map-board::before,
+.map-board::after {
+  content: '';
+  position: absolute;
+  top: 0.3rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--town-ferro-claro);
+  border: 2px solid var(--ink);
+}
+.map-board::before {
+  left: 0.3rem;
+}
+.map-board::after {
+  right: 0.3rem;
+}
+.map-sheet {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  border-radius: 4px 8px 5px 7px;
+  box-shadow: inset 0 0 0 3px var(--paper-d);
+}
+.map-header {
+  flex: 0 0 auto;
+  padding: 0.7rem 1rem 0.5rem;
+  text-align: center;
+  border-bottom: 2px dashed var(--wood-d);
+}
+.map-title {
+  margin: 0;
+  font-size: 2.2rem;
+  line-height: 1;
+  color: var(--ink);
+}
+.map-subtitle {
+  margin: 0.25rem 0 0;
+  color: var(--wood-d);
+  font-size: 1rem;
+  font-weight: 600;
+}
+.map-scroll {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--paper-d) transparent;
+}
+.map-canvas {
+  position: relative;
+  margin: 2.9rem 2.6rem 2.9rem;
+  height: calc(100% - 5.8rem);
+  min-height: calc((var(--floors, 9) - 1) * 4rem);
+}
+.map-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.map-edge {
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  stroke-dasharray: 2 7;
+  stroke-linecap: round;
+  opacity: 0.4;
+}
+.map-edge.is-traversed {
+  stroke: var(--atk-d);
+  stroke-width: 4.5;
+  stroke-dasharray: none;
+  opacity: 0.95;
+}
+.map-edge.is-active {
+  stroke: var(--wood-d);
+  stroke-width: 4;
+  stroke-dasharray: 2 7;
+  opacity: 1;
+}
+
+.map-node {
+  all: unset;
+  box-sizing: border-box;
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 3.3rem;
+  height: 3.3rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  box-shadow: 0.1rem 0.16rem 0 var(--ink);
+  cursor: default;
+  transition: transform 140ms ease-out, box-shadow 140ms ease-out;
+}
+.map-node-icon {
+  display: grid;
+  width: 2.2rem;
+  height: 2.2rem;
+}
+.map-node-icon svg {
+  width: 100%;
+  height: 100%;
+  filter: url(#rough);
+}
+.map-node-label {
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + 0.35rem);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.05rem 0.55rem 0.12rem;
+  white-space: nowrap;
+  font-family: var(--font-caps);
+  font-weight: 700;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 5px;
+  box-shadow: 0.1rem 0.14rem 0 var(--ink);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms;
+}
+.map-node[data-state='locked'] {
+  opacity: 0.6;
+  background: color-mix(in srgb, var(--paper-d) 55%, var(--paper));
+  box-shadow: none;
+}
+.map-node[data-state='available'] {
+  cursor: pointer;
+  background: color-mix(in srgb, var(--lamp) 55%, var(--paper));
+  box-shadow:
+    0 0 0 3px var(--lamp),
+    0 0 0 6px var(--ink),
+    0 0 1.5rem 0.4rem color-mix(in srgb, var(--torch) 75%, transparent);
+  animation: map-beckon 1.5s ease-in-out infinite;
+}
+.map-node[data-state='available'] .map-node-label,
+.map-node:hover .map-node-label,
+.map-node:focus-visible .map-node-label {
+  opacity: 1;
+}
+.map-node[data-state='available']:hover,
+.map-node[data-state='available']:focus-visible {
+  transform: translate(-50%, -50%) scale(1.14);
+  outline: none;
+}
+.map-node[data-state='available']:focus-visible {
+  box-shadow:
+    0 0 0 3px var(--paper),
+    0 0 0 6px var(--ink),
+    0 0 1.8rem 0.6rem var(--torch);
+}
+.map-node[data-state='completed'],
+.map-node[data-state='current'] {
+  background: color-mix(in srgb, var(--paper-d) 40%, var(--paper));
+}
+.map-node[data-state='completed'] .map-node-icon,
+.map-node[data-state='current'] .map-node-icon {
+  opacity: 0.4;
+}
+/* Nó visitado ganha um X de tinta vermelha, como num mapa de verdade */
+.map-node[data-state='completed']::after,
+.map-node[data-state='current']::after {
+  content: '';
+  position: absolute;
+  inset: 0.3rem;
+  background:
+    linear-gradient(45deg, transparent 44%, var(--atk-d) 44% 56%, transparent 56%),
+    linear-gradient(-45deg, transparent 44%, var(--atk-d) 44% 56%, transparent 56%);
+}
+.map-node[data-state='current'] {
+  box-shadow: 0 0 0 3px var(--paper), 0 0 0 6px var(--atk-d);
+}
+.map-node.type-boss {
+  width: 4.8rem;
+  height: 4.8rem;
+  border-width: 4px;
+  background: color-mix(in srgb, var(--skl) 18%, var(--paper));
+}
+.map-node.type-boss .map-node-icon {
+  width: 3.4rem;
+  height: 3.4rem;
+}
+.map-node.type-boss .map-node-label {
+  opacity: 1;
+  font-size: 0.85rem;
+  color: var(--skl-d);
+}
+.map-node.type-elite {
+  background: color-mix(in srgb, var(--atk) 14%, var(--paper));
+}
+.map-node.type-elite[data-state='available'] {
+  background: color-mix(in srgb, var(--lamp) 55%, var(--paper));
+}
+
+/* ---------------- LEGENDA ---------------- */
+.map-legend {
+  flex: 0 0 15.5rem;
+  align-self: flex-start;
+  padding: 0.5rem 0.8rem 0.7rem;
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  border-radius: 6px 10px 7px 9px;
+  box-shadow: 0.25rem 0.32rem 0 var(--ink), inset 0 0 0 3px var(--paper-d);
+  transform: rotate(0.6deg);
+  font-size: 0.92rem;
+}
+.map-legend summary {
+  list-style: none;
+  cursor: pointer;
+  min-height: 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+.map-legend summary::-webkit-details-marker {
+  display: none;
+}
+.map-legend summary::after {
+  content: '+';
+  font-family: var(--font-body);
+  font-size: 1.3rem;
+  color: var(--wood-d);
+}
+.map-legend[open] summary::after {
+  content: '−';
+}
+.map-legend summary:focus-visible {
+  outline: 3px solid var(--torch);
+  outline-offset: 2px;
+}
+.map-legend ul {
+  margin: 0.35rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.4rem;
+}
+.map-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  line-height: 1.2;
+}
+.map-legend-text {
+  font-weight: 600;
+  color: var(--ink);
+}
+.map-legend-text strong {
+  display: block;
+  font-weight: 800;
+}
+.map-legend-icon,
+.map-legend-swatch {
+  flex: 0 0 auto;
+  width: 2rem;
+  height: 2rem;
+  display: grid;
+  place-items: center;
+}
+.map-legend-icon svg {
+  width: 1.8rem;
+  height: 1.8rem;
+  filter: url(#rough);
+}
+.map-legend-swatch {
+  position: relative;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+}
+.map-legend-swatch.is-available {
+  background: color-mix(in srgb, var(--lamp) 55%, var(--paper));
+  box-shadow: 0 0 0 2px var(--lamp), 0 0 0 4px var(--ink);
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0 0.25rem;
+}
+.map-legend-swatch.is-completed::after {
+  content: '';
+  position: absolute;
+  inset: 0.15rem;
+  background:
+    linear-gradient(45deg, transparent 40%, var(--atk-d) 40% 60%, transparent 60%),
+    linear-gradient(-45deg, transparent 40%, var(--atk-d) 40% 60%, transparent 60%);
+}
+.map-legend-swatch.is-trail {
+  height: 0.35rem;
+  width: 2rem;
+  border: 0;
+  border-radius: 2px;
+  background: var(--atk-d);
+}
+
+@keyframes map-beckon {
+  50% {
+    box-shadow:
+      0 0 0 3px var(--lamp),
+      0 0 0 6px var(--ink),
+      0 0 2.2rem 0.8rem color-mix(in srgb, var(--torch) 85%, transparent);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .map-edge.is-active {
+    animation: map-march 0.9s linear infinite;
+  }
+}
+@keyframes map-march {
+  to {
+    stroke-dashoffset: -18;
+  }
+}
+
+/* ---------------- TELAS ESTREITAS ---------------- */
+@media (max-width: 899px) {
+  .map-screen {
+    gap: 0;
+  }
+  .map-board {
+    flex: 1 1 auto;
+  }
+  .map-legend {
+    position: fixed;
+    z-index: 21;
+    left: 0.6rem;
+    bottom: 0.6rem;
+    width: min(17.5rem, calc(100vw - 6rem));
+    transform: none;
+    padding-block: 0.1rem 0.5rem;
+  }
+  .map-legend:not([open]) {
+    width: auto;
+    padding-right: 0.8rem;
+    padding-bottom: 0.1rem;
+  }
+  .map-legend:not([open]) summary {
+    gap: 0.6rem;
+  }
+}
+@media (max-width: 760px) {
+  .run-content:has(> .map-screen) {
+    padding: 5.6rem 0.5rem 0.6rem;
+  }
+  .map-screen {
+    height: calc(100dvh - 6.2rem);
+  }
+  .map-title {
+    font-size: 1.8rem;
+  }
+  .map-subtitle {
+    font-size: 0.92rem;
+  }
+  .map-canvas {
+    margin-inline: 2rem;
+  }
+  .map-node {
+    width: 3rem;
+    height: 3rem;
+  }
+  .map-node-icon {
+    width: 2rem;
+    height: 2rem;
+  }
+  .map-node.type-boss {
+    width: 4.2rem;
+    height: 4.2rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-reduced-motion='false']) .map-node {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+:root[data-reduced-motion='true'] .map-node,
+:root[data-reduced-motion='true'] .map-edge {
+  animation: none !important;
+  transition: none !important;
+}

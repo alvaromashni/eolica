@@ -1,0 +1,440 @@
+/* Camada do painel de jogo: reaproveita .menu-panel / .menu-sheet de menu.css. */
+
+.game-panel-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+}
+.game-panel-scrim {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--ink) 55%, transparent);
+}
+.game-panel-layer[data-scrim='false'] .game-panel-scrim {
+  background: none;
+  pointer-events: none;
+}
+.game-panel.menu-panel {
+  right: clamp(0.8rem, 3vw, 2.5rem);
+  top: calc(50% + 2.2rem);
+  width: min(40rem, calc(100vw - 1.6rem));
+  max-height: calc(100dvh - 7rem);
+  color: var(--ink);
+}
+.game-panel.menu-panel[data-wide='true'] {
+  width: min(52rem, calc(100vw - 1.6rem));
+}
+.game-panel.menu-panel[data-fresh='true'] {
+  animation: game-panel-in 300ms cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+}
+@keyframes game-panel-in {
+  from {
+    opacity: 0;
+    transform: translate(2.5rem, -50%);
+  }
+  to {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
+}
+
+@media (max-width: 759px) {
+  .game-panel.menu-panel {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: auto;
+    max-height: calc(100dvh - 6.2rem);
+    transform: none;
+  }
+  .game-panel.menu-panel[data-wide='true'] {
+    width: auto;
+  }
+  .game-panel.menu-panel[data-fresh='true'] {
+    animation-name: menu-sheet-in-game;
+  }
+  @keyframes menu-sheet-in-game {
+    from {
+      opacity: 0;
+      transform: translateY(100%);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+/* conteúdo comum dos painéis */
+.game-panel-lead {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--wood-d);
+}
+.game-panel-empty {
+  margin: 0;
+  padding: 1rem;
+  text-align: center;
+  font-weight: 700;
+  color: var(--wood-d);
+  background: color-mix(in srgb, var(--paper-d) 30%, var(--paper));
+  border: 2px dashed var(--wood-d);
+  border-radius: 8px;
+}
+.game-panel-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.game-panel-grid {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.6rem, 1fr));
+  gap: 1rem 0.8rem;
+  align-items: start;
+  justify-items: center;
+}
+.game-panel-grid .deck-slot {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  font-size: 14px;
+}
+.game-panel-grid .deck-slot .card-face {
+  cursor: default;
+}
+.deck-slot-count {
+  position: absolute;
+  top: -0.5rem;
+  right: -0.4rem;
+  z-index: 2;
+  min-width: 1.9rem;
+  height: 1.9rem;
+  padding: 0 0.4rem;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 0.9rem;
+  color: var(--paper);
+  background: var(--wood-d);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+}
+.game-panel-items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.6rem;
+}
+.game-panel-items > li {
+  display: block;
+}
+.game-panel-items .item-face {
+  width: 100%;
+  max-width: none;
+}
+.item-stack-count {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0 0.45rem;
+  font-weight: 800;
+  color: var(--paper);
+  background: var(--wood-d);
+  border-radius: 999px;
+}
+
+/* botões de ação nos painéis de papel (principal em lampião, secundários em papel) */
+.menu-sheet .primary-action,
+.menu-sheet .secondary-action {
+  min-height: 44px;
+  padding: 0.4rem 1rem;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  border-radius: 6px 9px 7px 8px;
+  cursor: pointer;
+}
+.menu-sheet .primary-action {
+  background: var(--lamp);
+  box-shadow: 0.14em 0.2em 0 var(--ink), inset 0 -0.22em 0 var(--town-ouro);
+}
+.menu-sheet .primary-action:hover:not(:disabled) {
+  background: var(--flame-core);
+}
+.menu-sheet .secondary-action {
+  background: var(--paper);
+  box-shadow: 0.12em 0.16em 0 var(--ink), inset 0 -0.2em 0 var(--paper-d);
+}
+.menu-sheet .secondary-action:hover:not(:disabled) {
+  background: var(--bone);
+}
+.menu-sheet .primary-action:disabled,
+.menu-sheet .secondary-action:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-reduced-motion='false']) .game-panel * {
+    animation: none !important;
+    transition: none !important;
+  }
+  :root:not([data-reduced-motion='false']) .game-panel.menu-panel {
+    animation: none !important;
+  }
+}
+:root[data-reduced-motion='true'] .game-panel,
+:root[data-reduced-motion='true'] .game-panel * {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* ---------------- MENU DE PAUSA ---------------- */
+.pause-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  color: var(--text);
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--ink) 90%, transparent) 0%,
+      color-mix(in srgb, var(--ink) 72%, transparent) 38%,
+      color-mix(in srgb, var(--ink) 55%, transparent) 100%
+    );
+  backdrop-filter: blur(2px);
+}
+.pause-layer .menu-ui {
+  padding-bottom: clamp(1.5rem, 4vw, 3rem);
+}
+.pause-layer .menu-title {
+  font-size: clamp(3rem, 7vw, 5rem);
+}
+.pause-layer .menu-panel {
+  width: min(38rem, calc(100vw - 30rem));
+}
+@media (max-width: 1100px) {
+  .pause-layer .menu-panel {
+    width: min(34rem, calc(100vw - 27rem));
+  }
+}
+@media (max-width: 759px) {
+  .pause-layer .menu-panel {
+    width: auto;
+    max-height: calc(100dvh - 6rem);
+  }
+  .pause-layer .menu-ui {
+    padding-top: 6.4rem;
+  }
+  .pause-layer .menu-hero {
+    display: none;
+  }
+}
+
+/* ---------------- COMO JOGAR ---------------- */
+.howto {
+  display: grid;
+  gap: 0.8rem;
+}
+.howto h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  color: var(--ink);
+}
+.howto h4 {
+  margin: 0 0 0.3rem;
+  font-family: var(--font-caps);
+  font-size: 0.85rem;
+  letter-spacing: 0.05em;
+  color: var(--wood-d);
+}
+.howto-loop {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.45rem;
+}
+.howto-loop li {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.4rem 0.6rem;
+  background: color-mix(in srgb, var(--paper-d) 30%, var(--paper));
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+}
+.howto-loop li > div {
+  display: grid;
+  gap: 0.05rem;
+  min-width: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.howto-loop strong {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+}
+.howto-num {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  font-family: var(--font-display);
+  font-weight: 900;
+  color: var(--lamp);
+  background: var(--wood-d);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+}
+.howto-key-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7rem;
+  padding: 0.2rem 0;
+  border-bottom: 1px dashed var(--wood-d);
+}
+.howto-keys {
+  margin: 0;
+}
+.howto-key-row dt {
+  flex: 0 0 5.5rem;
+  font-family: var(--font-caps);
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--ink);
+}
+.howto-key-row dd {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.howto-restart {
+  justify-self: start;
+  margin-top: 0.3rem;
+}
+.settings-note {
+  font-style: italic;
+}
+
+/* ---------------- PAINÉIS DE ENCONTRO (recompensa, fogueira, loot, loja 2D) ---------------- */
+/* Mesma moldura do menu: tábuas de madeira em volta de uma folha de papel. */
+.encounter-panel {
+  max-width: 100%;
+  border-radius: 6px 9px 7px 8px;
+  border-width: 3px;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 2.2rem, color-mix(in srgb, var(--paper-d) 45%, transparent) 2.2rem calc(2.2rem + 1px)),
+    var(--paper);
+  box-shadow:
+    inset 0 0 0 3px var(--paper-d),
+    0 0 0 0.5rem var(--wood),
+    0 0 0 0.72rem var(--ink),
+    0.9rem 1.1rem 0 0.72rem color-mix(in srgb, var(--ink) 45%, transparent);
+  margin: 0.8rem;
+}
+.encounter-panel .restart-btn,
+.encounter-panel [data-action='confirm-loot'],
+.encounter-panel .event-option-btn:not(.secondary-btn) {
+  color: var(--ink);
+  background: var(--lamp);
+  border: 3px solid var(--ink);
+  box-shadow: 0.14em 0.2em 0 var(--ink), inset 0 -0.22em 0 var(--town-ouro);
+}
+.encounter-panel .restart-btn:hover:not(:disabled) {
+  background: var(--flame-core);
+}
+.encounter-panel .secondary-btn {
+  color: var(--ink);
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  box-shadow: 0.12em 0.16em 0 var(--ink), inset 0 -0.2em 0 var(--paper-d);
+}
+.encounter-panel .secondary-btn:hover:not(:disabled) {
+  background: var(--bone);
+}
+.encounter-panel .secondary-btn[aria-pressed='false'] {
+  font-weight: 700;
+}
+
+/* Loot: linhas legíveis, uma decisão por tesouro */
+.loot-screen [data-role='loot-list'] {
+  grid-template-columns: repeat(auto-fit, minmax(min(21rem, 100%), 1fr));
+  text-align: left;
+}
+.loot-screen .loot-item-face {
+  grid-template-columns: 6.2rem minmax(0, 1fr);
+  gap: 0.5rem 0.8rem;
+  padding: 0.7rem;
+}
+.loot-screen .loot-item-face > .item-art {
+  aspect-ratio: 1;
+}
+.loot-screen .loot-item-face > .loot-card-preview {
+  display: none;
+}
+.loot-screen .loot-item-face > [data-role='loot-actions'] {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+.loot-screen .loot-item-face > [data-role='loot-actions'] button {
+  min-height: 2.8rem;
+  font-size: 0.95rem;
+}
+.loot-screen .loot-item-face[data-decision='equip'] {
+  border-color: var(--skl-d);
+}
+@media (min-width: 1100px) {
+  .run-shell[data-tutorial='on'] .shop-screen,
+  .run-shell[data-tutorial='on'] .backpack-full-screen,
+  .run-shell[data-tutorial='on'] .loot-screen {
+    width: min(70rem, calc(100vw - 25rem));
+  }
+}
+
+/* Painéis da loja 3D (prateleira, balcão): mesma moldura de madeira dos outros painéis */
+[data-role='shop-panel'] {
+  margin: 0.8rem;
+  border-width: 3px;
+  box-shadow:
+    inset 0 0 0 3px var(--paper-d),
+    0 0 0 0.5rem var(--wood),
+    0 0 0 0.72rem var(--ink),
+    0.9rem 1.1rem 0 0.72rem color-mix(in srgb, var(--ink) 45%, transparent);
+}
+[data-role='shop-panel'] h2 {
+  padding-bottom: 0.4rem;
+  border-bottom: 2px dashed var(--wood-d);
+}
+[data-role='shop-panel'] button:not([data-action='close-panel']):not([data-action$='counteroffer']):not(.secondary-btn) {
+  color: var(--ink);
+  background: var(--lamp);
+  border: 3px solid var(--ink);
+  box-shadow: 0.14em 0.2em 0 var(--ink), inset 0 -0.22em 0 var(--town-ouro);
+}
+[data-role='shop-panel'] button:not([data-action='close-panel']):not([data-action$='counteroffer']):not(.secondary-btn):hover:not(:disabled) {
+  background: var(--flame-core);
+}
+[data-role='shop-panel'] [data-action='close-panel'] {
+  color: var(--ink);
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  box-shadow: 0.12em 0.16em 0 var(--ink), inset 0 -0.2em 0 var(--paper-d);
+}
+[data-role='shop-panel'] button:disabled {
+  opacity: 0.5;
+  box-shadow: none;
+}

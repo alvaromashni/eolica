@@ -58,7 +58,7 @@ export function createTouchInput(
   interactBtn.textContent = 'Interagir';
   interactBtn.style.position = 'absolute';
   interactBtn.style.right = '16px';
-  interactBtn.style.bottom = '20px';
+  interactBtn.style.bottom = '112px';
   interactBtn.style.pointerEvents = 'auto';
   interactBtn.style.touchAction = 'none';
   interactBtn.style.padding = '12px 16px';

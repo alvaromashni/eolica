@@ -1,0 +1,620 @@
+/* Onboarding: bilhete de objetivo, cartão de controles, dicas ancoradas e marcador 3D.
+   Mesmo vocabulário do menu principal: papel, madeira, tinta e brilho de lampião. */
+
+.tutorial-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 22;
+  pointer-events: none;
+  color: var(--ink);
+}
+.tutorial-layer button {
+  pointer-events: auto;
+}
+.tutorial-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------------- BILHETE DE OBJETIVO ---------------- */
+.tutorial-card {
+  position: absolute;
+  top: calc(max(0.7rem, env(safe-area-inset-top, 0px)) + 4rem);
+  left: max(0.9rem, env(safe-area-inset-left, 0px));
+  width: min(21rem, calc(100vw - 1.8rem));
+  display: grid;
+  gap: 0.25rem;
+  padding: 1rem 1.1rem 0.7rem;
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  border-radius: 5px 9px 6px 8px;
+  box-shadow: 0.25rem 0.32rem 0 var(--ink), inset 0 0 0 3px var(--paper-d);
+  transform: rotate(-0.6deg);
+  transform-origin: 12% 0;
+  animation: tutorial-card-in 380ms cubic-bezier(0.2, 0.9, 0.3, 1.15) backwards;
+}
+.tutorial-pin {
+  position: absolute;
+  top: -0.55rem;
+  left: 1.2rem;
+  width: 0.95rem;
+  height: 0.95rem;
+  background: var(--atk);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  box-shadow: 0.1rem 0.14rem 0 var(--ink);
+}
+.tutorial-card-kicker {
+  font-family: var(--font-caps);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--wood-d);
+}
+.tutorial-card-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  font-weight: 900;
+  line-height: 1.05;
+  color: var(--ink);
+}
+.tutorial-card-text {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink);
+}
+.tutorial-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-top: 0.35rem;
+  padding-top: 0.4rem;
+  border-top: 2px dashed var(--wood-d);
+}
+.tutorial-dots {
+  display: flex;
+  gap: 0.28rem;
+}
+.tutorial-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+}
+.tutorial-dot[data-done='true'] {
+  background: var(--cloak);
+}
+.tutorial-dot[data-current='true'] {
+  background: var(--lamp);
+  box-shadow: 0 0 0.5rem var(--torch);
+}
+.tutorial-skip {
+  min-height: 44px;
+  padding: 0 0.3rem;
+  font: 700 0.9rem var(--font-body);
+  color: var(--wood-d);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.tutorial-skip:hover {
+  color: var(--atk-d);
+}
+.tutorial-skip:focus-visible,
+.coach-ok:focus-visible {
+  outline: 3px solid var(--torch);
+  outline-offset: 2px;
+}
+
+/* carimbo de passo concluído */
+.tutorial-stamp {
+  position: absolute;
+  right: 0.9rem;
+  top: 0.9rem;
+  padding: 0.05rem 0.7rem 0.15rem;
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  font-weight: 900;
+  color: var(--atk-d);
+  border: 4px solid var(--atk-d);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--paper) 70%, transparent);
+  transform: rotate(-12deg);
+  animation: tutorial-stamp 1500ms ease-out both;
+}
+.tutorial-card[data-stamped='true'] {
+  animation: tutorial-card-in 380ms cubic-bezier(0.2, 0.9, 0.3, 1.15) backwards;
+}
+
+/* ---------------- CARTÃO DE CONTROLES ---------------- */
+.tutorial-controls {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(1rem, 4vh, 2.2rem);
+  transform: translateX(-50%);
+  width: min(30rem, calc(100vw - 1.8rem));
+  padding: 0.7rem 1rem 0.8rem;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      transparent 0 0.55rem,
+      color-mix(in srgb, var(--wood-d) 38%, transparent) 0.55rem calc(0.55rem + 2px)
+    ),
+    var(--wood);
+  border: 3px solid var(--ink);
+  border-radius: 6px 10px 7px 9px;
+  box-shadow: 0.2rem 0.28rem 0 var(--ink), inset 0 -0.28rem 0 var(--wood-d);
+  color: var(--paper);
+  animation: tutorial-rise 420ms 200ms cubic-bezier(0.2, 0.9, 0.3, 1.1) backwards;
+  transition: opacity 360ms ease-out, transform 360ms ease-out;
+}
+.tutorial-controls[data-leaving='true'] {
+  opacity: 0;
+  transform: translateX(-50%) translateY(0.8rem);
+}
+.tutorial-controls-title {
+  margin: 0 0 0.35rem;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  color: var(--lamp);
+  text-shadow: 0.07em 0.09em 0 var(--ink);
+}
+.tutorial-controls-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem 1rem;
+}
+.tutorial-controls-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+.tutorial-keys {
+  display: inline-flex;
+  gap: 0.2rem;
+  flex: 0 0 auto;
+}
+.tutorial-key {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.7rem;
+  height: 1.7rem;
+  padding: 0 0.35rem;
+  font: 800 0.85rem var(--font-body);
+  color: var(--ink);
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 5px;
+  box-shadow: 0.1rem 0.15rem 0 var(--ink);
+}
+.tutorial-key-wide {
+  padding: 0 0.5rem;
+}
+.tutorial-key-label {
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--paper);
+  text-shadow: 0.07em 0.09em 0 var(--ink);
+}
+
+/* ---------------- DICAS ANCORADAS ---------------- */
+.coach-ring {
+  position: fixed;
+  border: 3px solid var(--lamp);
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 2px var(--ink),
+    0 0 1.6rem 0.2rem color-mix(in srgb, var(--torch) 70%, transparent);
+  pointer-events: none;
+  animation: coach-pulse 1.5s ease-in-out infinite;
+}
+.coach-ring[hidden],
+.coach-mark[hidden] {
+  display: none;
+}
+.coach-mark {
+  position: fixed;
+  width: min(17.5rem, calc(100vw - 16px));
+  padding: 0.8rem 0.9rem 0.7rem;
+  display: grid;
+  gap: 0.5rem;
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  border-radius: 8px 12px 9px 11px;
+  box-shadow: 0.22rem 0.3rem 0 var(--ink), inset 0 0 0 3px var(--paper-d);
+  pointer-events: auto;
+  z-index: 1;
+  animation: tutorial-card-in 300ms cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
+.coach-mark::before {
+  content: '';
+  position: absolute;
+  left: var(--arrow-x, 50%);
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-left: -0.55rem;
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  transform: rotate(45deg);
+}
+.coach-mark[data-side='below']::before {
+  top: -0.68rem;
+  border-right: 0;
+  border-bottom: 0;
+}
+.coach-mark[data-side='above']::before {
+  bottom: -0.68rem;
+  border-left: 0;
+  border-top: 0;
+}
+.coach-mark[data-side='right']::before {
+  left: -0.68rem;
+  top: var(--arrow-y, 50%);
+  margin: -0.55rem 0 0;
+  border-top: 0;
+  border-right: 0;
+}
+.coach-mark[data-side='left']::before {
+  left: auto;
+  right: -0.68rem;
+  top: var(--arrow-y, 50%);
+  margin: -0.55rem 0 0;
+  border-bottom: 0;
+  border-left: 0;
+}
+.coach-text {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ink);
+}
+.coach-ok {
+  justify-self: end;
+  min-height: 44px;
+  padding: 0.25rem 1.1rem;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--ink);
+  background: var(--lamp);
+  border: 3px solid var(--ink);
+  border-radius: 6px 9px 7px 8px;
+  box-shadow: 0.14em 0.2em 0 var(--ink), inset 0 -0.22em 0 var(--town-ouro);
+  cursor: pointer;
+}
+.coach-ok:hover {
+  background: var(--flame-core);
+}
+
+/* ---------------- AVISO ---------------- */
+.tutorial-toast {
+  position: absolute;
+  top: calc(max(0.7rem, env(safe-area-inset-top, 0px)) + 4rem);
+  left: max(0.9rem, env(safe-area-inset-left, 0px));
+  max-width: min(21rem, calc(100vw - 1.8rem));
+  margin: 0;
+  padding: 0.55rem 0.8rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.3;
+  background: color-mix(in srgb, var(--gold) 28%, var(--paper));
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  box-shadow: 2px 3px 0 var(--ink);
+  animation: tutorial-card-in 300ms ease-out both, tutorial-fade 400ms 4800ms ease-in forwards;
+}
+
+/* ---------------- MARCADOR NO MUNDO 3D ---------------- */
+.waypoint {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 13;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+.waypoint[hidden] {
+  display: none;
+}
+.waypoint-lantern,
+.waypoint-arrow {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+/* lampião flutuando sobre o destino */
+.waypoint-lantern {
+  width: 2.6rem;
+  height: 3.8rem;
+  margin: -4rem 0 0 -1.3rem;
+  filter: drop-shadow(0 0 0.9rem var(--torch));
+  animation: waypoint-bob 1.6s ease-in-out infinite;
+}
+.waypoint-lantern svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.waypoint-lantern path {
+  stroke: var(--ink);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.wl-ring {
+  stroke-width: 3.5;
+}
+.wl-cap,
+.wl-base {
+  fill: var(--town-ferro-claro);
+}
+.wl-glass {
+  fill: var(--lamp);
+}
+.wl-flame {
+  fill: var(--flame);
+  stroke-width: 2 !important;
+}
+.waypoint[data-mode='arrow'] .waypoint-lantern {
+  display: none;
+}
+.waypoint-arrow {
+  display: none;
+  width: 3rem;
+  height: 3rem;
+  margin: -1.5rem 0 0 -1.5rem;
+  background: var(--lamp);
+  clip-path: polygon(50% 0, 100% 80%, 50% 62%, 0 80%);
+  filter: drop-shadow(0 0 0.7rem var(--torch));
+}
+.waypoint[data-mode='arrow'] .waypoint-arrow {
+  display: block;
+  animation: waypoint-nudge 1.1s ease-in-out infinite;
+}
+.waypoint-chip {
+  position: absolute;
+  left: 0;
+  top: 0.35rem;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  padding: 0.12rem 0.65rem 0.2rem;
+  white-space: nowrap;
+  color: var(--ink);
+  background: var(--lamp);
+  border: 3px solid var(--ink);
+  border-radius: 6px 10px 7px 9px;
+  box-shadow: 0.14rem 0.2rem 0 var(--ink);
+  font-weight: 800;
+}
+.waypoint[data-mode='arrow'] .waypoint-chip {
+  top: 1.7rem;
+}
+.waypoint-name {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+}
+.waypoint-dist {
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--wood-d);
+}
+
+/* ---------------- ANIMAÇÕES ---------------- */
+@keyframes tutorial-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.8rem) rotate(-3deg);
+  }
+}
+@keyframes tutorial-rise {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(1.2rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%);
+  }
+}
+@keyframes tutorial-stamp {
+  0% {
+    opacity: 0;
+    transform: rotate(-12deg) scale(2.6);
+  }
+  18% {
+    opacity: 1;
+    transform: rotate(-12deg) scale(1);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(-12deg) scale(1);
+  }
+}
+@keyframes tutorial-fade {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes coach-pulse {
+  50% {
+    box-shadow:
+      0 0 0 2px var(--ink),
+      0 0 2.4rem 0.5rem color-mix(in srgb, var(--torch) 80%, transparent);
+  }
+}
+@keyframes waypoint-bob {
+  50% {
+    transform: translateY(-0.5rem);
+  }
+}
+@keyframes waypoint-nudge {
+  50% {
+    translate: 0 -0.35rem;
+  }
+}
+
+/* ---------------- TELAS ESTREITAS ---------------- */
+.tutorial-card-toggle {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .tutorial-card,
+  .tutorial-toast {
+    top: calc(max(0.45rem, env(safe-area-inset-top, 0px)) + 5.3rem);
+    left: max(0.5rem, env(safe-area-inset-left, 0px));
+    width: min(19.5rem, calc(100vw - 1rem));
+    padding: 0.85rem 0.85rem 0.35rem;
+  }
+  .tutorial-card {
+    gap: 0.1rem;
+  }
+  .tutorial-card-title {
+    font-size: 1.2rem;
+  }
+  .tutorial-card-text {
+    font-size: 0.9rem;
+    line-height: 1.25;
+  }
+  .tutorial-dots {
+    display: none;
+  }
+  .tutorial-card-foot {
+    justify-content: flex-end;
+    margin-top: 0.2rem;
+    padding-top: 0;
+    border-top: 0;
+  }
+  .tutorial-skip {
+    min-height: 36px;
+  }
+  /* Recolhido: só o título. O botão invisível cobre o bilhete e abre/fecha. */
+  .tutorial-card:not([data-expanded='true']) .tutorial-card-text,
+  .tutorial-card:not([data-expanded='true']) .tutorial-card-foot {
+    display: none;
+  }
+  .tutorial-card:not([data-expanded='true']) {
+    padding-block: 0.55rem 0.5rem;
+  }
+  .tutorial-card-toggle {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+  .tutorial-card[data-expanded='true'] .tutorial-card-toggle {
+    inset: 0 0 auto 0;
+    height: 3.4rem;
+  }
+  .tutorial-controls {
+    bottom: 5.6rem;
+  }
+  .tutorial-controls-list {
+    grid-template-columns: 1fr;
+    gap: 0.3rem;
+  }
+}
+
+/* ---------------- MOVIMENTO REDUZIDO ---------------- */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-reduced-motion='false']) .tutorial-layer *,
+  :root:not([data-reduced-motion='false']) .waypoint * {
+    animation: none !important;
+    transition: none !important;
+  }
+  :root:not([data-reduced-motion='false']) .tutorial-card,
+  :root:not([data-reduced-motion='false']) .tutorial-controls {
+    animation: none !important;
+  }
+  :root:not([data-reduced-motion='false']) .tutorial-controls {
+    transform: translateX(-50%);
+  }
+}
+:root[data-reduced-motion='true'] .tutorial-layer *,
+:root[data-reduced-motion='true'] .waypoint *,
+:root[data-reduced-motion='true'] .tutorial-card,
+:root[data-reduced-motion='true'] .tutorial-controls {
+  animation: none !important;
+  transition: none !important;
+}
+:root[data-reduced-motion='true'] .tutorial-controls {
+  transform: translateX(-50%);
+}
+
+/* ---------------- ESPAÇO PARA O BILHETE NAS TELAS DE CONTEÚDO ---------------- */
+/* Em telas largas o conteúdo ganha uma coluna à esquerda; em estreitas, um respiro em cima. */
+@media (min-width: 1100px) {
+  .run-shell[data-tutorial='on'] .run-content:not(:has(> .combat-screen)):not(:has(> [data-phase='city-3d'])):not(:has(> [data-phase='shop-3d'])) {
+    padding-left: 22.5rem;
+  }
+}
+@media (max-width: 1099px) {
+  .run-shell[data-tutorial='on'] .run-content:not(:has(> .combat-screen)):not(:has(> [data-phase='city-3d'])):not(:has(> [data-phase='shop-3d'])) {
+    padding-top: 14.5rem;
+  }
+  .run-shell[data-tutorial='on'] .run-content:has(> .map-screen) {
+    padding-top: 14.5rem;
+  }
+  .run-shell[data-tutorial='on'] .map-screen {
+    height: calc(100dvh - 15.5rem);
+  }
+}
+@media (max-width: 760px) {
+  .run-shell[data-tutorial='on'] .run-content:not(:has(> .combat-screen)):not(:has(> [data-phase='city-3d'])):not(:has(> [data-phase='shop-3d'])),
+  .run-shell[data-tutorial='on'] .run-content:has(> .map-screen) {
+    padding-top: 13.2rem;
+  }
+  .run-shell[data-tutorial='on'] .map-screen {
+    height: calc(100dvh - 13.8rem);
+  }
+}
+
+/* Painéis sobre o mundo 3D não podem ficar sob o bilhete */
+@media (min-width: 1100px) {
+  .run-shell[data-tutorial='on'] [data-role='city-menu-overlay']:not([hidden]),
+  .run-shell[data-tutorial='on'] [data-role='shop-panel-overlay']:not([hidden]) {
+    padding-left: 23rem !important;
+  }
+}
+@media (max-width: 1099px) {
+  .run-shell[data-tutorial='on'] [data-role='city-menu-overlay']:not([hidden]),
+  .run-shell[data-tutorial='on'] [data-role='shop-panel-overlay']:not([hidden]) {
+    padding-top: 15.5rem !important;
+  }
+}
+@media (max-width: 760px) {
+  .run-shell[data-tutorial='on'] [data-role='city-menu-overlay']:not([hidden]),
+  .run-shell[data-tutorial='on'] [data-role='shop-panel-overlay']:not([hidden]) {
+    padding-top: 14.5rem !important;
+  }
+}
