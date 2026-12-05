@@ -16,7 +16,7 @@
       "chest": { "chance": 1.0, "rarities": ["common", "uncommon", "rare"] },
       "boss": { "itemId": "coroa_do_rei_ossudo" }
     },
-    "chestGold": { "min": 30, "max": 50 },
+    "chestGold": { "min": 15, "max": 25 },
     "campfireHealPercent": 0.25,
     "cardRewardCount": 3,
     "unlock": null
@@ -42,7 +42,7 @@
       "chest": { "chance": 1.0, "rarities": ["common", "uncommon", "rare"] },
       "boss": { "itemId": "coracao_da_mae_raiz" }
     },
-    "chestGold": { "min": 40, "max": 65 },
+    "chestGold": { "min": 20, "max": 35 },
     "campfireHealPercent": 0.25,
     "cardRewardCount": 3,
     "unlock": { "kind": "bossDefeated", "dungeonId": "cripta" }
@@ -68,7 +68,7 @@
       "chest": { "chance": 1.0, "rarities": ["common", "uncommon", "rare"] },
       "boss": { "itemId": "coracao_do_dragao" }
     },
-    "chestGold": { "min": 55, "max": 85 },
+    "chestGold": { "min": 28, "max": 45 },
     "campfireHealPercent": 0.25,
     "cardRewardCount": 3,
     "unlock": { "kind": "bossDefeated", "dungeonId": "floresta_viva" }

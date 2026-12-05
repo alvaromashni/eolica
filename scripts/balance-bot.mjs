@@ -155,20 +155,37 @@ async function main() {
       return { run, deathSource };
     }
 
-    function simulateDungeon(dungeonId, count, profileFactory) {
+    function simulateDungeon(dungeonId, count, profileFactory, options = {}) {
       let wins = 0;
       let totalWinHp = 0;
+      let totalRunGold = 0;
+      let totalWinRunGold = 0;
+      let totalWinShopGold = 0;
+      let totalWinAllItemsValue = 0;
       const deaths = { combat: 0, elite: 0, boss: 0, event: 0 };
       let sampleWinningProfile = null;
 
       for (let i = 1; i <= count; i += 1) {
         const profile = profileFactory(i);
-        const { run, deathSource } = playRun(i, dungeonId, profile);
+        const { run, deathSource } = playRun(i, dungeonId, profile, options);
+        const applied = applyRunResult(profile, run, run.lootDecisions, gameData);
+        totalRunGold += applied.summary.goldEarned;
         if (run.phase === 'victory') {
           wins += 1;
           totalWinHp += run.hp;
+          totalWinRunGold += applied.summary.goldEarned;
+          const shopVal = applied.summary.soldItemIds.reduce((sum, itemId) => {
+            const item = gameData.itemsById.get(itemId);
+            return sum + (item ? item.baseValue : 0);
+          }, 0);
+          const allItemsVal = run.backpack.items.reduce((sum, itemId) => {
+            const item = gameData.itemsById.get(itemId);
+            return sum + (item ? item.baseValue : 0);
+          }, 0);
+          totalWinShopGold += shopVal;
+          totalWinAllItemsValue += allItemsVal;
           if (!sampleWinningProfile) {
-            sampleWinningProfile = applyRunResult(profile, run, run.lootDecisions, gameData).profile;
+            sampleWinningProfile = applied.profile;
           }
         } else {
           const key = deathSource ?? 'combat';
@@ -178,24 +195,42 @@ async function main() {
 
       const winRate = ((wins / count) * 100).toFixed(1);
       const avgHp = wins > 0 ? (totalWinHp / wins).toFixed(1) : '0.0';
-      return { dungeonId, count, wins, winRate, avgHp, deaths, sampleWinningProfile };
+      const avgRunGold = (totalRunGold / count).toFixed(1);
+      const avgWinRunGold = wins > 0 ? (totalWinRunGold / wins).toFixed(1) : '0.0';
+      const avgWinShopGold = wins > 0 ? (totalWinShopGold / wins).toFixed(1) : '0.0';
+      const avgWinAllItemsValue = wins > 0 ? (totalWinAllItemsValue / wins).toFixed(1) : '0.0';
+      return {
+        dungeonId,
+        count,
+        wins,
+        winRate,
+        avgHp,
+        avgRunGold,
+        avgWinRunGold,
+        avgWinShopGold,
+        avgWinAllItemsValue,
+        deaths,
+        sampleWinningProfile,
+      };
     }
 
     function visitCityBetweenRuns(profile) {
       // Simula venda do estoque na loja pelo valor base (estimativa conservadora).
       let p = profile;
+      let shopGold = 0;
       if (p.stock.length > 0) {
-        const goldEarned = p.stock.reduce((sum, itemId) => {
+        shopGold = p.stock.reduce((sum, itemId) => {
           const item = gameData.itemsById.get(itemId);
           return sum + (item ? item.baseValue : 0);
         }, 0);
         p = applyShopResult(p, {
           stock: [],
-          goldEarned,
+          goldEarned: shopGold,
           soldItemIds: [...p.stock],
         });
       }
 
+      const goldBeforeCity = p.gold;
       let city = openCityMenu(createCityState(), 'blacksmith');
 
       // Compra 1 carta defensiva/útil se tiver ouro.
@@ -233,7 +268,8 @@ async function main() {
         }
       }
 
-      return p;
+      const spentGold = goldBeforeCity - p.gold;
+      return { profile: p, shopGold, spentGold, goldBeforeCity };
     }
 
     function simulateCampaigns(campaignCount) {
@@ -241,11 +277,20 @@ async function main() {
       const runsPerStage = { cripta: 0, floresta_viva: 0, covil_do_dragao: 0 };
       let completed = 0;
       let totalRunsAll = 0;
+      let totalRunGoldAll = 0;
+      let totalShopGoldAll = 0;
+      let totalSpentGoldAll = 0;
+      let totalFinalGoldAll = 0;
+      let totalGoldAfterCryptWin = 0;
+      let cryptWinsCount = 0;
 
       for (let c = 1; c <= campaignCount; c += 1) {
         let profile = createProfile(gameData);
         let seedCursor = c * 1000;
         let campaignRuns = 0;
+        let campaignRunGold = 0;
+        let campaignShopGold = 0;
+        let campaignSpentGold = 0;
         let finishedAll = true;
 
         for (const stage of stages) {
@@ -259,8 +304,16 @@ async function main() {
               equipRarePlusOnly: true,
             });
             const applied = applyRunResult(profile, run, run.lootDecisions, gameData);
-            profile = visitCityBetweenRuns(applied.profile);
+            campaignRunGold += applied.summary.goldEarned;
+            const cityVisit = visitCityBetweenRuns(applied.profile);
+            profile = cityVisit.profile;
+            campaignShopGold += cityVisit.shopGold;
+            campaignSpentGold += cityVisit.spentGold;
             if (run.phase === 'victory') {
+              if (stage === 'cripta') {
+                totalGoldAfterCryptWin += cityVisit.goldBeforeCity;
+                cryptWinsCount += 1;
+              }
               beatStage = true;
               break;
             }
@@ -274,10 +327,22 @@ async function main() {
         if (finishedAll) {
           completed += 1;
           totalRunsAll += campaignRuns;
+          totalRunGoldAll += campaignRunGold;
+          totalShopGoldAll += campaignShopGold;
+          totalSpentGoldAll += campaignSpentGold;
+          totalFinalGoldAll += profile.gold;
         }
       }
 
       const avgTotalRuns = completed > 0 ? totalRunsAll / completed : 0;
+      const avgRunGoldPerRun = totalRunsAll > 0 ? totalRunGoldAll / totalRunsAll : 0;
+      const avgShopGoldPerRun = totalRunsAll > 0 ? totalShopGoldAll / totalRunsAll : 0;
+      const avgSpentPerRun = totalRunsAll > 0 ? totalSpentGoldAll / totalRunsAll : 0;
+      const avgTotalEarnedCampaign = completed > 0 ? (totalRunGoldAll + totalShopGoldAll) / completed : 0;
+      const avgTotalSpentCampaign = completed > 0 ? totalSpentGoldAll / completed : 0;
+      const avgFinalGold = completed > 0 ? totalFinalGoldAll / completed : 0;
+      const avgGoldAfterCryptWin = cryptWinsCount > 0 ? totalGoldAfterCryptWin / cryptWinsCount : 0;
+
       return {
         campaignCount,
         completed,
@@ -288,28 +353,51 @@ async function main() {
         },
         avgTotalRuns: avgTotalRuns.toFixed(2),
         estimatedMinutes: (avgTotalRuns * 3).toFixed(1),
+        economy: {
+          avgRunGoldPerRun: avgRunGoldPerRun.toFixed(1),
+          avgShopGoldPerRun: avgShopGoldPerRun.toFixed(1),
+          avgSpentPerRun: avgSpentPerRun.toFixed(1),
+          avgTotalEarnedCampaign: avgTotalEarnedCampaign.toFixed(1),
+          avgTotalSpentCampaign: avgTotalSpentCampaign.toFixed(1),
+          avgFinalGold: avgFinalGold.toFixed(1),
+          avgGoldAfterCryptWin: avgGoldAfterCryptWin.toFixed(1),
+        },
       };
     }
 
     const baseProfile = createProfile(gameData);
     const cripta = simulateDungeon('cripta', 300, () => baseProfile);
-    const forestProfile = visitCityBetweenRuns(cripta.sampleWinningProfile ?? baseProfile);
+    const forestProfile = visitCityBetweenRuns(cripta.sampleWinningProfile ?? baseProfile).profile;
     const floresta = simulateDungeon('floresta_viva', 300, () => forestProfile);
-    const lairProfile = visitCityBetweenRuns(floresta.sampleWinningProfile ?? forestProfile);
+    const lairProfile = visitCityBetweenRuns(floresta.sampleWinningProfile ?? forestProfile).profile;
     const covil = simulateDungeon('covil_do_dragao', 300, () => lairProfile);
 
-    console.log('=== Modo 1: Por dungeon (300 runs) ===');
+    // Também mede Floresta e Covil com baralho inicial (300 runs) para referência direta de dificuldade pura.
+    const florestaStarter = simulateDungeon('floresta_viva', 300, () => baseProfile);
+    const covilStarter = simulateDungeon('covil_do_dragao', 300, () => baseProfile);
+
+    console.log('=== Modo 1: Por dungeon (300 runs, progressão natural) ===');
     console.log(
-      `Cripta (baralho inicial, ${baseProfile.deck.length} cartas): ${cripta.wins}/${cripta.count} (${cripta.winRate}%), HP médio: ${cripta.avgHp}, mortes:`,
+      `Cripta (baralho inicial, ${baseProfile.deck.length} cartas): ${cripta.wins}/${cripta.count} (${cripta.winRate}%), HP médio: ${cripta.avgHp}, ouro/run(vit): ${cripta.avgWinRunGold} + loja: ${cripta.avgWinShopGold} (todos itens: ${cripta.avgWinAllItemsValue}), mortes:`,
       cripta.deaths,
     );
     console.log(
-      `Floresta Viva (pós-Cripta, ${forestProfile.deck.length} cartas): ${floresta.wins}/${floresta.count} (${floresta.winRate}%), HP médio: ${floresta.avgHp}, mortes:`,
+      `Floresta Viva (pós-Cripta, ${forestProfile.deck.length} cartas): ${floresta.wins}/${floresta.count} (${floresta.winRate}%), HP médio: ${floresta.avgHp}, ouro/run(vit): ${floresta.avgWinRunGold} + loja: ${floresta.avgWinShopGold} (todos itens: ${floresta.avgWinAllItemsValue}), mortes:`,
       floresta.deaths,
     );
     console.log(
-      `Covil do Dragão (pós-Floresta, ${lairProfile.deck.length} cartas): ${covil.wins}/${covil.count} (${covil.winRate}%), HP médio: ${covil.avgHp}, mortes:`,
+      `Covil do Dragão (pós-Floresta, ${lairProfile.deck.length} cartas): ${covil.wins}/${covil.count} (${covil.winRate}%), HP médio: ${covil.avgHp}, ouro/run(vit): ${covil.avgWinRunGold} + loja: ${covil.avgWinShopGold} (todos itens: ${covil.avgWinAllItemsValue}), mortes:`,
       covil.deaths,
+    );
+
+    console.log('\n=== Modo 1b: Por dungeon com baralho inicial puro (300 runs) ===');
+    console.log(
+      `Floresta Viva (baralho inicial): ${florestaStarter.wins}/${florestaStarter.count} (${florestaStarter.winRate}%), HP médio: ${florestaStarter.avgHp}, mortes:`,
+      florestaStarter.deaths,
+    );
+    console.log(
+      `Covil do Dragão (baralho inicial): ${covilStarter.wins}/${covilStarter.count} (${covilStarter.winRate}%), HP médio: ${covilStarter.avgHp}, mortes:`,
+      covilStarter.deaths,
     );
 
     const campaign = simulateCampaigns(100);
@@ -318,6 +406,12 @@ async function main() {
       `Campanhas completas: ${campaign.completed}/${campaign.campaignCount} | Média de runs até vencer cada chefe:`,
       campaign.avgPerStage,
       `| Total médio: ${campaign.avgTotalRuns} runs (~${campaign.estimatedMinutes} min a 3 min/run)`,
+    );
+    console.log(
+      `Economia (campanha): ouro/run dungeon: ${campaign.economy.avgRunGoldPerRun} | ouro/run loja (1x base): ${campaign.economy.avgShopGoldPerRun} | gasto/run cidade: ${campaign.economy.avgSpentPerRun}`,
+    );
+    console.log(
+      `Economia (acumulado): pós 1ª Cripta+loja: ${campaign.economy.avgGoldAfterCryptWin} | total ganho campanha: ${campaign.economy.avgTotalEarnedCampaign} | total gasto cidade: ${campaign.economy.avgTotalSpentCampaign} | saldo final médio: ${campaign.economy.avgFinalGold}`,
     );
   } finally {
     await server.close();

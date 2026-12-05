@@ -7,14 +7,14 @@
       "levels": [
         {
           "level": 1,
-          "cost": 120,
+          "cost": 150,
           "maxItemsPerRun": 2,
           "allowedRarities": ["common", "uncommon"],
           "priceMultiplier": 0.75
         },
         {
           "level": 2,
-          "cost": 220,
+          "cost": 280,
           "maxItemsPerRun": 4,
           "allowedRarities": ["common", "uncommon"],
           "priceMultiplier": 0.85
@@ -28,14 +28,14 @@
       "levels": [
         {
           "level": 1,
-          "cost": 100,
-          "passiveGoldPerRun": 20,
+          "cost": 130,
+          "passiveGoldPerRun": 15,
           "autoStockShowcase": true
         },
         {
           "level": 2,
-          "cost": 200,
-          "passiveGoldPerRun": 40,
+          "cost": 250,
+          "passiveGoldPerRun": 30,
           "autoStockShowcase": true
         }
       ]
