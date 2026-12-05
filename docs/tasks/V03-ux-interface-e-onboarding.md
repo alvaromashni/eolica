@@ -1,4 +1,4 @@
-# Task V02 — UX de toda a interface + onboarding do jogador novo
+# Task V03 — UX de toda a interface + onboarding do jogador novo
 
 **Tipo:** UX / UI + lógica de tutorial
 **Branch:** `claude/project-thread-ak4tds` (a partir do `main`, depois do PR #41)
@@ -76,6 +76,6 @@ Objetivo: um jogador que nunca viu o jogo entende o que fazer nos primeiros 2 mi
 
 ## Aceite
 - `npm run typecheck`, `npm run test` e `npm run build` verdes, com testes novos para `tutorial.ts` e para a persistência do tutorial.
-- Prints em 1440×900 e 390×844 de: cidade 3D na chegada (com cartão de objetivo, controles e marcador), mapa com dica, combate com dica, mochila/vender-equipar, loja, menu de pausa (configurações e como jogar), painel de baralho. Guardar em `/home/claude/shots/v02/`.
+- Prints em 1440×900 e 390×844 de: cidade 3D na chegada (com cartão de objetivo, controles e marcador), mapa com dica, combate com dica, mochila/vender-equipar, loja, menu de pausa (configurações e como jogar), painel de baralho. Guardar em `/home/claude/shots/v03/`.
 - Jogar do Novo jogo até o fim do primeiro combate seguindo só o onboarding, em `?mundo=3d` e `?mundo=2d`, sem erros no console.
-- Atualizar `LOG.md` com a entrada da V02.
+- Atualizar `LOG.md` com a entrada da V03.
